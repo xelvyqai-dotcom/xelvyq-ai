@@ -1,0 +1,165 @@
+"use client";
+
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, Command, X } from "lucide-react";
+
+type Message = { role: "user" | "assistant"; content: string };
+type Chat = { id: string; title: string; messages: Message[] };
+
+const starterPrompts = [
+  { icon: "✦", title: "Explore an idea", detail: "Turn a rough thought into a clear plan." },
+  { icon: "⌘", title: "Write something", detail: "Draft, rewrite or sharpen your words." },
+  { icon: "⌕", title: "Understand a topic", detail: "Get a clear explanation, step by step." },
+  { icon: "⌁", title: "Build a project", detail: "Break a big goal into practical steps." },
+];
+
+export default function Home() {
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [model, setModel] = useState("XELVYQ Core");
+  const [error, setError] = useState("");
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const activeChat = chats.find((chat) => chat.id === activeId);
+  const messages = activeChat?.messages ?? [];
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+
+  function newChat() {
+    setActiveId(null);
+    setInput("");
+    setError("");
+  }
+
+  function updateMessages(id: string, next: Message[]) {
+    setChats((current) => current.map((chat) => chat.id === id ? { ...chat, messages: next } : chat));
+  }
+
+  async function sendMessage(text = input) {
+    const prompt = text.trim();
+    if (!prompt || busy) return;
+    setInput("");
+    setError("");
+    const id = activeId ?? crypto.randomUUID();
+    const nextMessages: Message[] = [...messages, { role: "user", content: prompt }];
+    if (!activeId) {
+      setActiveId(id);
+      setChats((current) => [{ id, title: prompt.slice(0, 42), messages: nextMessages }, ...current]);
+    } else {
+      updateMessages(id, nextMessages);
+    }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: nextMessages }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "The assistant couldn't respond. Please try again.");
+      }
+      const data = await response.json();
+      const completed = [...nextMessages, { role: "assistant" as const, content: data.reply }];
+      updateMessages(id, completed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      updateMessages(id, nextMessages);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendMessage();
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  }
+
+  return (
+    <main className="shell">
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
+        <div className="brand-row">
+          <div className="brand-mark"><span>X</span></div>
+          {sidebarOpen && <span className="brand-name">XELVYQ<span> AI</span></span>}
+          <button className="icon-button collapse-button" aria-label="Toggle sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}>
+            {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+          </button>
+        </div>
+        <button className="new-chat" onClick={newChat}><Plus size={17} /><span>New conversation</span><kbd>⌘ K</kbd></button>
+        {sidebarOpen && <>
+          <div className="side-label">WORKSPACE</div>
+          <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
+          <button className="nav-item" onClick={() => setError("Research tools are coming in a future release.")}><Globe2 size={16} /> Research <span className="soon">SOON</span></button>
+          <div className="history-head"><span className="side-label">RECENT</span></div>
+          <div className="chat-list">
+            {chats.map((chat) => <button key={chat.id} className={`history-item ${activeId === chat.id ? "selected" : ""}`} onClick={() => { setActiveId(chat.id); setError(""); }}>
+              <MessageSquare size={14} /><span>{chat.title}</span>
+            </button>)}
+            {chats.length === 0 && <p className="empty-history">Your conversations will appear here.</p>}
+          </div>
+          <div className="sidebar-bottom">
+            <div className="profile-avatar">X</div>
+            <div className="profile-copy"><strong>XELVYQ</strong><span>Personal workspace</span></div>
+            <span className="online-dot" />
+          </div>
+        </>}
+      </aside>
+
+      <section className="main-panel">
+        <header className="topbar">
+          <div className="top-left">
+            {!sidebarOpen && <button className="icon-button" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}><Menu size={19} /></button>}
+            <div className="model-wrap"><button className="model-picker" onClick={() => setModel(model === "XELVYQ Core" ? "XELVYQ Fast" : "XELVYQ Core")}>
+              <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
+            </button></div>
+          </div>
+          <div className="top-right"><span className="status-dot" /> <span>PREVIEW</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+        </header>
+
+        <div className="conversation">
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="eyebrow"><span className="eyebrow-line" /> YOUR AI WORKSPACE <span className="eyebrow-line" /></div>
+              <div className="hero-symbol"><div className="symbol-orbit orbit-one" /><div className="symbol-orbit orbit-two" /><div className="symbol-core">X</div><span className="symbol-star star-one">✦</span><span className="symbol-star star-two">✧</span></div>
+              <h1>Think beyond<span>.</span></h1>
+              <p className="hero-subtitle">A clearer way to explore ideas, solve problems<br className="desktop-break" /> and make what comes next.</p>
+              <div className="prompt-grid">
+                {starterPrompts.map((item) => <button className="prompt-card" key={item.title} onClick={() => setInput(item.title + ": ")}>
+                  <span className="prompt-icon">{item.icon}</span><strong>{item.title}</strong><span>{item.detail}</span>
+                </button>)}
+              </div>
+              <div className="welcome-note"><Sparkles size={13} /> A new perspective starts with a question.</div>
+            </div>
+          ) : (
+            <div className="messages">
+              {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
+                <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
+                <div className="message-body"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div><p>{message.content}</p></div>
+              </article>)}
+              {busy && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
+              <div ref={bottomRef} />
+            </div>
+          )}
+        </div>
+
+        <div className="composer-area">
+          {error && <div className="error-message"><span>{error}</span><button onClick={() => setError("")}><X size={14} /></button></div>}
+          <form className="composer" onSubmit={handleSubmit}>
+            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
+            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Attachments are coming soon" onClick={() => setError("File uploads are coming soon.")}><Paperclip size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={!input.trim() || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+          </form>
+          <p className="disclaimer">XELVYQ AI can make mistakes. Verify important information.</p>
+        </div>
+      </section>
+    </main>
+  );
+}
