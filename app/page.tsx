@@ -4,6 +4,18 @@ import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
+
+function XelvyqMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M8 7L20 20L8 33" stroke="url(#xelvyq-mark)" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M32 7L20 20L32 33" stroke="url(#xelvyq-mark)" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 5V12M20 28V35" stroke="#B9A5FF" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="20" cy="20" r="3.2" fill="#E8E1FF" />
+      <defs><linearGradient id="xelvyq-mark" x1="8" y1="7" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stopColor="#BCA8FF"/><stop offset="1" stopColor="#76E4D0"/></linearGradient></defs>
+    </svg>
+  );
+}
 type Chat = { id: string; title: string; messages: Message[] };
 
 const starterPrompts = [
@@ -187,7 +199,7 @@ export default function Home() {
     <main className="shell">
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
         <div className="brand-row">
-          <div className="brand-mark"><span>X</span></div>
+          <div className="brand-mark"><XelvyqMark size={23} /></div>
           {sidebarOpen && <span className="brand-name">XELVYQ<span> AI</span></span>}
           <button className="icon-button collapse-button" aria-label="Toggle sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}>
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
@@ -206,7 +218,7 @@ export default function Home() {
             {chats.length === 0 && <p className="empty-history">Your conversations will appear here.</p>}
           </div>
           <div className="sidebar-bottom">
-            <div className="profile-avatar">X</div>
+            <div className="profile-avatar"><XelvyqMark size={18} /></div>
             <div className="profile-copy"><strong>XELVYQ</strong><span>Personal workspace</span></div>
             <span className="online-dot" />
           </div>
@@ -228,7 +240,7 @@ export default function Home() {
           {messages.length === 0 ? (
             <div className="welcome">
               <div className="eyebrow"><span className="eyebrow-line" /> YOUR AI WORKSPACE <span className="eyebrow-line" /></div>
-              <div className="hero-symbol"><div className="symbol-orbit orbit-one" /><div className="symbol-orbit orbit-two" /><div className="symbol-core">X</div><span className="symbol-star star-one">✦</span><span className="symbol-star star-two">✧</span></div>
+              <div className="hero-symbol"><div className="symbol-orbit orbit-one" /><div className="symbol-orbit orbit-two" /><div className="symbol-core"><XelvyqMark size={37} /></div><span className="symbol-star star-one">✦</span><span className="symbol-star star-two">✧</span></div>
               <h1>Think beyond<span>.</span></h1>
               <p className="hero-subtitle">A clearer way to explore ideas, solve problems<br className="desktop-break" /> and make what comes next.</p>
               <div className="prompt-grid">
