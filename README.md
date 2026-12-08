@@ -2,11 +2,15 @@
 
 A premium, mobile-responsive AI workspace built with Next.js and the Gemini API.
 
-## MVP included
-- Responsive chat interface
-- New conversations and conversation switching during the current page session
+## Included
+- Responsive chat interface with conversation history stored in this browser
 - Server-side Gemini API integration; the API key is not exposed to browser code
-- Mobile-first dark interface
+- Streaming assistant responses
+- Google Search grounding in Research mode, when supported by the configured Gemini model and API project
+- Image and document uploads (PNG, JPEG, WebP, HEIC/HEIF, PDF, TXT, MD, CSV and JSON)
+- Camera capture, scan/capture picker, voice input and spoken replies where the browser supports them
+- Temporary mode that skips saving new chats to browser local storage
+- Privacy policy and production health endpoint
 
 ## Run locally
 1. Install Node.js 20.9 or newer.
@@ -16,18 +20,17 @@ A premium, mobile-responsive AI workspace built with Next.js and the Gemini API.
 5. Run `npm run dev` and open http://localhost:3000.
 
 ## Deploy
-Import this repository into a Next.js-compatible hosting provider and add `GEMINI_API_KEY` as a server-side environment variable. Optionally set `GEMINI_MODEL` to a model available to your API account. Never commit real API keys.
+Import this repository into a Next.js-compatible hosting provider and add `GEMINI_API_KEY` as a server-side environment variable. Optionally set `GEMINI_MODEL` to a model available to your Gemini API account. Never commit real API keys.
 
 ## Current limitations
-This application uses a third-party model API; it is not a foundation model of its own. Provider quotas, model availability and pricing can change. Chat history is saved in browser local storage by default; Temporary mode skips local history saving for new chats. The app sends prompts and uploaded files to Google Gemini for processing. Provider-side handling depends on the Google Cloud project's service classification and applicable terms. The model picker is a UI placeholder until multiple providers are connected.
+This application uses a third-party model API; it is not a foundation model of its own. Provider quotas, model availability and pricing can change. Chat history is stored in browser local storage by default; Temporary mode skips local history saving for new chats but does not prevent provider-side processing. The model picker is a UI placeholder until multiple providers are connected. Voice and camera features depend on browser support and permissions. The scan control opens the device capture/file picker; it is not a dedicated document OCR and edge-correction scanner.
 
-## Roadmap
-Persistent accounts and history, streaming responses, real model/provider selection, web research with citations, file and image understanding, usage controls and billing.
+## Security and privacy
+- The API key is kept server-side.
+- The chat API applies origin, request-size, file-type and best-effort per-instance rate checks.
+- The rate limiter is not shared across serverless instances; use a distributed limiter and abuse monitoring before scaling.
+- The app does not currently provide user accounts, cloud-synced history, account-based deletion, end-to-end encryption or a verified zero-retention guarantee.
+- Uploaded files and prompts are sent to Google Gemini for processing. Provider-side handling depends on the Google Cloud project's service classification and applicable terms.
+- This preview has not been independently security-audited.
 
-
-## Privacy notes
-- The Privacy & Data Policy is available at `/privacy`.
-- Users can enable Temporary mode or clear browser-local chat history from the sidebar.
-- Temporary mode does not prevent the AI provider or hosting platform from processing request data.
-- This preview does not provide end-to-end encryption, account-based deletion, guaranteed zero data retention, or an independent security audit.
-- Before a public launch, verify the AI provider's current terms, billing/service classification, age and audience restrictions, data retention, and applicable privacy-law obligations.
+Before a public commercial launch, verify the AI provider's current terms, billing/service classification, age and audience restrictions, data retention, and applicable privacy-law obligations.
