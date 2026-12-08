@@ -17,7 +17,7 @@ concurrency:
 jobs:
   production-smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - name: Check production homepage
         run: |
@@ -34,6 +34,13 @@ jobs:
           set -euo pipefail
           code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' https://xelvyq-ai.vercel.app/api/chat)"
           test "$code" = "405"
+      - name: Check AI server configuration
+        run: |
+          set -euo pipefail
+          body="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --fail https://xelvyq-ai.vercel.app/api/health)"
+          printf '%s' "$body" | grep -q '"status":"ok"'
+          printf '%s' "$body" | grep -q '"aiConfigured":true'
+          printf '%s' "$body" | grep -q '"modelConfigured":true'
       - name: Check production security headers
         run: |
           set -euo pipefail
