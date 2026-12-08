@@ -32,12 +32,12 @@ export async function POST(request: NextRequest) {
 
     const payload = JSON.stringify({
       system_instruction: {
-        parts: [{ text: "You are XELVYQ AI, a thoughtful, capable and clear AI assistant. Be accurate, helpful and honest about uncertainty. Never claim to have performed actions you have not performed. Answer directly and concisely unless detail is requested." }],
+        parts: [{ text: "You are XELVYQ AI, a capable general-purpose assistant. Give complete, useful answers like a high-quality conversational AI. Answer the full question, explain important points, and include examples or steps when helpful. Do not stop after a title, label, or one short phrase unless the user explicitly asks for a one-word answer. Use clear structure for complex topics, adapt length to the question, and be accurate and honest about uncertainty. Never claim to have performed actions you have not performed." }],
       },
       contents,
       generationConfig: {
         temperature: 0.5,
-        maxOutputTokens: 512,
+        maxOutputTokens: 2048,
         thinkingConfig: { thinkingLevel: "minimal" },
       },
     });
