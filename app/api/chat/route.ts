@@ -39,9 +39,8 @@ function getClientKey(request: NextRequest) {
   return candidate && candidate.length <= 64 ? candidate : null;
 }
 
-function enforceRateLimit(request: NextRequest) {
+function enforceRateLimit(key: string) {
   const now = Date.now();
-  const key = getClientKey(request);
   const current = rateLimit.get(key);
   if (!current || current.resetAt <= now) {
     rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -118,7 +117,7 @@ export async function POST(request: NextRequest) {
   }
   if (contentLength > MAX_BODY_BYTES) return jsonError("Request is too large. Reduce attachment sizes and try again.", 413);
 
-  const retryAfter = enforceRateLimit(request);
+  const retryAfter = enforceRateLimit(clientKey);
   if (retryAfter) return jsonError("Too many requests. Please wait a moment before trying again.", 429, retryAfter);
 
   try {
