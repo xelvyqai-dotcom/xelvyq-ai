@@ -301,7 +301,7 @@ export default function Home() {
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
             <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
-          <p className="disclaimer">XELVYQ AI can make mistakes. Verify important information.</p>
+          <p className="disclaimer">Messages are processed by Google Gemini. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
       </section>
     </main>
