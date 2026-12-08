@@ -458,3 +458,10 @@ h1{
   .keyboard-hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){.voice-control.listening{animation:none}}
+
+
+/* Research mode and grounded-source affordances */
+.research-active{display:inline-flex;align-items:center;gap:6px;color:#a9e9dc;font-size:11px;letter-spacing:.15px;padding:5px 9px;border:1px solid rgba(120,229,208,.22);border-radius:999px;background:rgba(120,229,208,.07)}
+.message-body a{color:#aeb8ff;text-decoration:underline;text-decoration-color:rgba(174,184,255,.45);text-underline-offset:3px;overflow-wrap:anywhere}
+.message-body a:hover{color:#d8dfff;text-decoration-color:currentColor}
+.voice-control:focus-visible,.nav-item:focus-visible,.tool-button:focus-visible,.send-button:focus-visible{outline:2px solid #a9a6ff;outline-offset:3px}
