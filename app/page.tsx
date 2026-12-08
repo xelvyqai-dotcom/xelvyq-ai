@@ -301,14 +301,6 @@ export default function Home() {
       if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
       if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
-      if (researchMode) {
-        if (researchSources.size) {
-          reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
-        }
-        if (searchQueries.size) {
-          reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\\n");
-        }
-      }
       updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
       if (speakWhenDone) speakReply(reply);
     } catch (err) {
