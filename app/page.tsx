@@ -20,7 +20,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [model, setModel] = useState("XELVYQ Fast");
+  const model = "XELVYQ Fast";
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
@@ -154,7 +154,7 @@ export default function Home() {
         <header className="topbar">
           <div className="top-left">
             {!sidebarOpen && <button className="icon-button" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}><Menu size={19} /></button>}
-            <div className="model-wrap"><button className="model-picker" onClick={() => setModel(model === "XELVYQ Core" ? "XELVYQ Fast" : "XELVYQ Core")}>
+            <div className="model-wrap"><button className="model-picker" type="button" aria-label="Active model">
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
