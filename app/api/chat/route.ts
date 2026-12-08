@@ -29,27 +29,48 @@ export async function POST(request: NextRequest) {
       parts: [{ text: message.content }],
     }));
 
-    const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [{ text: "You are XELVYQ AI, a thoughtful, capable and clear AI assistant. Be accurate, helpful and honest about uncertainty. Never claim to have performed actions you have not performed. Structure answers for readability." }],
-          },
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
-        }),
-        signal: AbortSignal.timeout(55000),
-      }
-    );
+    const payload = JSON.stringify({
+      system_instruction: {
+        parts: [{ text: "You are XELVYQ AI, a thoughtful, capable and clear AI assistant. Be accurate, helpful and honest about uncertainty. Never claim to have performed actions you have not performed. Structure answers for readability." }],
+      },
+      contents,
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+    });
+
+    // Gemini can return 503 during temporary capacity spikes. Retry twice
+    // with a short exponential delay before showing an error to the user.
+    let upstream: Response | undefined;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      upstream = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          signal: AbortSignal.timeout(55000),
+        }
+      );
+
+      if (upstream.status !== 503 || attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+
+    if (!upstream) {
+      return NextResponse.json({ error: "The AI service could not be reached. Please try again." }, { status: 503 });
+    }
 
     const data = await upstream.json();
     if (!upstream.ok) {
+      if (upstream.status === 503) {
+        return NextResponse.json(
+          { error: "Gemini is temporarily busy. Please wait a moment and try again." },
+          { status: 503 }
+        );
+      }
       const message = data?.error?.message || "The AI provider returned an error.";
       return NextResponse.json({ error: message }, { status: upstream.status === 429 ? 429 : 502 });
     }
+
     const reply = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
     if (!reply) return NextResponse.json({ error: "The AI provider returned an empty response. Please try again." }, { status: 502 });
     return NextResponse.json({ reply });
