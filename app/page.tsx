@@ -45,7 +45,9 @@ export default function Home() {
   const scanPickerRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [researchMode, setResearchMode] = useState(false);
-  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const model = "XELVYQ Fast";
@@ -251,6 +253,8 @@ export default function Home() {
       const decoder = new TextDecoder();
       let buffer = "";
       let reply = "";
+      const researchSources = new Map<string, string>();
+      const searchQueries = new Set<string>();
       const consumeEvent = (event: string) => {
         const dataLines = event
           .split("\n")
@@ -261,6 +265,16 @@ export default function Home() {
         if (!raw || raw === "[DONE]") return;
         try {
           const chunk = JSON.parse(raw);
+          const grounding = chunk?.candidates?.[0]?.groundingMetadata;
+          for (const item of grounding?.groundingChunks || []) {
+            const web = item?.web;
+            if (typeof web?.uri === "string" && web.uri.startsWith("https://")) {
+              researchSources.set(web.uri, typeof web.title === "string" ? web.title : web.uri);
+            }
+          }
+          for (const query of grounding?.webSearchQueries || []) {
+            if (typeof query === "string") searchQueries.add(query);
+          }
           const textPart = chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
           if (textPart) {
             reply += textPart;
@@ -287,6 +301,15 @@ export default function Home() {
       if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
       if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
+      if (researchMode) {
+        if (researchSources.size) {
+          reply += "\\n\\nSources:\\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\\n");
+        }
+        if (searchQueries.size) {
+          reply += "\\n\\nGoogle Search suggestions:\\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\\n");
+        }
+      }
+      updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
       if (speakWhenDone) speakReply(reply);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -392,7 +415,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\\/\\/[^\\s)]+)/g).map((part, partIndex) => /^https?:\\/\\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
               <div ref={bottomRef} />
