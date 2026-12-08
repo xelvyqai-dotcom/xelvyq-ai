@@ -94,7 +94,7 @@ export default function Home() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.slice(-6) }),
+        body: JSON.stringify({ messages: nextMessages.slice(-20) }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -132,7 +132,7 @@ export default function Home() {
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         // Gemini SSE may use CRLF separators. Normalize them before splitting events.
-        buffer = buffer.replace(/\r\n/g, "\n");
+        buffer = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
         const events = buffer.split("\n\n");
         buffer = events.pop() || "";
         for (const event of events) consumeEvent(event);
