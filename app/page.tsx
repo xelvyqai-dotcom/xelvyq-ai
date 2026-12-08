@@ -168,8 +168,8 @@ export default function Home() {
     const combined = [...attachments, ...allowed];
     if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
     const totalBytes = combined.reduce((sum, file) => sum + file.size, 0);
-    if (allowed.some((file) => file.size > 3 * 1024 * 1024) || totalBytes > 4 * 1024 * 1024) {
-      setError("Each file must be under 3 MB and all attachments together under 4 MB.");
+    if (allowed.some((file) => file.size > 2 * 1024 * 1024) || totalBytes > 2.5 * 1024 * 1024) {
+      setError("Each file must be 2 MB or smaller and all attachments together must be 2.5 MB or smaller.");
       return;
     }
     setAttachments(combined);
