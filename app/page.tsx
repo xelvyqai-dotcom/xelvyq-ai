@@ -57,7 +57,7 @@ export default function Home() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.slice(-10) }),
+        body: JSON.stringify({ messages: nextMessages.slice(-6) }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
