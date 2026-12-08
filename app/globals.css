@@ -258,3 +258,11 @@ h1 span{color:#a5a2ff}
   .tool-left{gap:2px}
   .attachment-preview{padding:9px 10px 0}
 }
+
+
+/* Privacy controls */
+.privacy-controls{display:flex;flex-direction:column;gap:7px;margin-top:auto;padding:13px 2px 12px;border-top:1px solid rgba(155,177,220,.12)}
+.privacy-mode-button,.privacy-clear-button,.privacy-link{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aab3c7;text-align:left;text-decoration:none;font-size:10px;cursor:pointer}
+.privacy-mode-button:hover,.privacy-clear-button:hover,.privacy-link:hover{background:rgba(140,151,255,.08);color:#eef0ff}
+.privacy-mode-button.enabled{color:#9cebdc;border-color:rgba(120,229,208,.22);background:rgba(64,190,163,.08)}
+.privacy-link{color:#a9a5d9}
