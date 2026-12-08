@@ -266,3 +266,19 @@ h1 span{color:#a5a2ff}
 .privacy-mode-button:hover,.privacy-clear-button:hover,.privacy-link:hover{background:rgba(140,151,255,.08);color:#eef0ff}
 .privacy-mode-button.enabled{color:#9cebdc;border-color:rgba(120,229,208,.22);background:rgba(64,190,163,.08)}
 .privacy-link{color:#a9a5d9}
+
+
+/* Public privacy information page */
+.privacy-page{min-height:100vh;background:radial-gradient(ellipse at 70% 0,rgba(92,105,220,.18),transparent 42%),#070910;padding:38px 22px 70px}
+.privacy-page-inner{max-width:780px;margin:0 auto}
+.privacy-back{display:inline-block;color:#b9b7e9;text-decoration:none;font-size:12px;margin-bottom:44px}
+.privacy-eyebrow{font:10px 'DM Mono',monospace;letter-spacing:2px;color:#9e9aff}
+.privacy-title{font:750 clamp(34px,6vw,54px) Manrope,sans-serif;letter-spacing:-2.2px;color:#f5f8ff;margin:10px 0 15px}
+.privacy-intro{font-size:15px;line-height:1.8;color:#aab3c7;max-width:680px;margin:0 0 35px}
+.privacy-section{padding:22px 0;border-top:1px solid rgba(155,177,220,.14)}
+.privacy-section h2{font:650 17px Manrope,sans-serif;color:#e9ecff;margin:0 0 12px}
+.privacy-section p,.privacy-section li{font-size:13px;line-height:1.85;color:#aab3c7}
+.privacy-section p{margin:9px 0}
+.privacy-section ul{padding-left:20px}
+.privacy-section a{color:#b8b4ff;text-decoration:underline;text-underline-offset:3px}
+.privacy-updated{font:10px 'DM Mono',monospace;color:#707b92;margin-top:25px}
