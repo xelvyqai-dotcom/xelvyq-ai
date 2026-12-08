@@ -43,12 +43,14 @@ function enforceRateLimit(key: string) {
   const now = Date.now();
   const current = rateLimit.get(key);
   if (!current || current.resetAt <= now) {
-    rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    if (rateLimit.size > 5000) {
+    if (rateLimit.size >= 5000) {
       for (const [entryKey, entry] of rateLimit) {
         if (entry.resetAt <= now) rateLimit.delete(entryKey);
       }
+      // Keep the in-memory limiter bounded during bursts of unique client keys.
+      if (rateLimit.size >= 5000) return 60;
     }
+    rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
     return null;
   }
   if (current.count >= RATE_LIMIT) {
@@ -211,7 +213,6 @@ export async function POST(request: NextRequest) {
 
     let upstream: Response | undefined;
     let lastStatus = 503;
-    let lastProviderMessage = "";
 
     for (const model of MODELS) {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -237,7 +238,6 @@ export async function POST(request: NextRequest) {
 
           lastStatus = response.status;
           const data = await response.json().catch(() => ({}));
-          lastProviderMessage = typeof data?.error?.message === "string" ? data.error.message.slice(0, 500) : "";
 
           // Invalid model/auth/input errors will not improve by retrying.
           if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) break;
