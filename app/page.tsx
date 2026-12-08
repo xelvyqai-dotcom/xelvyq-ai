@@ -163,7 +163,7 @@ export default function Home() {
   function addFiles(fileList: FileList | null) {
     if (!fileList?.length) return;
     const incoming = Array.from(fileList);
-    const allowed = incoming.filter((file) => /^(image\\/(png|jpeg|webp|heic|heif)|application\\/pdf|text\\/plain|text\\/csv|application\\/json)$/.test(file.type) || /\\.(pdf|txt|md|csv|json)$/i.test(file.name));
+    const allowed = incoming.filter((file) => /^(image\/(png|jpeg|webp|heic|heif)|application\/pdf|text\/plain|text\/csv|application\/json)$/.test(file.type) || /\.(pdf|txt|md|csv|json)$/i.test(file.name));
     if (allowed.length !== incoming.length) setError("Supported files: images, PDF, TXT, MD, CSV and JSON.");
     const combined = [...attachments, ...allowed];
     if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
