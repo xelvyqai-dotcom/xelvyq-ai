@@ -1,10 +1,27 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
+type SpeechResultLike = { 0: { transcript: string }; isFinal: boolean };
+type SpeechEventLike = { results: ArrayLike<SpeechResultLike> };
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechEventLike) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
 
 const starterPrompts = [
   { icon: "✦", title: "Explore an idea", detail: "Turn a rough thought into a clear plan." },
@@ -26,7 +43,7 @@ export default function Home() {
   const filePickerRef = useRef<HTMLInputElement>(null);
   const cameraPickerRef = useRef<HTMLInputElement>(null);
   const scanPickerRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const model = "XELVYQ Fast";
@@ -59,6 +76,92 @@ export default function Home() {
   }, [chats, historyLoaded, privateMode]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+
+  useEffect(() => () => {
+    recognitionRef.current?.abort();
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+  }, []);
+
+  function stopSpeaking() {
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    setSpeaking(false);
+  }
+
+  function speakReply(content: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setError("Voice playback is not supported in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(content);
+    utterance.lang = navigator.language || "en-US";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function startVoiceInput() {
+    if (typeof window === "undefined") return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    if (busy) return;
+    stopSpeaking();
+    const speechWindow = window as SpeechWindow;
+    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError("Voice input is not supported in this browser. Try the latest Safari or Chrome, or use text chat.");
+      return;
+    }
+    try {
+      const recognition = new Recognition();
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+      let submitted = false;
+      recognition.onresult = (event) => {
+        if (submitted) return;
+        const transcript = Array.from(event.results)
+          .filter((result) => result.isFinal)
+          .map((result) => result[0].transcript)
+          .join(" ")
+          .trim();
+        if (!transcript) return;
+        submitted = true;
+        setListening(false);
+        recognitionRef.current = null;
+        void sendMessage(transcript, [], true);
+      };
+      recognition.onerror = (event) => {
+        setListening(false);
+        recognitionRef.current = null;
+        if (event.error !== "aborted" && event.error !== "no-speech") {
+          setError(event.error === "not-allowed"
+            ? "Microphone access was blocked. Allow microphone access in your browser settings."
+            : "I couldn't hear that clearly. Please try speaking again.");
+        } else if (event.error === "no-speech") {
+          setError("I didn't hear anything. Tap the microphone and try again.");
+        }
+      };
+      recognition.onend = () => {
+        setListening(false);
+        if (recognitionRef.current === recognition) recognitionRef.current = null;
+      };
+      recognitionRef.current = recognition;
+      setError("Listening… Speak naturally. Tap the microphone again to stop.");
+      setListening(true);
+      recognition.start();
+    } catch {
+      setListening(false);
+      recognitionRef.current = null;
+      setError("Couldn't start the microphone. Check browser permission and try again.");
+    }
+  }
 
   async function copyReply(content: string, index: number) {
     try {
@@ -114,7 +217,7 @@ export default function Home() {
     setChats((current) => current.map((chat) => chat.id === id ? { ...chat, messages: next } : chat));
   }
 
-  async function sendMessage(text = input, filesToSend: File[] = attachments) {
+  async function sendMessage(text = input, filesToSend: File[] = attachments, speakWhenDone = false) {
     const prompt = text.trim() || (filesToSend.length ? "Please analyze the attached file(s) and answer based on their contents." : "");
     if ((!prompt && filesToSend.length === 0) || busy) return;
     setInput("");
@@ -178,7 +281,7 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
-      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
+      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");\n      if (speakWhenDone) speakReply(reply);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setStreamStarted(false);
@@ -299,7 +402,7 @@ export default function Home() {
             <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
             {attachments.length > 0 && <div className="attachment-preview">{attachments.map((file, index) => <span className="attachment-chip" key={`${file.name}-${index}`}><FileUp size={13} />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}><X size={12} /></button></span>)}</div>}
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
-            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening ? "Stop listening" : "Speak to XELVYQ"} aria-pressed={listening} title={listening ? "Stop listening" : "Speak to XELVYQ"}>{listening ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
           <p className="disclaimer">Messages are processed by Google Gemini. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
