@@ -23,7 +23,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "One or more messages are invalid or too long." }, { status: 400 });
     }
 
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    // Flash-Lite is Google's lower-latency model for lightweight interactive tasks.
+    // Keep this independent of the old GEMINI_MODEL setting in Vercel.
+    const model = "gemini-3.1-flash-lite";
     const contents = messages.map((message) => ({
       role: message.role === "assistant" ? "model" : "user",
       parts: [{ text: message.content }],
@@ -31,18 +33,20 @@ export async function POST(request: NextRequest) {
 
     const payload = JSON.stringify({
       system_instruction: {
-        parts: [{ text: "You are XELVYQ AI, a thoughtful, capable and clear AI assistant. Be accurate, helpful and honest about uncertainty. Never claim to have performed actions you have not performed. Structure answers for readability." }],
+        parts: [{ text: "You are XELVYQ AI, a thoughtful, capable and clear AI assistant. Be accurate, helpful and honest about uncertainty. Never claim to have performed actions you have not performed. Answer directly and concisely unless detail is requested." }],
       },
       contents,
-      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+      generationConfig: {
+        temperature: 0.5,
+        maxOutputTokens: 512,
+        thinkingConfig: { thinkingLevel: "minimal" },
+      },
     });
 
-    // Gemini can return 503 during temporary capacity spikes. Retry twice
-    // with a short exponential delay before showing an error to the user.
     let upstream: Response | undefined;
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -50,30 +54,30 @@ export async function POST(request: NextRequest) {
           signal: AbortSignal.timeout(55000),
         }
       );
-
-      if (upstream.status !== 503 || attempt === 2) break;
-      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+      if (upstream.ok || upstream.status !== 503 || attempt === 1) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
 
     if (!upstream) {
       return NextResponse.json({ error: "The AI service could not be reached. Please try again." }, { status: 503 });
     }
-
-    const data = await upstream.json();
     if (!upstream.ok) {
-      if (upstream.status === 503) {
-        return NextResponse.json(
-          { error: "Gemini is temporarily busy. Please wait a moment and try again." },
-          { status: 503 }
-        );
-      }
-      const message = data?.error?.message || "The AI provider returned an error.";
-      return NextResponse.json({ error: message }, { status: upstream.status === 429 ? 429 : 502 });
+      const data = await upstream.json().catch(() => ({}));
+      const message = upstream.status === 503
+        ? "Gemini is temporarily busy. Please try again shortly."
+        : data?.error?.message || "The AI provider returned an error.";
+      return NextResponse.json({ error: message }, { status: upstream.status === 429 ? 429 : upstream.status === 503 ? 503 : 502 });
     }
 
-    const reply = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
-    if (!reply) return NextResponse.json({ error: "The AI provider returned an empty response. Please try again." }, { status: 502 });
-    return NextResponse.json({ reply });
+    return new Response(upstream.body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    });
   } catch (error) {
     const message = error instanceof Error && error.name === "TimeoutError"
       ? "The AI request timed out. Please try again."
