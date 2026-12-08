@@ -44,7 +44,8 @@ export default function Home() {
   const cameraPickerRef = useRef<HTMLInputElement>(null);
   const scanPickerRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [researchMode, setResearchMode] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [researchMode, setResearchMode] = useState(false);
+  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const model = "XELVYQ Fast";
@@ -283,7 +284,8 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
-      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");\n      if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
+      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
+      if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
       if (speakWhenDone) speakReply(reply);
     } catch (err) {
