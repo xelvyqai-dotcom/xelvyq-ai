@@ -303,10 +303,10 @@ export default function Home() {
       if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
       if (researchMode) {
         if (researchSources.size) {
-          reply += "\\n\\nSources:\\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\\n");
+          reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
         }
         if (searchQueries.size) {
-          reply += "\\n\\nGoogle Search suggestions:\\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\\n");
+          reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\\n");
         }
       }
       updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
@@ -415,7 +415,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\\/\\/[^\\s)]+)/g).map((part, partIndex) => /^https?:\\/\\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
               <div ref={bottomRef} />
