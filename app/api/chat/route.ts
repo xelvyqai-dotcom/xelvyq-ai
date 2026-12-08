@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODELS = [...new Set([PRIMARY_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"])];
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 const MAX_FILES = 4;
@@ -18,6 +19,10 @@ function mimeFor(file: File) {
     heic: "image/heic", heif: "image/heif",
   };
   return extension ? types[extension] || "" : "";
+}
+
+function isTransientStatus(status: number) {
+  return status === 408 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
 export async function POST(request: NextRequest) {
@@ -64,7 +69,7 @@ export async function POST(request: NextRequest) {
       if (!allowed.includes(mimeType)) throw new Error("Unsupported file type. Upload an image, PDF, TXT, MD, CSV or JSON file.");
       const bytes = Buffer.from(await file.arrayBuffer());
       if (mimeType.startsWith("text/") || mimeType === "application/json") {
-        return { text: `\\n\\n[Attached text file: ${file.name}]\\n${bytes.toString("utf8").slice(0, 100000)}` };
+        return { text: `\n\n[Attached text file: ${file.name}]\n${bytes.toString("utf8").slice(0, 100000)}` };
       }
       return { inlineData: { mimeType, data: bytes.toString("base64") } };
     }));
@@ -91,36 +96,62 @@ export async function POST(request: NextRequest) {
 
     let upstream: Response | undefined;
     let lastStatus = 503;
+    let lastProviderMessage = "";
+    let networkFailed = false;
 
     for (const model of MODELS) {
       for (let attempt = 0; attempt < 2; attempt++) {
-        upstream = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: payload,
-            signal: AbortSignal.timeout(40000),
-          }
-        );
+        try {
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payload,
+              signal: AbortSignal.timeout(40000),
+            }
+          );
 
-        if (upstream.ok) break;
-        lastStatus = upstream.status;
-        if (upstream.status !== 503) break;
-        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 700));
+          if (response.ok) {
+            upstream = response;
+            break;
+          }
+
+          lastStatus = response.status;
+          const errorData = await response.json().catch(() => ({}));
+          lastProviderMessage = errorData?.error?.message || "";
+          networkFailed = false;
+
+          // A quota/overload response should fall through to the next model.
+          // Retry one time only for temporary server-side failures.
+          if (response.status === 429 || response.status === 404 || !isTransientStatus(response.status)) break;
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+        } catch (error) {
+          networkFailed = true;
+          lastProviderMessage = error instanceof Error ? error.message : "Network request failed";
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 300));
+        }
       }
-      if (upstream?.ok || lastStatus !== 503) break;
+      if (upstream) break;
     }
 
     if (!upstream) {
-      return NextResponse.json({ error: "The AI service could not be reached. Please try again." }, { status: 503 });
-    }
-    if (!upstream.ok) {
-      const data = await upstream.json().catch(() => ({}));
-      const message = lastStatus === 503
-        ? "Google's AI service is temporarily overloaded on both fast models. Please try again in a little while."
-        : data?.error?.message || "The AI provider returned an error.";
-      return NextResponse.json({ error: message }, { status: lastStatus === 429 ? 429 : lastStatus === 503 ? 503 : 502 });
+      if (lastStatus === 429) {
+        return NextResponse.json({ error: "The AI provider's request quota is temporarily exhausted. The backup model was also unavailable. Please try again shortly." }, { status: 429 });
+      }
+      if (lastStatus === 401 || lastStatus === 403) {
+        return NextResponse.json({ error: "The AI provider rejected the API key or project permissions. Check the Gemini API key configuration in Vercel." }, { status: 502 });
+      }
+      if (lastStatus === 404) {
+        return NextResponse.json({ error: "The configured Gemini model was not found. Check GEMINI_MODEL in Vercel, or remove it to use the built-in fallback models." }, { status: 502 });
+      }
+      if (networkFailed && lastStatus === 503) {
+        return NextResponse.json({ error: "The AI service could not be reached after retrying. Please try again." }, { status: 503 });
+      }
+      const message = lastProviderMessage && !isTransientStatus(lastStatus)
+        ? lastProviderMessage
+        : "Google's AI service is temporarily unavailable on the available models. Please try again shortly.";
+      return NextResponse.json({ error: message }, { status: lastStatus === 429 ? 429 : 503 });
     }
 
     return new Response(upstream.body, {
