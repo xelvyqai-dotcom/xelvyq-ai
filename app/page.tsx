@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, Command, X } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -18,8 +18,9 @@ export default function Home() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [model, setModel] = useState("XELVYQ Core");
+  const [model, setModel] = useState("XELVYQ Fast");
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
@@ -42,6 +43,7 @@ export default function Home() {
     if (!prompt || busy) return;
     setInput("");
     setError("");
+    setStreamStarted(false);
     const id = activeId ?? crypto.randomUUID();
     const nextMessages: Message[] = [...messages, { role: "user", content: prompt }];
     if (!activeId) {
@@ -61,14 +63,48 @@ export default function Home() {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "The assistant couldn't respond. Please try again.");
       }
-      const data = await response.json();
-      const completed = [...nextMessages, { role: "assistant" as const, content: data.reply }];
-      updateMessages(id, completed);
+      if (!response.body) throw new Error("Streaming is unavailable in this browser. Please try again.");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let reply = "";
+      const consumeEvent = (event: string) => {
+        const dataLine = event.split("\n").find((line) => line.startsWith("data:"));
+        if (!dataLine) return;
+        const raw = dataLine.slice(5).trim();
+        if (!raw || raw === "[DONE]") return;
+        try {
+          const chunk = JSON.parse(raw);
+          const textPart = chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+          if (textPart) {
+            reply += textPart;
+            setStreamStarted(true);
+            updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
+          }
+        } catch {
+          // Ignore non-JSON keepalive or incomplete SSE events.
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+        for (const event of events) consumeEvent(event);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeEvent(buffer);
+      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      setStreamStarted(false);
       updateMessages(id, nextMessages);
     } finally {
       setBusy(false);
+      setStreamStarted(false);
     }
   }
 
@@ -145,7 +181,7 @@ export default function Home() {
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
                 <div className="message-body"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div><p>{message.content}</p></div>
               </article>)}
-              {busy && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
+              {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
               <div ref={bottomRef} />
             </div>
           )}
