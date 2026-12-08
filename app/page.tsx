@@ -43,7 +43,8 @@ export default function Home() {
   const filePickerRef = useRef<HTMLInputElement>(null);
   const cameraPickerRef = useRef<HTMLInputElement>(null);
   const scanPickerRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [researchMode, setResearchMode] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [speaking, setSpeaking] = useState(false);\n  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const model = "XELVYQ Fast";
@@ -236,6 +237,7 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
+      if (researchMode) formData.append("research", "true");
       filesToSend.forEach((file) => formData.append("files", file, file.name));
       const response = await fetch("/api/chat", { method: "POST", body: formData });
       if (!response.ok) {
@@ -334,7 +336,7 @@ export default function Home() {
         {sidebarOpen && <>
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
-          <button className="nav-item" onClick={() => setError("Research tools are coming in a future release.")}><Globe2 size={16} /> Research <span className="soon">SOON</span></button>
+          <button className={`nav-item ${researchMode ? "active" : ""}`} onClick={() => { setResearchMode((value) => !value); setError(researchMode ? "Research mode turned off." : "Research mode on. Questions will use Google Search for current information."); }} aria-pressed={researchMode}><Globe2 size={16} /> Research <span className="soon">{researchMode ? "ON" : "WEB"}</span></button>
           <div className="history-head"><span className="side-label">RECENT</span></div>
           <div className="chat-list">
             {chats.map((chat) => <button key={chat.id} className={`history-item ${activeId === chat.id ? "selected" : ""}`} onClick={() => { setActiveId(chat.id); setError(""); }}>
@@ -402,7 +404,7 @@ export default function Home() {
             <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
             {attachments.length > 0 && <div className="attachment-preview">{attachments.map((file, index) => <span className="attachment-chip" key={`${file.name}-${index}`}><FileUp size={13} />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}><X size={12} /></button></span>)}</div>}
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
-            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening ? "Stop listening" : "Speak to XELVYQ"} aria-pressed={listening} title={listening ? "Stop listening" : "Speak to XELVYQ"}>{listening ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+            <div className="composer-tools"><div className="tool-left">{researchMode && <span className="research-active"><Globe2 size={13} /> Web research on</span>}<button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening ? "Stop listening" : "Speak to XELVYQ"} aria-pressed={listening} title={listening ? "Stop listening" : "Speak to XELVYQ"}>{listening ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
           <p className="disclaimer">Messages are processed by Google Gemini. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
