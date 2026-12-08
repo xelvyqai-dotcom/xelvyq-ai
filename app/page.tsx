@@ -107,9 +107,12 @@ export default function Home() {
       let buffer = "";
       let reply = "";
       const consumeEvent = (event: string) => {
-        const dataLine = event.split("\n").find((line) => line.startsWith("data:"));
-        if (!dataLine) return;
-        const raw = dataLine.slice(5).trim();
+        const dataLines = event
+          .split("\n")
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).trim());
+        if (dataLines.length === 0) return;
+        const raw = dataLines.join("\n");
         if (!raw || raw === "[DONE]") return;
         try {
           const chunk = JSON.parse(raw);
@@ -128,6 +131,8 @@ export default function Home() {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
+        // Gemini SSE may use CRLF separators. Normalize them before splitting events.
+        buffer = buffer.replace(/\r\n/g, "\n");
         const events = buffer.split("\n\n");
         buffer = events.pop() || "";
         for (const event of events) consumeEvent(event);
