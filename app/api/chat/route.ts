@@ -31,8 +31,12 @@ function jsonError(message: string, status: number, retryAfter?: number) {
 }
 
 function getClientKey(request: NextRequest) {
-  // On Vercel, x-real-ip is platform-provided. Avoid trusting arbitrary forwarded lists.
-  return request.headers.get("x-real-ip") || request.headers.get("x-vercel-forwarded-for") || "unknown";
+  // Prefer Vercel's platform-provided client IP. Fall back only to Vercel's own
+  // forwarding header; never trust the generic, client-controlled X-Forwarded-For.
+  const direct = request.headers.get("x-real-ip")?.trim();
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  const candidate = direct || vercelForwarded;
+  return candidate && candidate.length <= 64 ? candidate : null;
 }
 
 function enforceRateLimit(request: NextRequest) {
@@ -56,13 +60,17 @@ function enforceRateLimit(request: NextRequest) {
 }
 
 function validSameOrigin(request: NextRequest) {
+  // This endpoint is called by the first-party browser app, so missing Origin is
+  // rejected rather than opening a cross-site request path for public callers.
   const origin = request.headers.get("origin");
-  if (!origin) return true; // Non-browser clients may omit Origin; rate limiting still applies.
+  if (!origin) return false;
   try {
-    return new URL(origin).host === request.nextUrl.host;
+    if (new URL(origin).origin !== request.nextUrl.origin) return false;
   } catch {
     return false;
   }
+  const fetchSite = request.headers.get("sec-fetch-site");
+  return !fetchSite || fetchSite === "same-origin";
 }
 
 function mimeFor(file: File) {
@@ -96,11 +104,18 @@ export async function POST(request: NextRequest) {
 
   if (!validSameOrigin(request)) return jsonError("Request origin is not allowed.", 403);
 
+  const clientKey = getClientKey(request);
+  if (!clientKey) return jsonError("Request could not be verified. Please refresh and try again.", 403);
+
   const contentType = request.headers.get("content-type") || "";
   if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
     return jsonError("Invalid request format.", 415);
   }
-  const contentLength = Number(request.headers.get("content-length") || 0);
+  const rawContentLength = request.headers.get("content-length");
+  const contentLength = rawContentLength === null ? NaN : Number(rawContentLength);
+  if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
+    return jsonError("Request size could not be verified. Please try again.", 411);
+  }
   if (contentLength > MAX_BODY_BYTES) return jsonError("Request is too large. Reduce attachment sizes and try again.", 413);
 
   const retryAfter = enforceRateLimit(request);
