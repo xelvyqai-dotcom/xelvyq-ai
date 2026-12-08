@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -11,10 +11,14 @@ const starterPrompts = [
   { icon: "⌘", title: "Write something", detail: "Draft, rewrite or sharpen your words." },
   { icon: "⌕", title: "Understand a topic", detail: "Get a clear explanation, step by step." },
   { icon: "⌁", title: "Build a project", detail: "Break a big goal into practical steps." },
+  { icon: "↗", title: "Create a launch plan", detail: "Turn an ambitious idea into next steps." },
+  { icon: "✧", title: "Find fresh ideas", detail: "Explore creative angles and possibilities." },
 ];
 
 export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +30,40 @@ export default function Home() {
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("xelvyq-chat-history-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setChats(parsed);
+      }
+    } catch {
+      // Ignore unavailable or invalid local chat history.
+    } finally {
+      setHistoryLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!historyLoaded) return;
+    try {
+      window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
+    } catch {
+      // Chat still works when browser storage is unavailable or full.
+    }
+  }, [chats, historyLoaded]);
+
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+
+  async function copyReply(content: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedIndex(index);
+      window.setTimeout(() => setCopiedIndex(null), 1600);
+    } catch {
+      setError("Copy is unavailable in this browser.");
+    }
+  }
 
   function newChat() {
     setActiveId(null);
@@ -173,13 +210,13 @@ export default function Home() {
                   <span className="prompt-icon">{item.icon}</span><strong>{item.title}</strong><span>{item.detail}</span>
                 </button>)}
               </div>
-              <div className="welcome-note"><Sparkles size={13} /> A new perspective starts with a question.</div>
+              <div className="welcome-note"><Sparkles size={13} /> Your ideas, accelerated by AI.</div>
             </div>
           ) : (
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div><p>{message.content}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div><p>{message.content}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
               <div ref={bottomRef} />
