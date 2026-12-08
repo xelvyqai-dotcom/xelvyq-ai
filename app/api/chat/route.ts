@@ -9,7 +9,7 @@ const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 const MAX_FILES = 4;
 
 function mimeFor(file: File) {
-  if (file.type) return file.type.toLowerCase();
+  if (file.type && file.type.toLowerCase() !== "text/markdown") return file.type.toLowerCase();
   const extension = file.name.split(".").pop()?.toLowerCase();
   const types: Record<string, string> = {
     pdf: "application/pdf", txt: "text/plain", md: "text/plain",
