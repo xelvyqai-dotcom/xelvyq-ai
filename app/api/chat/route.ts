@@ -4,6 +4,8 @@ export const runtime = "nodejs";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -23,9 +25,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "One or more messages are invalid or too long." }, { status: 400 });
     }
 
-    // Flash-Lite is Google's lower-latency model for lightweight interactive tasks.
-    // Keep this independent of the old GEMINI_MODEL setting in Vercel.
-    const model = "gemini-3.1-flash-lite";
     const contents = messages.map((message) => ({
       role: message.role === "assistant" ? "model" : "user",
       parts: [{ text: message.content }],
@@ -44,29 +43,47 @@ export async function POST(request: NextRequest) {
     });
 
     let upstream: Response | undefined;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: payload,
-          signal: AbortSignal.timeout(55000),
+    let lastStatus = 503;
+
+    // Try the alternate lightweight model if Google reports temporary capacity pressure.
+    for (const model of MODELS) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        upstream = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+            signal: AbortSignal.timeout(40000),
+          }
+        );
+
+        if (upstream.ok) break;
+        lastStatus = upstream.status;
+
+        // Retry only transient server-capacity errors. Quota/auth/request errors need correction, not retries.
+        if (upstream.status !== 503) break;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
         }
-      );
-      if (upstream.ok || upstream.status !== 503 || attempt === 1) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
+      if (upstream?.ok || lastStatus !== 503) break;
     }
 
     if (!upstream) {
       return NextResponse.json({ error: "The AI service could not be reached. Please try again." }, { status: 503 });
     }
+
     if (!upstream.ok) {
       const data = await upstream.json().catch(() => ({}));
-      const message = upstream.status === 503
-        ? "Gemini is temporarily busy. Please try again shortly."
+      const message = lastStatus === 503
+        ? "Google's AI service is temporarily overloaded on both fast models. Please try again in a little while."
         : data?.error?.message || "The AI provider returned an error.";
-      return NextResponse.json({ error: message }, { status: upstream.status === 429 ? 429 : upstream.status === 503 ? 503 : 502 });
+      return NextResponse.json(
+        { error: message },
+        { status: lastStatus === 429 ? 429 : lastStatus === 503 ? 503 : 502 }
+      );
     }
 
     return new Response(upstream.body, {
