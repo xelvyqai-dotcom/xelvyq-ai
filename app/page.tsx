@@ -18,6 +18,7 @@ const starterPrompts = [
 export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [privateMode, setPrivateMode] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -49,13 +50,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!historyLoaded) return;
+    if (!historyLoaded || privateMode) return;
     try {
       window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
     } catch {
       // Chat still works when browser storage is unavailable or full.
     }
-  }, [chats, historyLoaded]);
+  }, [chats, historyLoaded, privateMode]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
 
@@ -66,6 +67,39 @@ export default function Home() {
       window.setTimeout(() => setCopiedIndex(null), 1600);
     } catch {
       setError("Copy is unavailable in this browser.");
+    }
+  }
+
+  function togglePrivateMode() {
+    if (!privateMode) {
+      setPrivateMode(true);
+      setChats([]);
+      setActiveId(null);
+      setInput("");
+      setAttachments([]);
+      setError("Temporary mode is on. New chats stay in this browser tab and are not saved to chat history.");
+      return;
+    }
+    setPrivateMode(false);
+    try {
+      const saved = window.localStorage.getItem("xelvyq-chat-history-v1");
+      const parsed = saved ? JSON.parse(saved) : [];
+      setChats(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setChats([]);
+    }
+    setActiveId(null);
+    setError("Temporary mode is off. New chats will be saved in this browser's local chat history.");
+  }
+
+  function clearSavedHistory() {
+    try {
+      window.localStorage.removeItem("xelvyq-chat-history-v1");
+      if (!privateMode) setChats([]);
+      setActiveId(null);
+      setError("Saved chat history was cleared from this browser. This does not delete data already processed by the AI provider.");
+    } catch {
+      setError("This browser could not clear local chat history.");
     }
   }
 
@@ -204,6 +238,13 @@ export default function Home() {
               <MessageSquare size={14} /><span>{chat.title}</span>
             </button>)}
             {chats.length === 0 && <p className="empty-history">Your conversations will appear here.</p>}
+          </div>
+          <div className="privacy-controls">
+            <button className={`privacy-mode-button ${privateMode ? "enabled" : ""}`} onClick={togglePrivateMode}>
+              <span>{privateMode ? "●" : "◌"}</span>{privateMode ? "Temporary mode ON" : "Turn on temporary mode"}
+            </button>
+            <button className="privacy-clear-button" onClick={clearSavedHistory}>Clear saved chat history</button>
+            <a className="privacy-link" href="/privacy">Privacy &amp; data policy ↗</a>
           </div>
           <div className="sidebar-bottom">
             <div className="profile-avatar">X</div>
