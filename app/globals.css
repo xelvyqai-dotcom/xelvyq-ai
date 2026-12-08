@@ -32,3 +32,54 @@ h1{font:600 clamp(36px,5vw,53px) Manrope,sans-serif;letter-spacing:-2.4px;margin
 .messages{width:100%;max-width:760px;padding:40px 0 25px}.message{display:flex;gap:14px;margin-bottom:28px}.message-avatar{width:29px;height:29px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:700}.message-avatar.user{background:#272331;color:#d6c8f8}.message-avatar.assistant{background:#211b30;color:#c8b4ff}.message-body{min-width:0;flex:1}.message-label{font:10px 'DM Mono',monospace;letter-spacing:1.1px;color:#898f9c;margin:2px 0 9px}.message-body p{margin:0;white-space:pre-wrap;line-height:1.75;font-size:13px;color:#d6d8df;overflow-wrap:anywhere}.typing{display:flex;gap:5px;padding:7px 0}.typing i{width:5px;height:5px;background:#b6a0ed;border-radius:50%;animation:pulse 1s infinite alternate}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes pulse{to{opacity:.25;transform:translateY(-3px)}}
 @media(max-width:700px){.sidebar-open{position:fixed;width:270px;box-shadow:20px 0 60px #0009}.sidebar-closed{width:0;padding:0;border:0;overflow:hidden}.main-panel{height:100dvh}.topbar{height:58px;padding:0 14px}.conversation{padding:0 16px}.welcome{padding-top:22px}.hero-symbol{margin:22px 0 12px}.hero-subtitle{font-size:12px;margin-bottom:26px}.prompt-grid{gap:8px}.prompt-card{padding:12px 10px;grid-template-columns:20px 1fr;column-gap:6px}.prompt-card strong{font-size:11px}.prompt-card>span:last-child{font-size:9px}.composer-area{padding:8px 12px 12px}.composer{padding:11px 10px 8px}.top-right{gap:7px}.share-button{padding:6px 8px}.messages{padding-top:25px}.desktop-break{display:none}}
 @media(max-width:380px){.prompt-grid{grid-template-columns:1fr}.prompt-card{grid-template-columns:25px 1fr}.prompt-card>span:last-child{font-size:10px}.eyebrow{font-size:8px}.top-right>span:not(.status-dot){font-size:8px}}
+
+
+/* XELVYQ visual refresh */
+:root{--bg:#08090d;--panel:#10121a;--line:rgba(190,178,226,.13);--muted:#9295a6;--text:#f7f5ff;--violet:#b49aff;--mint:#8de6ca}
+html,body{background:#08090d}
+.shell{background:radial-gradient(ellipse at 72% 8%,rgba(111,76,190,.17),transparent 34%),radial-gradient(ellipse at 12% 88%,rgba(48,111,116,.09),transparent 32%),#08090d}
+.sidebar{background:rgba(10,11,17,.92);border-right-color:rgba(190,178,226,.12);backdrop-filter:blur(18px)}
+.brand-mark{border-radius:11px;background:linear-gradient(145deg,#4b367c,#171321);border-color:#9b80db;box-shadow:0 0 28px rgba(158,123,255,.22)}
+.new-chat{height:44px;border-color:rgba(180,154,255,.28);background:linear-gradient(110deg,rgba(139,103,217,.2),rgba(31,28,43,.8));border-radius:12px}
+.nav-item,.history-item{border-radius:10px;transition:background .18s,color .18s}
+.nav-item.active{background:linear-gradient(100deg,rgba(158,123,255,.17),rgba(158,123,255,.04));box-shadow:inset 2px 0 #b49aff}
+.topbar{background:rgba(9,10,15,.72);backdrop-filter:blur(18px);border-bottom-color:rgba(190,178,226,.12)}
+.model-picker{border-color:rgba(180,154,255,.22);background:rgba(26,23,37,.78);border-radius:999px;padding:8px 13px}
+.share-button{border-radius:999px;background:rgba(255,255,255,.045);border-color:rgba(190,178,226,.17)}
+.welcome{max-width:800px}
+.hero-symbol{width:104px;height:104px;margin:24px 0 18px}
+.symbol-core{width:62px;height:62px;border-radius:20px;font-size:30px;background:linear-gradient(145deg,#3c2a61,#12111b);box-shadow:0 0 54px rgba(167,139,250,.24),inset 0 0 22px rgba(167,139,250,.12)}
+.orbit-one{width:100px;height:42px}.orbit-two{height:100px;width:42px}
+h1{font-weight:700;letter-spacing:-2.8px;background:linear-gradient(100deg,#fff 12%,#d8ccff 58%,#a7f0dc);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero-subtitle{color:#a1a2b2}
+.prompt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prompt-card{position:relative;overflow:hidden;min-height:94px;border-radius:15px;padding:17px 14px;background:linear-gradient(145deg,rgba(27,25,39,.92),rgba(13,15,22,.92));border-color:rgba(190,178,226,.15);box-shadow:inset 0 1px rgba(255,255,255,.035);transition:transform .2s,border-color .2s,box-shadow .2s}
+.prompt-card:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0,rgba(168,139,250,.12),transparent 48%);pointer-events:none}
+.prompt-card:hover{transform:translateY(-3px);border-color:rgba(180,154,255,.48);box-shadow:0 12px 35px rgba(0,0,0,.22)}
+.prompt-icon{color:#c4adff;font-size:19px}
+.prompt-card strong{font-size:12px}
+.prompt-card>span:last-child{font-size:10px;color:#9393a5}
+.composer-area{max-width:850px;padding-bottom:20px}
+.composer{border-radius:18px;border-color:rgba(190,178,226,.2);background:rgba(20,19,29,.88);backdrop-filter:blur(20px);box-shadow:0 16px 55px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.04)}
+.composer:focus-within{border-color:rgba(180,154,255,.62);box-shadow:0 0 0 4px rgba(167,139,250,.08),0 16px 55px rgba(0,0,0,.35)}
+.send-button{border-radius:11px;background:linear-gradient(135deg,#d4c2ff,#9c80e8);box-shadow:0 4px 18px rgba(167,139,250,.22)}
+.message{gap:15px;margin-bottom:32px}
+.message-avatar{border-radius:11px}
+.message-avatar.assistant{background:linear-gradient(145deg,#392a59,#1b1727);border:1px solid rgba(180,154,255,.2)}
+.message-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.message-label{margin-bottom:9px}
+.copy-reply{display:inline-flex;align-items:center;gap:5px;margin:-7px 0 5px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:#85899a;font-size:10px;opacity:.72;transition:all .18s}
+.copy-reply:hover{opacity:1;color:#d9ceff;background:rgba(167,139,250,.09);border-color:rgba(167,139,250,.18)}
+.error-message{border-radius:11px}
+.welcome-note{letter-spacing:.1px}
+@media(max-width:700px){
+  .prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .prompt-card{min-height:88px;padding:13px 11px;border-radius:13px}
+  .hero-symbol{width:92px;height:92px}
+  .symbol-core{width:56px;height:56px}
+  .orbit-one{width:88px}.orbit-two{height:88px}
+  .composer-area{padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+  .topbar{background:rgba(9,10,15,.9)}
+}
+@media(max-width:380px){.prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prompt-card{grid-template-columns:19px 1fr;padding:11px 8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
