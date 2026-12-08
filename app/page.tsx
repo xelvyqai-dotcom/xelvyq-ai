@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -153,7 +153,7 @@ export default function Home() {
         if (recognitionRef.current === recognition) recognitionRef.current = null;
       };
       recognitionRef.current = recognition;
-      setError("Listening… Speak naturally. Tap the microphone again to stop.");
+      setError("");
       setListening(true);
       recognition.start();
     } catch {
