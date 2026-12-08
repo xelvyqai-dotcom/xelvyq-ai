@@ -34,6 +34,7 @@ export default function Home() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [processingAttachments, setProcessingAttachments] = useState(false);
   const filePickerRef = useRef<HTMLInputElement>(null);
   const cameraPickerRef = useRef<HTMLInputElement>(null);
   const scanPickerRef = useRef<HTMLInputElement>(null);
@@ -172,20 +173,51 @@ export default function Home() {
     void sendMessage(input, attachments);
   }
 
-  function addFiles(fileList: FileList | null) {
-    if (!fileList?.length) return;
+  async function optimizePhoto(file: File): Promise<File> {
+    // Skip small images; compress larger camera photos to reduce upload time.
+    if (!file.type.startsWith("image/") || file.size < 500 * 1024 || !("createImageBitmap" in window)) return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxEdge = 1600;
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size < 1.2 * 1024 * 1024) { bitmap.close(); return file; }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) { bitmap.close(); return file; }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.78));
+      if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
+    } catch {
+      // If a mobile format such as HEIC cannot be decoded, keep the original file.
+      return file;
+    }
+  }
+
+  async function addFiles(fileList: FileList | null) {
+    if (!fileList?.length || processingAttachments) return;
     const incoming = Array.from(fileList);
     const allowed = incoming.filter((file) => /^(image\/(png|jpeg|webp|heic|heif)|application\/pdf|text\/plain|text\/csv|application\/json)$/.test(file.type) || /\.(pdf|txt|md|csv|json)$/i.test(file.name));
-    if (allowed.length !== incoming.length) setError("Supported files: images, PDF, TXT, MD, CSV and JSON.");
-    const combined = [...attachments, ...allowed];
-    if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
-    const totalBytes = combined.reduce((sum, file) => sum + file.size, 0);
-    if (allowed.some((file) => file.size > 3 * 1024 * 1024) || totalBytes > 4 * 1024 * 1024) {
-      setError("Each file must be under 3 MB and all attachments together under 4 MB.");
-      return;
-    }
-    setAttachments(combined);
+    const rejected = allowed.length !== incoming.length;
+    if (allowed.length === 0) { setError("Supported files: images, PDF, TXT, MD, CSV and JSON."); return; }
+    setProcessingAttachments(true);
     setError("");
+    try {
+      const optimized = await Promise.all(allowed.map(optimizePhoto));
+      const combined = [...attachments, ...optimized];
+      if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
+      const totalBytes = combined.reduce((sum, file) => sum + file.size, 0);
+      if (optimized.some((file) => file.size > 3 * 1024 * 1024) || totalBytes > 4 * 1024 * 1024) {
+        setError("Each file must be under 3 MB and all attachments together under 4 MB. Try a smaller file.");
+        return;
+      }
+      setAttachments(combined);
+      if (rejected) setError("Some files were skipped. Supported files: images, PDF, TXT, MD, CSV and JSON.");
+    } finally { setProcessingAttachments(false); }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -265,12 +297,13 @@ export default function Home() {
         <div className="composer-area">
           {error && <div className="error-message"><span>{error}</span><button onClick={() => setError("")}><X size={14} /></button></div>}
           <form className="composer" onSubmit={handleSubmit}>
-            <input ref={filePickerRef} type="file" hidden multiple accept="image/*,application/pdf,text/plain,text/csv,application/json,.md" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
-            <input ref={cameraPickerRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
-            <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={filePickerRef} type="file" hidden multiple accept="image/*,application/pdf,text/plain,text/csv,application/json,.md" onChange={(event) => { void addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={cameraPickerRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { void addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { void addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            {processingAttachments && <div className="attachment-preview"><span className="attachment-chip">Optimizing attachments…</span></div>}
             {attachments.length > 0 && <div className="attachment-preview">{attachments.map((file, index) => <span className="attachment-chip" key={`${file.name}-${index}`}><FileUp size={13} />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}><X size={12} /></button></span>)}</div>}
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
-            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy || processingAttachments} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
           <p className="disclaimer">XELVYQ AI can make mistakes. Verify important information.</p>
         </div>
