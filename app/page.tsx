@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp } from "lucide-react";
 
-type Message = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
 
 const starterPrompts = [
@@ -21,6 +21,10 @@ export default function Home() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const filePickerRef = useRef<HTMLInputElement>(null);
+  const cameraPickerRef = useRef<HTMLInputElement>(null);
+  const scanPickerRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -68,6 +72,7 @@ export default function Home() {
   function newChat() {
     setActiveId(null);
     setInput("");
+    setAttachments([]);
     setError("");
   }
 
@@ -75,14 +80,15 @@ export default function Home() {
     setChats((current) => current.map((chat) => chat.id === id ? { ...chat, messages: next } : chat));
   }
 
-  async function sendMessage(text = input) {
-    const prompt = text.trim();
-    if (!prompt || busy) return;
+  async function sendMessage(text = input, filesToSend: File[] = attachments) {
+    const prompt = text.trim() || (filesToSend.length ? "Please analyze the attached file(s) and answer based on their contents." : "");
+    if ((!prompt && filesToSend.length === 0) || busy) return;
     setInput("");
+    setAttachments([]);
     setError("");
     setStreamStarted(false);
     const id = activeId ?? crypto.randomUUID();
-    const nextMessages: Message[] = [...messages, { role: "user", content: prompt }];
+    const nextMessages: Message[] = [...messages, { role: "user", content: prompt, attachments: filesToSend.map((file) => file.name) }];
     if (!activeId) {
       setActiveId(id);
       setChats((current) => [{ id, title: prompt.slice(0, 42), messages: nextMessages }, ...current]);
@@ -91,11 +97,10 @@ export default function Home() {
     }
     setBusy(true);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.slice(-20) }),
-      });
+      const formData = new FormData();
+      formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
+      filesToSend.forEach((file) => formData.append("files", file, file.name));
+      const response = await fetch("/api/chat", { method: "POST", body: formData });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "The assistant couldn't respond. Please try again.");
@@ -152,7 +157,23 @@ export default function Home() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void sendMessage();
+    void sendMessage(input, attachments);
+  }
+
+  function addFiles(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    const incoming = Array.from(fileList);
+    const allowed = incoming.filter((file) => /^(image\\/(png|jpeg|webp|heic|heif)|application\\/pdf|text\\/plain|text\\/csv|application\\/json)$/.test(file.type) || /\\.(pdf|txt|md|csv|json)$/i.test(file.name));
+    if (allowed.length !== incoming.length) setError("Supported files: images, PDF, TXT, MD, CSV and JSON.");
+    const combined = [...attachments, ...allowed];
+    if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
+    const totalBytes = combined.reduce((sum, file) => sum + file.size, 0);
+    if (allowed.some((file) => file.size > 8 * 1024 * 1024) || totalBytes > 16 * 1024 * 1024) {
+      setError("Each file must be under 8 MB and all attachments together under 16 MB.");
+      return;
+    }
+    setAttachments(combined);
+    setError("");
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -221,7 +242,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div><p>{message.content}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="typing"><i /><i /><i /></div></div></article>}
               <div ref={bottomRef} />
@@ -232,8 +253,12 @@ export default function Home() {
         <div className="composer-area">
           {error && <div className="error-message"><span>{error}</span><button onClick={() => setError("")}><X size={14} /></button></div>}
           <form className="composer" onSubmit={handleSubmit}>
+            <input ref={filePickerRef} type="file" hidden multiple accept="image/*,application/pdf,text/plain,text/csv,application/json,.md" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={cameraPickerRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            {attachments.length > 0 && <div className="attachment-preview">{attachments.map((file, index) => <span className="attachment-chip" key={`${file.name}-${index}`}><FileUp size={13} />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}><X size={12} /></button></span>)}</div>}
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
-            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Attachments are coming soon" onClick={() => setError("File uploads are coming soon.")}><Paperclip size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={!input.trim() || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+            <div className="composer-tools"><div className="tool-left"><button type="button" className="tool-button" title="Upload files or pictures" aria-label="Upload files or pictures" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
           <p className="disclaimer">XELVYQ AI can make mistakes. Verify important information.</p>
         </div>
