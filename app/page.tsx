@@ -283,7 +283,9 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
-      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");\n      if (speakWhenDone) speakReply(reply);
+      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");\n      if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
+      if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
+      if (speakWhenDone) speakReply(reply);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setStreamStarted(false);
