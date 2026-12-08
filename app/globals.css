@@ -436,3 +436,25 @@ h1{
   .eyebrow{letter-spacing:1.4px}
   .prompt-card strong{font-size:10px}
 }
+
+
+/* Voice input and spoken replies */
+.voice-control{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+  border:1px solid rgba(165,176,220,.2);border-radius:11px;
+  background:rgba(126,139,190,.09);color:#c4cbea;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.voice-control:hover:not(:disabled){background:rgba(142,151,255,.16);border-color:rgba(166,174,255,.48);color:#f0f1ff}
+.voice-control:disabled{opacity:.42;cursor:not-allowed}
+.voice-control.listening{
+  color:#fff;background:rgba(218,83,112,.2);border-color:rgba(255,119,148,.72);
+  box-shadow:0 0 0 4px rgba(255,119,148,.09);animation:voice-pulse 1.35s ease-in-out infinite;
+}
+.voice-control.speaking{color:#9debd9;border-color:rgba(120,229,208,.35);background:rgba(64,190,163,.1)}
+@keyframes voice-pulse{50%{box-shadow:0 0 0 8px rgba(255,119,148,.025)}}
+@media(max-width:520px){
+  .voice-control{width:33px;height:33px;flex-basis:33px;border-radius:10px}
+  .keyboard-hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){.voice-control.listening{animation:none}}
