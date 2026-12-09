@@ -48,7 +48,7 @@ export default function Home() {
   const [speaking, setSpeaking] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const model = "XELVYQ Auto";
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);

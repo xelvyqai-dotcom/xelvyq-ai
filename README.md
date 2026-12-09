@@ -35,3 +35,7 @@ This application uses a third-party model API; it is not a foundation model of i
 - This preview has not been independently security-audited.
 
 Before a public commercial launch, verify the AI provider's current terms, billing/service classification, age and audience restrictions, data retention, and applicable privacy-law obligations.
+
+
+## Google sign-in setup
+The app requires Google OAuth before chat is available. In Google Cloud Console, configure an OAuth consent screen and create a Web application OAuth client. Add the exact authorized redirect URI `https://xelvyqai.live/api/auth/callback/google` (and your local callback URI for development). In your hosting provider's server-side environment variables, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_URL` and a long random `NEXTAUTH_SECRET`, in addition to the AI provider key. Never commit these values. Until those four authentication variables are configured and a deployment is completed, Google sign-in cannot complete.
