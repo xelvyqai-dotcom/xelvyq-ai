@@ -6,7 +6,20 @@ export const maxDuration = 60;
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const MODELS = [...new Set([PRIMARY_MODEL, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])]
+// General-purpose text/chat models only. Image, audio, embedding and video models
+// use different capabilities/endpoints and must not be sent to generateContent.
+const GEMINI_CHAT_FALLBACK_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
+  "gemini-4-neon",
+  "gemini-4-carbon",
+  "gemini-4-argon",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-3.1-flash-lite",
+];
+const MODELS = [...new Set([PRIMARY_MODEL, ...GEMINI_CHAT_FALLBACK_MODELS])]
   .filter((model) => /^[a-zA-Z0-9._-]{3,80}$/.test(model));
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -491,7 +504,7 @@ export async function POST(request: NextRequest) {
               },
               body: payload,
               cache: "no-store",
-              signal: AbortSignal.timeout(12_000),
+              signal: AbortSignal.timeout(6_000),
             }
           );
 
@@ -504,7 +517,7 @@ export async function POST(request: NextRequest) {
           const data = await response.json().catch(() => ({}));
 
           // Invalid model/auth/input errors will not improve by retrying.
-          if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) break;
+          if (response.status === 400 || response.status === 401 || response.status === 403) break;
           if (!isRetryable(response.status) || attempt === 1) break;
           await new Promise((resolve) => setTimeout(resolve, 150));
         } catch {
@@ -514,7 +527,7 @@ export async function POST(request: NextRequest) {
         }
       }
       if (upstream) break;
-      if ([400, 401, 403, 404].includes(lastStatus)) break;
+      if ([400, 401, 403].includes(lastStatus)) break;
     }
 
     // Use paid Claude fallback only when Gemini is absent or transiently unavailable/
