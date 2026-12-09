@@ -386,12 +386,19 @@ export async function POST(request: NextRequest) {
   if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
     return jsonError("Invalid request format.", 415);
   }
+  // Content-Length is optional on HTTP/2 and some proxy-forwarded requests.
+  // Reject oversized requests when the header is available; the parsed message
+  // and attachment limits below also bound accepted application content.
   const rawContentLength = request.headers.get("content-length");
-  const contentLength = rawContentLength === null ? NaN : Number(rawContentLength);
-  if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
-    return jsonError("Request size could not be verified. Please try again.", 411);
+  if (rawContentLength !== null) {
+    const contentLength = Number(rawContentLength);
+    if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
+      return jsonError("Invalid request size.", 400);
+    }
+    if (contentLength > MAX_BODY_BYTES) {
+      return jsonError("Request is too large. Reduce attachment sizes and try again.", 413);
+    }
   }
-  if (contentLength > MAX_BODY_BYTES) return jsonError("Request is too large. Reduce attachment sizes and try again.", 413);
 
   const retryAfter = enforceRateLimit(clientKey);
   if (retryAfter) return jsonError("Too many requests. Please wait a moment before trying again.", 429, retryAfter);
