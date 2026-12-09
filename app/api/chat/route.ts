@@ -10,13 +10,9 @@ const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 // use different capabilities/endpoints and must not be sent to generateContent.
 const GEMINI_CHAT_FALLBACK_MODELS = [
   "gemini-3.8-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-4-hydrogen",
-  "gemini-4-neon",
-  "gemini-4-carbon",
-  "gemini-4-argon",
   "gemini-3.6-flash",
   "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
 ];
 const MODELS = [...new Set([PRIMARY_MODEL, ...GEMINI_CHAT_FALLBACK_MODELS])]
@@ -491,43 +487,40 @@ export async function POST(request: NextRequest) {
     let upstream: Response | undefined;
     let lastStatus = 503;
 
-    for (const model of apiKey ? MODELS : []) {
-      for (let attempt = 0; attempt < 1; attempt++) {
-        try {
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": apiKey!,
-              },
-              body: payload,
-              cache: "no-store",
-              signal: AbortSignal.timeout(6_000),
-            }
-          );
-
-          if (response.ok) {
-            upstream = response;
-            break;
+    // Use Search grounding on the preferred model only. If its model quota,
+    // model availability, or grounding quota is exhausted, continue with
+    // ordinary Gemini text generation on other supported models.
+    for (const [index, model] of (apiKey ? MODELS.slice(0, 5) : []).entries()) {
+      const modelPayload = { ...requestPayload };
+      if (index > 0) delete modelPayload.tools;
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey!,
+            },
+            body: JSON.stringify(modelPayload),
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
           }
+        );
 
-          lastStatus = response.status;
-          const data = await response.json().catch(() => ({}));
-
-          // Invalid model/auth/input errors will not improve by retrying.
-          if (response.status === 400 || response.status === 401 || response.status === 403) break;
-          if (!isRetryable(response.status) || attempt === 1) break;
-          await new Promise((resolve) => setTimeout(resolve, 150));
-        } catch {
-          lastStatus = 503;
-          if (attempt === 1) break;
-          await new Promise((resolve) => setTimeout(resolve, 150));
+        if (response.ok) {
+          upstream = response;
+          break;
         }
+
+        lastStatus = response.status;
+        // Credentials and account permissions are shared by every model.
+        if (response.status === 401 || response.status === 403) break;
+        // Model-not-found, request incompatibility, rate limits and transient
+        // failures should move to the next supported Gemini chat model.
+      } catch {
+        lastStatus = 503;
       }
-      if (upstream) break;
-      if ([400, 401, 403].includes(lastStatus)) break;
     }
 
     // Use paid Claude fallback only when Gemini is absent or transiently unavailable/
