@@ -592,3 +592,11 @@ h1{
  .challenge-actions{flex-direction:row;flex-wrap:wrap}
  .challenge-start,.challenge-share{flex:1}
 }
+
+
+/* Searchable local conversation history */
+.history-head{display:flex;align-items:center;justify-content:space-between}
+.history-count{font:10px 'DM Mono',monospace;color:#7f8ca4}
+.history-search{width:100%;height:34px;margin:8px 0 7px;padding:0 10px;border:1px solid rgba(173,190,226,.14);border-radius:8px;background:rgba(255,255,255,.035);color:#e9edf8;font:11px 'DM Sans',sans-serif;outline:none}
+.history-search::placeholder{color:#77849b}
+.history-search:focus{border-color:rgba(166,174,255,.48);box-shadow:0 0 0 3px rgba(142,151,255,.07)}
