@@ -1,15 +1,103 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 
+const siteUrl = "https://xelvyqai.live";
+const brandDescription =
+  "XELVYQ AI is an AI-powered workspace for ideas, research, writing and building. Explore ideas, get help understanding topics, create content and plan projects.";
+
 export const metadata: Metadata = {
-  title: "XELVYQ AI — Think beyond",
-  description: "A focused AI workspace for ideas, research, writing and building.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    template: "%s | XELVYQ AI",
+  },
+  description: brandDescription,
+  applicationName: "XELVYQ AI",
+  category: "technology",
+  keywords: [
+    "XELVYQ AI",
+    "XELVYQ",
+    "AI workspace",
+    "AI assistant",
+    "AI for research",
+    "AI writing assistant",
+    "AI project planning",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "XELVYQ AI",
+    title: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    description: brandDescription,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary",
+    title: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    description: brandDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": siteUrl + "/#organization",
+      name: "XELVYQ AI",
+      url: siteUrl,
+      logo: siteUrl + "/icon.svg",
+    },
+    {
+      "@type": "WebSite",
+      "@id": siteUrl + "/#website",
+      name: "XELVYQ AI",
+      url: siteUrl,
+      description: brandDescription,
+      publisher: { "@id": siteUrl + "/#organization" },
+      inLanguage: "en",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "XELVYQ AI",
+      url: siteUrl,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: brandDescription,
+      creator: { "@id": siteUrl + "/#organization" },
+    },
+  ],
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Script
+          id="xelvyq-ai-structured-data"
+          type="application/ld+json"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+      </body>
     </html>
   );
 }
