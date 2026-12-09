@@ -14,6 +14,8 @@ const MAX_TOTAL_BYTES = 2.5 * 1024 * 1024;
 const MAX_FILES = 4;
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 8000;
+const DEFAULT_CLAUDE_MAX_TOKENS = 1536;
+const MAX_CLAUDE_MAX_TOKENS = 2048;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
 
@@ -297,10 +299,12 @@ async function createClaudeFallbackStream(
     headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-      max_tokens: 4096,
+      // Keep fallback spend bounded per request. The server-side cap cannot be raised
+      // above MAX_CLAUDE_MAX_TOKENS, even if an environment value is misconfigured.
+      max_tokens: Math.min(MAX_CLAUDE_MAX_TOKENS, Math.max(256, Number.parseInt(process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_CLAUDE_MAX_TOKENS), 10) || DEFAULT_CLAUDE_MAX_TOKENS)),
       stream: true,
       system: XELVYQ_SYSTEM_PROMPT,
-      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }],
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
       messages: claudeMessages,
     }),
     cache: "no-store",
@@ -513,7 +517,11 @@ export async function POST(request: NextRequest) {
       if (lastStatus === 401 || lastStatus === 403) break;
     }
 
-    if (!upstream && anthropicApiKey) {
+    // Use paid Claude fallback only when Gemini is absent or transiently unavailable/
+    // quota-limited. Do not spend on Claude for malformed requests or invalid Gemini
+    // credentials; those require configuration fixes rather than provider failover.
+    const shouldUseClaudeFallback = !apiKey || [408, 429, 500, 502, 503, 504].includes(lastStatus);
+    if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
         const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext);
         if (claudeResponse.ok) return claudeResponse;
