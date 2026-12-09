@@ -63,6 +63,16 @@ export default function Home() {
   const messages = activeChat?.messages ?? [];
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedPrompt = params.get("prompt");
+    if (sharedPrompt && sharedPrompt.trim()) {
+      setInput(sharedPrompt.trim().slice(0, 1200));
+      setError("A shared XELVYQ prompt is ready. Review it and press send when you're ready.");
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    }
+  }, []);
+
+  useEffect(() => {
     try {
       const savedSettings = window.localStorage.getItem("xelvyq-account-settings-v1");
       if (savedSettings) {
@@ -237,6 +247,31 @@ export default function Home() {
         setError("Response and XELVYQ AI link copied. Share it with a friend.");
       } catch {
         setError("Sharing isn't available here. Use Copy to share this response.");
+      }
+    }
+  }
+
+  async function sharePrompt(prompt: string) {
+    const url = window.location.origin + "/?prompt=" + encodeURIComponent(prompt);
+    const payload = {
+      title: "Try this prompt with XELVYQ AI",
+      text: "I found a useful AI prompt. Open it in XELVYQ AI and try it:",
+      url,
+    };
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(payload);
+      } else {
+        await navigator.clipboard.writeText(url);
+        setError("Shareable prompt link copied. Send it to a friend.");
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url);
+        setError("Shareable prompt link copied. Send it to a friend.");
+      } catch {
+        setError("Couldn't share this prompt in your browser.");
       }
     }
   }
@@ -547,6 +582,21 @@ export default function Home() {
                   <span className="prompt-icon">{item.icon}</span><strong>{item.title}</strong><span>{item.detail}</span>
                 </button>)}
               </div>
+              <section className="challenge-card" aria-labelledby="challenge-title">
+                <div className="challenge-copy">
+                  <span className="challenge-kicker"><Sparkles size={12} /> THIS WEEK'S CREATION CHALLENGE</span>
+                  <h2 id="challenge-title">Turn one big idea into a 7-day launch plan.</h2>
+                  <p>Build something small, share what you make, and invite someone to try the same prompt.</p>
+                </div>
+                <div className="challenge-actions">
+                  <button type="button" className="challenge-start" onClick={() => setInput("Create a practical 7-day launch plan for this idea: ")}>
+                    Try the challenge <ArrowUp size={14} />
+                  </button>
+                  <button type="button" className="challenge-share" onClick={() => void sharePrompt("Create a practical 7-day launch plan for this idea. Include daily actions, deliverables, a simple budget, and one way to measure progress.")}>
+                    Share prompt <Share2 size={14} />
+                  </button>
+                </div>
+              </section>
               <div className="welcome-note"><Sparkles size={13} /> Your ideas, accelerated by AI.</div>
             </div>
           ) : (
