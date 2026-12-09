@@ -490,14 +490,26 @@ export async function POST(request: NextRequest) {
     // Use Search grounding on the preferred model only. If its model quota,
     // model availability, or grounding quota is exhausted, continue with
     // ordinary Gemini text generation on other supported models.
+    // First try Search grounding on the preferred model. If the project is
+    // on Gemini's free tier, Search grounding for Gemini 3+ can itself return
+    // RESOURCE_EXHAUSTED; immediately retry the SAME model without grounding
+    // so ordinary chat still works. Then try other Gemini chat models.
+    const modelAttempts = apiKey
+      ? [
+          { model: MODELS[0], useSearch: true },
+          { model: MODELS[0], useSearch: false },
+          ...MODELS.slice(1, 3).map((model) => ({ model, useSearch: false })),
+        ].filter((attempt): attempt is { model: string; useSearch: boolean } => Boolean(attempt.model))
+      : [];
+
     // Four bounded attempts leave room for the optional 10-second weather
     // lookup within Vercel's 60-second function execution window.
-    for (const [index, model] of (apiKey ? MODELS.slice(0, 4) : []).entries()) {
+    for (const attempt of modelAttempts) {
       const modelPayload = { ...requestPayload };
-      if (index > 0) delete modelPayload.tools;
+      if (!attempt.useSearch) delete modelPayload.tools;
       try {
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:streamGenerateContent?alt=sse`,
           {
             method: "POST",
             headers: {
