@@ -1,19 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
+
+function safeCallbackUrl() {
+  const requested = new URLSearchParams(window.location.search).get("callbackUrl");
+  return requested && requested.startsWith("/") && !requested.startsWith("//")
+    ? requested
+    : "/";
+}
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    let cancelled = false;
+    async function resumeExistingSession() {
+      try {
+        const response = await fetch("/api/auth/session", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!response.ok) return;
+        const session = await response.json();
+        if (!cancelled && session?.user) {
+          window.location.replace(safeCallbackUrl());
+        }
+      } catch {
+        // Keep the sign-in screen usable if the session endpoint is unavailable.
+      }
+    }
+    void resumeExistingSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function continueWithGoogle() {
     setLoading(true);
     setError("");
     try {
-      await signIn("google", { callbackUrl: "/" });
+      await signIn("google", { callbackUrl: safeCallbackUrl() });
     } catch {
-      setError("Google sign-in is not configured yet. Please try again later.");
+      setError("Google sign-in could not be completed. Please try again.");
       setLoading(false);
     }
   }
