@@ -503,3 +503,18 @@ h1{
 .pricing-notice{max-width:1120px;margin:22px auto 0;padding:14px 16px;display:flex;align-items:flex-start;gap:10px;border:1px solid rgba(180,154,255,.2);border-radius:12px;background:rgba(139,103,217,.08);color:#c7c2d5;font-size:11px;line-height:1.6}.pricing-notice svg{flex-shrink:0;color:#bba4f5;margin-top:1px}
 .pricing-footnote{max-width:900px;margin:14px auto;color:#707585;text-align:center;font-size:10px;line-height:1.6}.pricing-footer{display:flex;justify-content:center;gap:10px;margin-top:26px;color:#686e7b;font-size:10px}.pricing-footer a{color:#9295a6;text-decoration:none}
 @media(max-width:760px){.pricing-page{padding:0 14px 28px}.pricing-topbar{height:58px;grid-template-columns:1fr auto}.pricing-brand{display:none}.pricing-hero{padding:43px 0 28px}.pricing-grid{grid-template-columns:1fr;max-width:430px;gap:18px}.pricing-card{padding:22px 20px}.pricing-description{min-height:0}.pricing-secure{font-size:10px}.pricing-hero h1{letter-spacing:-1.8px}}
+
+
+.pricing-tools{max-width:1120px;margin:46px auto 0}
+.pricing-tools-heading{text-align:center;margin-bottom:18px}
+.pricing-tools-heading>span{color:#bba4f5;font:10px 'DM Mono',monospace;letter-spacing:1.6px}
+.pricing-tools-heading h2{margin:10px 0 7px;font:700 25px Manrope,sans-serif;letter-spacing:-.8px}
+.pricing-tools-heading p{margin:0;color:#9295a6;font-size:12px}
+.pricing-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pricing-tool{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid rgba(190,178,226,.13);border-radius:13px;background:rgba(20,20,30,.72)}
+.pricing-tool-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:rgba(180,154,255,.12);color:#c8b5ff}
+.pricing-tool>div{flex:1;min-width:0}
+.pricing-tool strong{display:block;color:#e8e5f1;font-size:12px}
+.pricing-tool p{margin:5px 0 0;color:#9699a8;font-size:10px;line-height:1.6}
+.pricing-tool-status{flex:0 0 auto;padding:4px 7px;border:1px solid rgba(180,154,255,.2);border-radius:999px;color:#c7b4f7;font:9px 'DM Mono',monospace}
+@media(max-width:760px){.pricing-tools{margin-top:34px}.pricing-tools-grid{grid-template-columns:1fr}.pricing-tools-heading h2{font-size:22px}.pricing-tool{padding:14px}}
