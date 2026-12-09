@@ -22,29 +22,34 @@ jobs:
       - name: Check production homepage
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyq-ai.vercel.app/)"
+          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/)"
+          test "$code" = "200"
+      - name: Check public sign-in page
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/login)"
           test "$code" = "200"
       - name: Check privacy page
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyq-ai.vercel.app/privacy)"
+          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/privacy)"
           test "$code" = "200"
       - name: Check chat API route is deployed
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' https://xelvyq-ai.vercel.app/api/chat)"
+          code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/api/chat)"
           test "$code" = "405"
       - name: Check AI server configuration
         run: |
           set -euo pipefail
-          body="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --fail https://xelvyq-ai.vercel.app/api/health)"
+          body="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --fail https://xelvyqai.live/api/health)"
           printf '%s' "$body" | grep -q '"status":"ok"'
           printf '%s' "$body" | grep -q '"aiConfigured":true'
           printf '%s' "$body" | grep -q '"modelConfigured":true'
       - name: Check production security headers
         run: |
           set -euo pipefail
-          headers="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --dump-header - --output /dev/null https://xelvyq-ai.vercel.app/)"
+          headers="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --dump-header - --output /dev/null https://xelvyqai.live/)"
           printf '%s\\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
           printf '%s\\n' "$headers" | grep -Eiq '^x-frame-options: DENY'
           printf '%s\\n' "$headers" | grep -Eiq '^strict-transport-security:'

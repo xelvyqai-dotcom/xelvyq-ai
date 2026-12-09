@@ -297,7 +297,7 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
-      if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
+      if (!reply.trim()) throw new Error("The assistant returned an empty response. Please try again.");
       if (researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
       if (speakWhenDone) speakReply(reply);
@@ -384,7 +384,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>PREVIEW</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><span className="status-dot" /> <span>BETA</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
         </header>
 
         <div className="conversation">
@@ -423,7 +423,7 @@ export default function Home() {
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
             <div className="composer-tools"><div className="tool-left">{<span className="research-active"><Globe2 size={13} /> Live web on</span>}<button type="button" className="tool-button" title="Upload images (up to 3 MB each) or documents" aria-label="Upload images (up to 3 MB each) or documents" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening ? "Stop listening" : "Speak to XELVYQ"} aria-pressed={listening} title={listening ? "Stop listening" : "Speak to XELVYQ"}>{listening ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
-          <p className="disclaimer">Messages are processed by Google Gemini. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
+          <p className="disclaimer">Messages may be processed by Google Gemini or, when needed, Anthropic Claude. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
       </section>
     </main>
