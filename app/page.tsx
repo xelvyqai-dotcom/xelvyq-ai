@@ -389,7 +389,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>BETA</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><button className="header-google-signin" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}><span className="profile-google-g">G</span><span>Sign in</span></button><span className="status-dot" /> <span>BETA</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
         </header>
 
         <div className="conversation">
