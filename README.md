@@ -13,6 +13,8 @@ XELVYQ AI is an AI-powered workspace for ideas, research, writing and building.
 - Image and document uploads (PNG, JPEG, WebP, HEIC/HEIF, PDF, TXT, MD, CSV and JSON)
 - Camera capture, scan/capture picker, voice input and spoken replies where the browser supports them
 - Temporary mode that skips saving new chats to browser local storage
+- One-tap sharing of assistant responses through the device share sheet, with a clipboard fallback
+- Invite sharing for the XELVYQ AI website
 - Privacy policy and production health endpoint
 
 ## Run locally
@@ -38,5 +40,10 @@ This application uses third-party model APIs; it is not a foundation model of it
 
 Before a public commercial launch, verify the AI provider's current terms, billing/service classification, age and audience restrictions, data retention, and applicable privacy-law obligations.
 
-## Google sign-in setup
-The app requires Google OAuth before chat is available. In Google Cloud Console, configure an OAuth consent screen and create a Web application OAuth client. Add the exact authorized redirect URI `https://xelvyqai.live/api/auth/callback/google` (and your local callback URI for development). In your hosting provider's server-side environment variables, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_URL` and a long random `NEXTAUTH_SECRET`, in addition to the AI provider key. Never commit these values. Until those authentication variables are configured and a deployment is completed, Google sign-in cannot complete.
+## Authentication status
+
+The current workspace supports guest use without Google sign-in. Account registration, cloud-synced history, and referral rewards are not implemented yet. Do not advertise invite rewards or account-based referral tracking until those systems are built, secured, and tested.
+
+## Sharing and organic discovery
+
+Users can share an assistant response with a XELVYQ AI attribution link or invite others to the website. Sharing uses the native device share sheet where available and falls back to copying text or the site URL. Shared responses are copied/shared as text; this does not create a public, hosted conversation page.
