@@ -102,16 +102,23 @@ export default function Home() {
     }
   }, []);
 
+  // Debounce persistence so streamed tokens do not synchronously rewrite localStorage.
   useEffect(() => {
     if (!historyLoaded || privateMode) return;
-    try {
-      window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
-    } catch {
-      // Chat still works when browser storage is unavailable or full.
-    }
+    const timeout = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
+      } catch {
+        // Chat remains usable if browser storage is unavailable or full.
+      }
+    }, 350);
+    return () => window.clearTimeout(timeout);
   }, [chats, historyLoaded, privateMode]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  // Keep streaming scrolls immediate; animate only after generation has stopped.
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: busy ? "auto" : "smooth", block: "end" });
+  }, [messages, busy]);
 
   useEffect(() => () => {
     recognitionRef.current?.abort();
@@ -269,22 +276,27 @@ export default function Home() {
       updateMessages(id, nextMessages);
     }
     setBusy(true);
+    let reply = "";
+    let streamFrame: number | null = null;
+    let pendingReply = "";
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    const controller = new AbortController();
+    const requestTimeout = window.setTimeout(() => controller.abort(), 52_000);
     try {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
       formData.append("research", "true");
       filesToSend.forEach((file) => formData.append("files", file, file.name));
-      const response = await fetch("/api/chat", { method: "POST", body: formData });
+      const response = await fetch("/api/chat", { method: "POST", body: formData, signal: controller.signal });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "The assistant couldn't respond. Please try again.");
       }
       if (!response.body) throw new Error("Streaming is unavailable in this browser. Please try again.");
 
-      const reader = response.body.getReader();
+      reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let reply = "";
       const researchSources = new Map<string, string>();
       const searchQueries = new Set<string>();
       const consumeEvent = (event: string) => {
@@ -310,8 +322,15 @@ export default function Home() {
           const textPart = chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
           if (textPart) {
             reply += textPart;
-            setStreamStarted(true);
-            updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
+            pendingReply = reply;
+            // Limit React work to one update per animation frame during token streaming.
+            if (streamFrame === null) {
+              streamFrame = window.requestAnimationFrame(() => {
+                streamFrame = null;
+                setStreamStarted(true);
+                updateMessages(id, [...nextMessages, { role: "assistant", content: pendingReply }]);
+              });
+            }
           }
         } catch {
           // Ignore non-JSON keepalive or incomplete SSE events.
@@ -330,15 +349,33 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
+      if (streamFrame !== null) {
+        window.cancelAnimationFrame(streamFrame);
+        streamFrame = null;
+      }
+      reader.releaseLock();
+      reader = null;
       if (!reply.trim()) throw new Error("The assistant returned an empty response. Please try again.");
       if (researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
       if (speakWhenDone) speakReply(reply);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      if (streamFrame !== null) window.cancelAnimationFrame(streamFrame);
+      if (reader) {
+        try { await reader.cancel(); } catch { /* The stream may already be closed. */ }
+      }
+      const message = err instanceof Error && err.name === "AbortError"
+        ? "This response took too long. Please try again."
+        : err instanceof Error ? err.message : "Something went wrong.";
+      setError(reply.trim()
+        ? message + " Your partial response has been kept; use Retry to try again."
+        : message);
       setStreamStarted(false);
-      updateMessages(id, nextMessages);
+      updateMessages(id, reply.trim()
+        ? [...nextMessages, { role: "assistant", content: reply }]
+        : nextMessages);
     } finally {
+      window.clearTimeout(requestTimeout);
       setBusy(false);
       setStreamStarted(false);
     }
