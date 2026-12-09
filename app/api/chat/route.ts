@@ -514,7 +514,7 @@ export async function POST(request: NextRequest) {
         }
       }
       if (upstream) break;
-      if (lastStatus === 401 || lastStatus === 403) break;
+      if ([400, 401, 403, 404].includes(lastStatus)) break;
     }
 
     // Use paid Claude fallback only when Gemini is absent or transiently unavailable/
