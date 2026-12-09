@@ -328,9 +328,9 @@ export default function Home() {
   function exportConversation() {
     if (!activeChat) return;
     const transcript = activeChat.messages.map((message) =>
-      (message.role === "user" ? "You" : "XELVYQ AI") + "\\n\\n" + message.content
-    ).join("\\n\\n---\\n\\n");
-    const blob = new Blob([activeChat.title + "\\n\\n" + transcript], { type: "text/markdown;charset=utf-8" });
+      (message.role === "user" ? "You" : "XELVYQ AI") + "\n\n" + message.content
+    ).join("\n\n---\n\n");
+    const blob = new Blob([activeChat.title + "\n\n" + transcript], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
