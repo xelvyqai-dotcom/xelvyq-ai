@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2 } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -213,6 +213,55 @@ export default function Home() {
       window.setTimeout(() => setCopiedIndex(null), 1600);
     } catch {
       setError("Copy is unavailable in this browser.");
+    }
+  }
+
+  async function shareReply(content: string) {
+    const shareText = content.length > 9000 ? content.slice(0, 8900) + "\n\n[Response shortened for sharing]" : content;
+    const payload = {
+      title: "A response from XELVYQ AI",
+      text: shareText + "\n\nTry XELVYQ AI: " + window.location.origin,
+      url: window.location.origin,
+    };
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(payload);
+        return;
+      }
+      await navigator.clipboard.writeText(payload.text);
+      setError("Response and XELVYQ AI link copied. Share it with a friend.");
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(payload.text);
+        setError("Response and XELVYQ AI link copied. Share it with a friend.");
+      } catch {
+        setError("Sharing isn't available here. Use Copy to share this response.");
+      }
+    }
+  }
+
+  async function shareApp() {
+    const payload = {
+      title: "Try XELVYQ AI",
+      text: "Explore ideas, research, writing and projects with XELVYQ AI.",
+      url: window.location.origin,
+    };
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(payload);
+      } else {
+        await navigator.clipboard.writeText(payload.url);
+        setError("XELVYQ AI link copied. Invite someone to try it.");
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(payload.url);
+        setError("XELVYQ AI link copied. Invite someone to try it.");
+      } catch {
+        setError("Sharing isn't available in this browser.");
+      }
     }
   }
 
@@ -483,7 +532,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
         </header>
 
         <div className="conversation">
@@ -504,7 +553,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <><button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button><button className="copy-reply" onClick={() => void regenerateResponse(index)} disabled={busy || Boolean(messages[index - 1]?.attachments?.length)} aria-label="Regenerate response" title="Regenerate response"><Sparkles size={13} />Retry</button></>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <><button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button><button className="copy-reply" onClick={() => void shareReply(message.content)} aria-label="Share response" title="Share this response"><Share2 size={13} />Share</button><button className="copy-reply" onClick={() => void regenerateResponse(index)} disabled={busy || Boolean(messages[index - 1]?.attachments?.length)} aria-label="Regenerate response" title="Regenerate response"><Sparkles size={13} />Retry</button></>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="thinking-indicator" role="status" aria-live="polite"><span className="thinking-text">XELVYQ AI is thinking</span><span className="typing" aria-hidden="true"><i /><i /><i /></span></div></div></article>}
               <div ref={bottomRef} />
