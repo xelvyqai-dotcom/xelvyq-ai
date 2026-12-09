@@ -386,7 +386,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><a className="upgrade-link" href="/pricing">Upgrade plan</a><span className="status-dot" /> <span>PREVIEW</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><a className="upgrade-link" href="/login">Sign in</a><a className="upgrade-link" href="/pricing">Upgrade plan</a><span className="status-dot" /> <span>PREVIEW</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
         </header>
 
         <div className="conversation">
