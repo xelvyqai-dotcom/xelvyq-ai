@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, LogIn, UserRound } from "lucide-react";
+import { signIn } from "next-auth/react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -369,9 +370,13 @@ export default function Home() {
             <a className="privacy-link" href="/privacy">Privacy &amp; data policy ↗</a>
           </div>
           <div className="sidebar-bottom">
-            <div className="profile-avatar">X</div>
-            <div className="profile-copy"><strong>XELVYQ</strong><span>Personal workspace</span></div>
-            <span className="online-dot" />
+            <div className="profile-avatar"><UserRound size={16} /></div>
+            <div className="profile-actions">
+              <div className="profile-copy"><strong>YOUR PROFILE</strong><span>Guest workspace</span></div>
+              <button className="profile-google-button" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}>
+                <span className="profile-google-g">G</span> Sign in with Google <LogIn size={13} />
+              </button>
+            </div>
           </div>
         </>}
       </aside>
