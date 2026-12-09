@@ -70,16 +70,24 @@ export default function Home() {
     }
   }, []);
 
+  // Debounce history persistence so streamed tokens never trigger a synchronous
+  // localStorage write on every small response chunk.
   useEffect(() => {
     if (!historyLoaded || privateMode) return;
-    try {
-      window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
-    } catch {
-      // Chat still works when browser storage is unavailable or full.
-    }
+    const timeout = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
+      } catch {
+        // Chat still works when browser storage is unavailable or full.
+      }
+    }, 350);
+    return () => window.clearTimeout(timeout);
   }, [chats, historyLoaded, privateMode]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  // Avoid launching a new smooth-scroll animation for every streamed token.
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: busy ? "auto" : "smooth", block: "end" });
+  }, [messages, busy]);
 
   useEffect(() => () => {
     recognitionRef.current?.abort();
@@ -237,6 +245,8 @@ export default function Home() {
       updateMessages(id, nextMessages);
     }
     setBusy(true);
+    let streamFrame: number | null = null;
+    let pendingReply = "";
     try {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
@@ -278,8 +288,16 @@ export default function Home() {
           const textPart = chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
           if (textPart) {
             reply += textPart;
-            setStreamStarted(true);
-            updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
+            pendingReply = reply;
+            // Batch UI updates to one per animation frame instead of re-rendering
+            // the entire conversation for every tiny provider chunk.
+            if (streamFrame === null) {
+              streamFrame = window.requestAnimationFrame(() => {
+                streamFrame = null;
+                setStreamStarted(true);
+                updateMessages(id, [...nextMessages, { role: "assistant", content: pendingReply }]);
+              });
+            }
           }
         } catch {
           // Ignore non-JSON keepalive or incomplete SSE events.
@@ -298,12 +316,17 @@ export default function Home() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
+      if (streamFrame !== null) {
+        window.cancelAnimationFrame(streamFrame);
+        streamFrame = null;
+      }
       if (!reply.trim()) throw new Error("Gemini returned an empty response. Please try again.");
       if (researchMode && researchSources.size) reply += "\n\nSources:\n" + Array.from(researchSources, ([url, title]) => `- ${title}: ${url}`).join("\n");
       if (researchMode && searchQueries.size) reply += "\n\nGoogle Search suggestions:\n" + Array.from(searchQueries, (query) => `- ${query}: https://www.google.com/search?q=${encodeURIComponent(query)}`).join("\n");
       updateMessages(id, [...nextMessages, { role: "assistant", content: reply }]);
       if (speakWhenDone) speakReply(reply);
     } catch (err) {
+      if (streamFrame !== null) window.cancelAnimationFrame(streamFrame);
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setStreamStarted(false);
       updateMessages(id, nextMessages);
