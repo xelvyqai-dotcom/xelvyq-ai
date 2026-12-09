@@ -221,7 +221,7 @@ export default function Home() {
     setChats((current) => current.map((chat) => chat.id === id ? { ...chat, messages: next } : chat));
   }
 
-  async function sendMessage(text = input, filesToSend: File[] = attachments, speakWhenDone = false) {
+  async function sendMessage(text = input, filesToSend: File[] = attachments, speakWhenDone = false, historyOverride?: Message[]) {
     const prompt = text.trim() || (filesToSend.length ? "Please analyze the attached file(s) and answer based on their contents." : "");
     if ((!prompt && filesToSend.length === 0) || busy) return;
     setInput("");
@@ -229,7 +229,7 @@ export default function Home() {
     setError("");
     setStreamStarted(false);
     const id = activeId ?? crypto.randomUUID();
-    const nextMessages: Message[] = [...messages, { role: "user", content: prompt, attachments: filesToSend.map((file) => file.name) }];
+    const nextMessages: Message[] = [...(historyOverride ?? messages), { role: "user", content: prompt, attachments: filesToSend.map((file) => file.name) }];
     if (!activeId) {
       setActiveId(id);
       setChats((current) => [{ id, title: prompt.slice(0, 42), messages: nextMessages }, ...current]);
@@ -312,6 +312,33 @@ export default function Home() {
     }
   }
 
+  async function regenerateResponse(assistantIndex: number) {
+    if (busy || messages[assistantIndex]?.role !== "assistant") return;
+    const previousUser = messages[assistantIndex - 1];
+    // Attachments are not persisted as binary data, so only regenerate text-only turns.
+    if (!previousUser || previousUser.role !== "user" || previousUser.attachments?.length) {
+      setError("This reply used an attachment. Please resend the file to regenerate it.");
+      return;
+    }
+    const history = messages.slice(0, assistantIndex - 1);
+    if (activeId) updateMessages(activeId, history);
+    await sendMessage(previousUser.content, [], false, history);
+  }
+
+  function exportConversation() {
+    if (!activeChat) return;
+    const transcript = activeChat.messages.map((message) =>
+      (message.role === "user" ? "You" : "XELVYQ AI") + "\n\n" + message.content
+    ).join("\n\n---\n\n");
+    const blob = new Blob([activeChat.title + "\n\n" + transcript], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (activeChat.title || "xelvyq-conversation").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 48) + ".md";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendMessage(input, attachments);
@@ -389,7 +416,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><button className="header-google-signin" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}><span className="profile-google-g">G</span><span>Sign in</span></button><span className="status-dot" /> <span>BETA</span><button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><button className="header-google-signin" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}><span className="profile-google-g">G</span><span>Sign in</span></button><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
         </header>
 
         <div className="conversation">
@@ -410,7 +437,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <><button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button><button className="copy-reply" onClick={() => void regenerateResponse(index)} disabled={busy || Boolean(messages[index - 1]?.attachments?.length)} aria-label="Regenerate response" title="Regenerate response"><Sparkles size={13} />Retry</button></>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="thinking-indicator" role="status" aria-live="polite"><span className="thinking-text">XELVYQ AI is thinking</span><span className="typing" aria-hidden="true"><i /><i /><i /></span></div></div></article>}
               <div ref={bottomRef} />
