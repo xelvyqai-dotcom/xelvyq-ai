@@ -1,13 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [authError, setAuthError] = useState(false);
+  useEffect(() => { setAuthError(new URLSearchParams(window.location.search).get("error") === "auth_callback"); }, []);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,8 +47,6 @@ export default function LoginPage() {
       setBusy(false);
     }
   }
-
-  const authError = searchParams.get("error") === "auth_callback";
 
   return (
     <main className="auth-page">
