@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, UserRound } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -49,11 +49,40 @@ export default function Home() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"account" | "general" | "personalization" | "data" | "about">("account");
+  const [displayName, setDisplayName] = useState("Guest");
+  const [appearance, setAppearance] = useState<"dark" | "light" | "system">("dark");
+  const [responseStyle, setResponseStyle] = useState("Balanced");
+  const [language, setLanguage] = useState("English");
   const model = "XELVYQ Auto";
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
+
+  useEffect(() => {
+    try {
+      const savedSettings = window.localStorage.getItem("xelvyq-account-settings-v1");
+      if (savedSettings) {
+        const parsed = JSON.parse(savedSettings);
+        if (typeof parsed.displayName === "string") setDisplayName(parsed.displayName);
+        if (["dark", "light", "system"].includes(parsed.appearance)) setAppearance(parsed.appearance);
+        if (["Balanced", "Concise", "Detailed", "Friendly", "Professional"].includes(parsed.responseStyle)) setResponseStyle(parsed.responseStyle);
+        if (["English", "Hindi", "Kannada", "Spanish", "French"].includes(parsed.language)) setLanguage(parsed.language);
+      }
+    } catch {
+      // Keep default preferences if saved settings are unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("xelvyq-account-settings-v1", JSON.stringify({ displayName, appearance, responseStyle, language }));
+    } catch {
+      // Preferences remain usable for this session if browser storage is unavailable.
+    }
+  }, [displayName, appearance, responseStyle, language]);
 
   useEffect(() => {
     try {
@@ -367,7 +396,7 @@ export default function Home() {
   }
 
   return (
-    <main className="shell">
+    <main className={`shell ${appearance === "light" ? "theme-light" : ""}`}>
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
         <div className="brand-row">
           <div className="brand-mark"><span>X</span></div>
@@ -398,7 +427,8 @@ export default function Home() {
           <div className="sidebar-bottom">
             <div className="profile-avatar"><UserRound size={16} /></div>
             <div className="profile-actions">
-              <div className="profile-copy"><strong>YOUR PROFILE</strong><span>Guest workspace</span></div>
+              <div className="profile-copy"><strong>{displayName.toUpperCase()} · PROFILE</strong><span>Guest workspace</span></div>
+              <button className="profile-settings-button" onClick={() => { setSettingsTab("account"); setSettingsOpen(true); }}><Settings size={14} /> Account &amp; settings</button>
             </div>
           </div>
         </>}
@@ -454,6 +484,63 @@ export default function Home() {
           <p className="disclaimer">Messages may be processed by Google Gemini or, when needed, Anthropic Claude. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
       </section>
+      {settingsOpen && (
+        <div className="settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
+          <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header className="settings-header">
+              <div><span className="settings-kicker">XELVYQ AI WORKSPACE</span><h2 id="settings-title">Settings</h2></div>
+              <button className="settings-close" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button>
+            </header>
+            <div className="settings-layout">
+              <nav className="settings-nav" aria-label="Settings sections">
+                <button className={settingsTab === "account" ? "selected" : ""} onClick={() => setSettingsTab("account")}><User size={16} /> Account</button>
+                <button className={settingsTab === "general" ? "selected" : ""} onClick={() => setSettingsTab("general")}><Settings size={16} /> General</button>
+                <button className={settingsTab === "personalization" ? "selected" : ""} onClick={() => setSettingsTab("personalization")}><Palette size={16} /> Personalization</button>
+                <button className={settingsTab === "data" ? "selected" : ""} onClick={() => setSettingsTab("data")}><ShieldCheck size={16} /> Data controls</button>
+                <button className={settingsTab === "about" ? "selected" : ""} onClick={() => setSettingsTab("about")}><Info size={16} /> About</button>
+              </nav>
+              <div className="settings-content">
+                {settingsTab === "account" && <>
+                  <div className="settings-section-title">Your account</div>
+                  <div className="account-card"><div className="account-avatar"><UserRound size={23} /></div><div><strong>{displayName || "Guest"}</strong><span>Guest workspace · No account signed in</span></div><span className="guest-pill">GUEST</span></div>
+                  <label className="settings-field">Display name<input value={displayName} maxLength={32} onChange={(event) => setDisplayName(event.target.value)} placeholder="Your name" /></label>
+                  <div className="settings-note">Your display name is saved only in this browser. Sign-in and cloud account sync are currently unavailable.</div>
+                  <div className="settings-info-row"><span>Workspace access</span><strong>Guest</strong></div>
+                  <div className="settings-info-row"><span>Chat history</span><strong>Stored on this browser</strong></div>
+                </>}
+                {settingsTab === "general" && <>
+                  <div className="settings-section-title">General preferences</div>
+                  <label className="settings-field">Appearance<select value={appearance} onChange={(event) => setAppearance(event.target.value as "dark" | "light" | "system")}><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
+                  <label className="settings-field">Language<select value={language} onChange={(event) => setLanguage(event.target.value)}><option>English</option><option>Hindi</option><option>Kannada</option><option>Spanish</option><option>French</option></select></label>
+                  <p className="settings-note">Language is a saved preference. The interface is currently available in English.</p>
+                </>}
+                {settingsTab === "personalization" && <>
+                  <div className="settings-section-title">Personalization</div>
+                  <label className="settings-field">Preferred response style<select value={responseStyle} onChange={(event) => setResponseStyle(event.target.value)}><option>Balanced</option><option>Concise</option><option>Detailed</option><option>Friendly</option><option>Professional</option></select></label>
+                  <p className="settings-note">This preference is stored in this browser. It is not yet connected to an account-wide memory or AI instruction system.</p>
+                  <div className="settings-info-row"><span>Saved display name</span><strong>{displayName || "Guest"}</strong></div>
+                </>}
+                {settingsTab === "data" && <>
+                  <div className="settings-section-title">Data controls</div>
+                  <div className="settings-control-card"><div><strong>Temporary mode</strong><span>Chats created while enabled are not added to saved browser history.</span></div><button className={privateMode ? "settings-toggle on" : "settings-toggle"} onClick={togglePrivateMode} aria-pressed={privateMode}>{privateMode ? "On" : "Off"}</button></div>
+                  <div className="settings-control-card"><div><strong>Export conversations</strong><span>Download the conversations saved in this browser as a JSON file.</span></div><button className="settings-action" onClick={() => { const blob = new Blob([JSON.stringify(chats, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "xelvyq-chat-history.json"; link.click(); URL.revokeObjectURL(url); }}><Download size={14} /> Export</button></div>
+                  <div className="settings-control-card danger"><div><strong>Clear saved chat history</strong><span>Remove locally saved conversations from this browser.</span></div><button className="settings-action danger-button" onClick={() => { if (window.confirm("Clear all saved conversations from this browser?")) clearSavedHistory(); }}>Clear</button></div>
+                  <p className="settings-note">Clearing local history does not delete data already processed by an AI provider. See the <a href="/privacy">Privacy &amp; data policy</a>.</p>
+                </>}
+                {settingsTab === "about" && <>
+                  <div className="settings-section-title">About XELVYQ AI</div>
+                  <div className="about-brand"><div className="brand-mark"><span>X</span></div><div><strong>XELVYQ AI</strong><span>Think beyond.</span></div></div>
+                  <div className="settings-info-row"><span>Product</span><strong>AI workspace</strong></div>
+                  <div className="settings-info-row"><span>Release channel</span><strong>Beta</strong></div>
+                  <div className="settings-info-row"><span>AI services</span><strong>Gemini · Claude fallback</strong></div>
+                  <a className="settings-about-link" href="/privacy">Privacy &amp; data policy ↗</a>
+                  <p className="settings-note">XELVYQ AI is an independent AI workspace. It is not affiliated with or endorsed by OpenAI or ChatGPT.</p>
+                </>}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
