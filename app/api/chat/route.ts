@@ -97,12 +97,12 @@ function hasValidSignature(bytes: Buffer, mime: string) {
 
 
 function isWeatherQuestion(prompt: string) {
-  return /\b(weather|forecast|temperature|rainfall|will it rain|humidity|wind speed|wind direction|wind gust|uv index|visibility|sunrise|sunset|snowfall|precipitation|cloud cover|air pressure)\b/i.test(prompt);
+  return /\b(weather|forecast|temperature|rain|rainfall|snow|snowfall|hail|storm|thunder|drizzle|fog|humidity|wind|uv index|visibility|sunrise|sunset|precipitation|cloud cover|air pressure|sunny|cloudy|windy|heatwave|freezing)\b/i.test(prompt);
 }
 
 function weatherLocation(prompt: string) {
   const patterns = [
-    /\b(?:weather|forecast|conditions|temperature)\s+(?:in|for|at)\s+([A-Za-z][A-Za-z .'-]{1,55}?)(?=\s+(?:today|tomorrow|tonight|right now|this week|currently|now|for the next)\b|[?.!,]|$)/i,
+    /\b(?:weather|forecast|conditions|temperature)\s+(?:in|for|at)\s+([A-Za-z][A-Za-z .'-]{1,55}?)(?=\s+(?:today|tomorrow|tonight|right now|this week|next week|this weekend|next weekend|currently|now|for the next)\b|[?.!,]|$)/i,
     /\b(?:in|for|at)\s+([A-Za-z][A-Za-z .'-]{1,55}?)(?=\s+(?:weather|forecast|today|tomorrow|tonight|right now|this week|currently|now|for the next)\b|[?.!,]|$)/i,
     /^([A-Za-z][A-Za-z .'-]{1,45}?)\s+(?:weather|forecast)\b/i,
   ];
