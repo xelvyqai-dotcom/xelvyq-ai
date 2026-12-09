@@ -49,3 +49,24 @@ The coding assistant currently uses the general chat model; dedicated coding wor
 - Image-generation provider credentials, if/when selected
 
 Never commit secrets or expose them in browser code. Test the subscription lifecycle using Razorpay test keys before switching to live mode. Razorpay requires creating a plan, creating a subscription, completing checkout authorization and verifying the payment response; subscription lifecycle events should be reconciled from signed webhooks. See the official [Subscriptions API](https://razorpay.com/docs/api/payments/subscriptions/) and [subscription webhook events](https://razorpay.com/docs/webhooks/subscriptions/).
+
+
+## Supabase account foundation added to this branch
+- Next.js 15 cookie-based Supabase SSR clients are in `lib/supabase/client.ts` and `lib/supabase/server.ts`.
+- `middleware.ts` refreshes/verifies sessions when Supabase public configuration is present. It deliberately leaves the current public chat usable while credentials are absent.
+- `/login` provides email/password sign-up and sign-in. Configure email confirmation and the callback URL in Supabase Auth settings.
+- `/auth/callback` exchanges the PKCE code for a cookie-backed session.
+- `/api/account` returns the authenticated account and its subscription row with no-store caching.
+- `supabase/migrations/20261209000100_xelvyq_accounts_billing.sql` creates profiles, subscriptions, usage events and generated asset metadata with RLS. Clients can read only their own records; subscription and usage writes are intentionally reserved for trusted server-side billing logic.
+
+## Owner setup required to connect a real Supabase project
+1. Create a Supabase project in the owner's Supabase account. The code changes alone cannot create or own a hosted project.
+2. In Supabase SQL Editor, run the migration file above.
+3. In Supabase Authentication > URL Configuration, set the Site URL to the production domain and add the production callback URL `https://xelvyq-ai.vercel.app/auth/callback` plus the relevant Vercel preview callback URLs.
+4. In Vercel project Environment Variables, add:
+   - `NEXT_PUBLIC_SUPABASE_URL` = the Supabase project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's publishable key
+5. Redeploy after adding variables. Test sign-up, email confirmation, sign-in, session refresh and `/api/account` before announcing accounts as live.
+6. Keep any Supabase secret/service-role key server-only. Never add it to a `NEXT_PUBLIC_*` variable, browser code, GitHub or chat.
+
+The hosted Supabase project is not yet connected: this repository does not contain the owner's Supabase project URL or publishable key, and no one should invent those values. Until the owner completes steps 1–5, sign-in shows an unconfigured error and the existing public chat remains available.
