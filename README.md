@@ -6,7 +6,8 @@ A premium, mobile-responsive AI workspace built with Next.js and the Gemini API.
 - Responsive chat interface with conversation history stored in this browser
 - Server-side Gemini API integration; the API key is not exposed to browser code
 - Streaming assistant responses
-- Google Search grounding in Research mode, when supported by the configured Gemini model and API project
+- Google Search grounding enabled for all conversations, when supported by the configured Gemini model and API project
+- Live weather lookup and short-range forecast using Open-Meteo (no API key required); asks for a city when the user does not specify one
 - Image and document uploads (PNG, JPEG, WebP, HEIC/HEIF, PDF, TXT, MD, CSV and JSON)
 - Camera capture, scan/capture picker, voice input and spoken replies where the browser supports them
 - Temporary mode that skips saving new chats to browser local storage
