@@ -568,3 +568,27 @@ h1{
  .settings-content{padding:19px 18px}
  .settings-header{padding:18px}
 }
+
+
+/* Shareable prompt and weekly challenge growth loop */
+.challenge-card{
+  width:100%;margin-top:18px;padding:19px 20px;border:1px solid rgba(155,157,255,.22);
+  border-radius:16px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:18px;
+  background:linear-gradient(115deg,rgba(79,76,160,.19),rgba(16,22,34,.92) 58%,rgba(30,76,76,.16));
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+.challenge-copy{min-width:0}
+.challenge-kicker{display:flex;align-items:center;gap:7px;color:#b9b4ff;font:9px 'DM Mono',monospace;letter-spacing:1.2px}
+.challenge-copy h2{font:650 16px Manrope,sans-serif;letter-spacing:-.35px;margin:9px 0 6px;color:#f2f1ff}
+.challenge-copy p{font-size:11px;line-height:1.6;color:#9ca4b7;margin:0;max-width:440px}
+.challenge-actions{display:flex;flex-direction:column;gap:7px;flex-shrink:0}
+.challenge-start,.challenge-share{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border-radius:9px;font-size:10px;font-weight:600;white-space:nowrap}
+.challenge-start{background:linear-gradient(120deg,#c6b9ff,#8d8cf0);color:#111323;border:0}
+.challenge-share{background:rgba(255,255,255,.04);color:#d1d2e8;border:1px solid rgba(190,190,255,.18)}
+.challenge-start:hover,.challenge-share:hover{filter:brightness(1.08)}
+@media(max-width:700px){
+ .challenge-card{margin-top:13px;padding:15px;align-items:stretch;flex-direction:column;gap:13px}
+ .challenge-copy h2{font-size:14px}
+ .challenge-actions{flex-direction:row;flex-wrap:wrap}
+ .challenge-start,.challenge-share{flex:1}
+}
