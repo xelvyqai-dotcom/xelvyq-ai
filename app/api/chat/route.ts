@@ -154,16 +154,19 @@ async function getLiveWeatherContext(prompt: string) {
     return "\n\n[Live weather: The user asked about weather but did not identify a city or location. Ask which location they mean. Do not infer their location or invent current conditions.]";
   }
 
-  const signal = AbortSignal.timeout(10_000);
+  // Give geocoding and forecast retrieval independent time budgets. A single
+  // shared timeout can expire during geocoding and abort the forecast request.
   const geoResponse = await fetch(
-    "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(location) + "&count=5&language=en&format=json",
-    { cache: "no-store", signal }
+    "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(location) + "&count=10&language=en&format=json",
+    { cache: "no-store", signal: AbortSignal.timeout(6_000) }
   );
   if (!geoResponse.ok) throw new Error("Live weather location search is temporarily unavailable.");
   const geo = await geoResponse.json() as {
     results?: Array<{ name: string; country?: string; admin1?: string; latitude: number; longitude: number; timezone?: string }>;
   };
-  const place = geo.results?.[0];
+  const place = geo.results?.find((result) =>
+    /india/i.test(result.country || "") && /karnataka/i.test(result.admin1 || "")
+  ) || geo.results?.find((result) => /india/i.test(result.country || "")) || geo.results?.[0];
   if (!place) {
     return "\n\n[Live weather: No matching location was found for \"" + location + "\". Ask the user to check the spelling or specify a nearby city.]";
   }
@@ -192,7 +195,7 @@ async function getLiveWeatherContext(prompt: string) {
   });
   const forecastResponse = await fetch(
     "https://api.open-meteo.com/v1/forecast?" + params.toString(),
-    { cache: "no-store", signal }
+    { cache: "no-store", signal: AbortSignal.timeout(6_000) }
   );
   if (!forecastResponse.ok) throw new Error("Live weather data is temporarily unavailable.");
 
