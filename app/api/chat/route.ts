@@ -27,9 +27,18 @@ const DEFAULT_CLAUDE_MAX_TOKENS = 1536;
 const MAX_CLAUDE_MAX_TOKENS = 2048;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
+const RATE_LIMIT_REDIS_TIMEOUT_MS = 2_500;
+const RATE_LIMIT_SCRIPT = [
+  "#!lua flags=allow-key-locking",
+  "local count = redis.call('INCR', KEYS[1])",
+  "if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end",
+  "local ttl = redis.call('PTTL', KEYS[1])",
+  "if count > tonumber(ARGV[2]) then return {0, ttl, count} end",
+  "return {1, ttl, count}",
+].join("\\n");
 
-// Best-effort per-instance protection. Use a shared Redis/KV limiter before scaling
-// to multiple serverless instances or exposing a high-volume public API.
+// Shared atomic rate limiting across serverless instances. The local fallback keeps
+// development usable before Redis is provisioned, but is not a global production limit.
 const globalForRateLimit = globalThis as typeof globalThis & {
   xelvyqRateLimit?: Map<string, { count: number; resetAt: number }>;
 };
@@ -50,7 +59,43 @@ function getClientKey(request: NextRequest) {
   return candidate && candidate.length <= 64 ? candidate : null;
 }
 
-function enforceRateLimit(key: string) {
+async function enforceRateLimit(key: string): Promise<number | null> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  if (redisUrl && redisToken) {
+    // Hash the network identifier so raw IP addresses are never stored in Redis keys.
+    const { createHash } = await import("node:crypto");
+    const digest = createHash("sha256").update(key).digest("hex");
+    const redisKey = "xelvyq:chat-rate:" + digest;
+    const response = await fetch(redisUrl, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + redisToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        "EVAL",
+        RATE_LIMIT_SCRIPT,
+        "1",
+        redisKey,
+        String(RATE_WINDOW_MS),
+        String(RATE_LIMIT),
+      ]),
+      cache: "no-store",
+      signal: AbortSignal.timeout(RATE_LIMIT_REDIS_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error("Shared rate-limit service unavailable.");
+    const payload = await response.json() as { result?: unknown; error?: string };
+    if (payload.error || !Array.isArray(payload.result) || payload.result.length < 2) {
+      throw new Error("Shared rate-limit service returned an invalid response.");
+    }
+    const [allowed, ttl] = payload.result.map(Number);
+    return allowed === 1 ? null : Math.max(1, Math.ceil(ttl / 1000));
+  }
+
+  // Development-only fallback. Configure both Upstash variables in Vercel for
+  // consistent limits across regions and concurrent function instances.
   const now = Date.now();
   const current = rateLimit.get(key);
   if (!current || current.resetAt <= now) {
@@ -58,7 +103,6 @@ function enforceRateLimit(key: string) {
       for (const [entryKey, entry] of rateLimit) {
         if (entry.resetAt <= now) rateLimit.delete(entryKey);
       }
-      // Keep the in-memory limiter bounded during bursts of unique client keys.
       if (rateLimit.size >= 5000) return 60;
     }
     rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -403,7 +447,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const retryAfter = enforceRateLimit(clientKey);
+  let retryAfter: number | null;
+  try {
+    retryAfter = await enforceRateLimit(clientKey);
+  } catch {
+    // Fail closed when shared limiting is configured but unavailable; otherwise
+    // a Redis outage could silently remove protection during a traffic spike.
+    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+      return jsonError("The service is temporarily busy. Please try again shortly.", 503, 5);
+    }
+    retryAfter = null;
+  }
   if (retryAfter) return jsonError("Too many requests. Please wait a moment before trying again.", 429, retryAfter);
 
   try {
