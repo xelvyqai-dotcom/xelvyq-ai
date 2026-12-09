@@ -345,8 +345,7 @@ export default function Home() {
     <main className="shell">
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
         <div className="brand-row">
-          <div className="brand-mark"><span>X</span></div>
-          {sidebarOpen && <span className="brand-name">XELVYQ<span> AI</span></span>}
+          <img className="brand-logo" src="/xelvyq-ai-logo.svg" alt="XELVYQ AI" />
           <button className="icon-button collapse-button" aria-label="Toggle sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}>
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
           </button>
@@ -393,7 +392,7 @@ export default function Home() {
           {messages.length === 0 ? (
             <div className="welcome">
               <div className="eyebrow"><span className="eyebrow-line" /> YOUR AI WORKSPACE <span className="eyebrow-line" /></div>
-              <div className="hero-symbol"><div className="symbol-orbit orbit-one" /><div className="symbol-orbit orbit-two" /><div className="symbol-core">X</div><span className="symbol-star star-one">✦</span><span className="symbol-star star-two">✧</span></div>
+              <img className="hero-brand-logo" src="/xelvyq-ai-logo.svg" alt="XELVYQ AI — Think, Create, Innovate" />
               <h1>Think beyond<span>.</span></h1>
               <p className="hero-subtitle">A clearer way to explore ideas, solve problems<br className="desktop-break" /> and make what comes next.</p>
               <div className="prompt-grid">

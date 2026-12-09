@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+<title id="title">XELVYQ AI</title><desc id="desc">Silver and electric purple orbital X symbol with XELVYQ AI wordmark.</desc>
+<defs>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#b9bdca"/><stop offset="1" stop-color="#f4f2ff"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9a8ff"/><stop offset=".48" stop-color="#8c22ff"/><stop offset="1" stop-color="#4c00c8"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g transform="translate(500 190)" fill="none" stroke-linecap="round">
+ <ellipse rx="275" ry="105" transform="rotate(-24)" stroke="url(#violet)" stroke-width="9" opacity=".9" filter="url(#glow)"/>
+ <path d="M-230 105 L-55 -75 L-120 -140 L-230 -140 L-55 35 L120 -140 L230 -140 L55 35 L230 140 L120 140 L-55 -35 L-230 140 Z" fill="url(#silver)" stroke="#e8dfff" stroke-width="3"/>
+ <path d="M-55 -75 L-120 -140 L-230 -140 L-55 35 L120 -140 L230 -140 L55 35" fill="none" stroke="url(#violet)" stroke-width="7" opacity=".9"/>
+ <path d="M-275 0 Q0 -175 275 0" stroke="#a855ff" stroke-width="2" opacity=".7"/>
+ <path d="M-275 0 Q0 175 275 0" stroke="#a855ff" stroke-width="2" opacity=".7"/>
+</g>
+<text x="500" y="425" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="104" font-weight="700" letter-spacing="10" fill="url(#silver)">XELVYQ <tspan fill="url(#violet)">AI</tspan></text>
+<text x="500" y="485" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" letter-spacing="10" fill="#d9d7e5">THINK  •  CREATE  •  INNOVATE</text>
+<text x="500" y="525" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" letter-spacing="8" fill="#9693a8">THE NEXT GENERATION OF AI</text>
+</svg>
