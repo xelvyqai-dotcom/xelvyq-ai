@@ -52,6 +52,7 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"account" | "general" | "personalization" | "data" | "about">("account");
   const [displayName, setDisplayName] = useState("Guest");
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [appearance, setAppearance] = useState<"dark" | "light" | "system">("dark");
   const [responseStyle, setResponseStyle] = useState("Balanced");
   const [language, setLanguage] = useState("English");
@@ -73,10 +74,13 @@ export default function Home() {
       }
     } catch {
       // Keep default preferences if saved settings are unavailable.
+    } finally {
+      setSettingsLoaded(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!settingsLoaded) return;
     try {
       window.localStorage.setItem("xelvyq-account-settings-v1", JSON.stringify({ displayName, appearance, responseStyle, language }));
     } catch {
