@@ -479,7 +479,7 @@ export async function POST(request: NextRequest) {
     let lastStatus = 503;
 
     for (const model of apiKey ? MODELS : []) {
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 1; attempt++) {
         try {
           const response = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
@@ -491,7 +491,7 @@ export async function POST(request: NextRequest) {
               },
               body: payload,
               cache: "no-store",
-              signal: AbortSignal.timeout(45_000),
+              signal: AbortSignal.timeout(12_000),
             }
           );
 
@@ -506,11 +506,11 @@ export async function POST(request: NextRequest) {
           // Invalid model/auth/input errors will not improve by retrying.
           if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) break;
           if (!isRetryable(response.status) || attempt === 1) break;
-          await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+          await new Promise((resolve) => setTimeout(resolve, 150));
         } catch {
           lastStatus = 503;
           if (attempt === 1) break;
-          await new Promise((resolve) => setTimeout(resolve, 250));
+          await new Promise((resolve) => setTimeout(resolve, 150));
         }
       }
       if (upstream) break;
