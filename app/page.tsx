@@ -400,7 +400,7 @@ export default function Home() {
             <div className="profile-avatar"><UserRound size={16} /></div>
             <div className="profile-actions">
               <div className="profile-copy"><strong>YOUR PROFILE</strong><span>Guest workspace</span></div>
-              <button className="profile-google-button" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}>
+              <button className="profile-google-button" type="button" onClick={() => void signIn("google", { callbackUrl: "/" })}>
                 <span className="profile-google-g">G</span> Sign in with Google <LogIn size={13} />
               </button>
             </div>
@@ -416,7 +416,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><button className="header-google-signin" type="button" onClick={() => void signIn("google", { callbackUrl: window.location.href })}><span className="profile-google-g">G</span><span>Sign in</span></button><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
+          <div className="top-right"><button className="header-google-signin" type="button" onClick={() => void signIn("google", { callbackUrl: "/" })}><span className="profile-google-g">G</span><span>Sign in</span></button><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); }}>Share <ArrowUp size={13} /></button></div>
         </header>
 
         <div className="conversation">
