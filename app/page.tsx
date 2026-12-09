@@ -370,6 +370,8 @@ export default function Home() {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
       formData.append("research", "true");
+      formData.append("responseStyle", responseStyle);
+      formData.append("language", language);
       filesToSend.forEach((file) => formData.append("files", file, file.name));
       const response = await fetch("/api/chat", { method: "POST", body: formData, signal: controller.signal });
       if (!response.ok) {
