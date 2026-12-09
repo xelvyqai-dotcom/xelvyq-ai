@@ -49,7 +49,7 @@ export default function Home() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const model = "XELVYQ Fast";
+  const model = "XELVYQ Auto";
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
