@@ -458,7 +458,7 @@ export async function POST(request: NextRequest) {
     const responseStyle = typeof requestedStyle === "string" && allowedStyles.includes(requestedStyle) ? requestedStyle : "Balanced";
     const responseLanguage = typeof requestedLanguage === "string" && allowedLanguages.includes(requestedLanguage) ? requestedLanguage : "English";
     const systemPrompt = XELVYQ_SYSTEM_PROMPT +
-      "\\n\\nResponse style: " + responseStyle + ". " +
+      "\n\nResponse style: " + responseStyle + ". " +
       (responseStyle === "Concise" ? "Prefer short, direct answers and omit unnecessary detail. " :
        responseStyle === "Detailed" ? "Explain reasoning, context, and practical examples in depth when useful. " :
        responseStyle === "Friendly" ? "Use a warm, encouraging, conversational tone without being overly familiar. " :
