@@ -34,6 +34,7 @@ const starterPrompts = [
 
 export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
+  const [historyQuery, setHistoryQuery] = useState("");
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -61,6 +62,7 @@ export default function Home() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
+  const filteredChats = chats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.trim().toLowerCase()));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -537,12 +539,14 @@ export default function Home() {
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
           <div className="nav-item active" aria-label="Live internet search enabled"><Globe2 size={16} /> Web Search <span className="soon">ON</span></div>
-          <div className="history-head"><span className="side-label">RECENT</span></div>
+          <div className="history-head"><span className="side-label">RECENT</span><span className="history-count">{chats.length}</span></div>
+          <input className="history-search" type="search" value={historyQuery} onChange={(event) => setHistoryQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversation history" />
           <div className="chat-list">
-            {chats.map((chat) => <button key={chat.id} className={`history-item ${activeId === chat.id ? "selected" : ""}`} onClick={() => { setActiveId(chat.id); setError(""); }}>
+            {filteredChats.map((chat) => <button key={chat.id} className={`history-item ${activeId === chat.id ? "selected" : ""}`} onClick={() => { setActiveId(chat.id); setError(""); }}>
               <MessageSquare size={14} /><span>{chat.title}</span>
             </button>)}
             {chats.length === 0 && <p className="empty-history">Your conversations will appear here.</p>}
+            {chats.length > 0 && filteredChats.length === 0 && <p className="empty-history">No matching conversations.</p>}
           </div>
           <div className="privacy-controls">
             <button className={`privacy-mode-button ${privateMode ? "enabled" : ""}`} onClick={togglePrivateMode}>
