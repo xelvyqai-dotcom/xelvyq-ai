@@ -490,7 +490,9 @@ export async function POST(request: NextRequest) {
     // Use Search grounding on the preferred model only. If its model quota,
     // model availability, or grounding quota is exhausted, continue with
     // ordinary Gemini text generation on other supported models.
-    for (const [index, model] of (apiKey ? MODELS.slice(0, 5) : []).entries()) {
+    // Four bounded attempts leave room for the optional 10-second weather
+    // lookup within Vercel's 60-second function execution window.
+    for (const [index, model] of (apiKey ? MODELS.slice(0, 4) : []).entries()) {
       const modelPayload = { ...requestPayload };
       if (index > 0) delete modelPayload.tools;
       try {
@@ -504,7 +506,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(modelPayload),
             cache: "no-store",
-            signal: AbortSignal.timeout(8_000),
+            signal: AbortSignal.timeout(12_000),
           }
         );
 
