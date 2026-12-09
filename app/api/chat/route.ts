@@ -35,7 +35,7 @@ const RATE_LIMIT_SCRIPT = [
   "local ttl = redis.call('PTTL', KEYS[1])",
   "if count > tonumber(ARGV[2]) then return {0, ttl, count} end",
   "return {1, ttl, count}",
-].join("\\n");
+].join("\n");
 
 // Shared atomic rate limiting across serverless instances. The local fallback keeps
 // development usable before Redis is provisioned, but is not a global production limit.
