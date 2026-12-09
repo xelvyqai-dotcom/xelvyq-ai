@@ -240,7 +240,7 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
-      if (researchMode) formData.append("research", "true");
+      formData.append("research", "true");
       filesToSend.forEach((file) => formData.append("files", file, file.name));
       const response = await fetch("/api/chat", { method: "POST", body: formData });
       if (!response.ok) {
@@ -355,7 +355,7 @@ export default function Home() {
         {sidebarOpen && <>
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
-          <button className={`nav-item ${researchMode ? "active" : ""}`} onClick={() => { setResearchMode((value) => !value); setError(researchMode ? "Research mode turned off." : "Research mode on. Questions will use Google Search for current information."); }} aria-pressed={researchMode}><Globe2 size={16} /> Research <span className="soon">{researchMode ? "ON" : "WEB"}</span></button>
+          <div className="nav-item active" aria-label="Live internet search enabled"><Globe2 size={16} /> Web Search <span className="soon">ON</span></div>
           <div className="history-head"><span className="side-label">RECENT</span></div>
           <div className="chat-list">
             {chats.map((chat) => <button key={chat.id} className={`history-item ${activeId === chat.id ? "selected" : ""}`} onClick={() => { setActiveId(chat.id); setError(""); }}>
