@@ -500,3 +500,8 @@ h1{
 .sidebar-closed .profile-actions{display:none}
 .sidebar-closed .sidebar-bottom{justify-content:center}
 .sidebar-closed .profile-avatar{margin:0 auto}
+
+/* Keep Google sign-in visible even when the sidebar is collapsed. */
+.header-google-signin{display:flex;align-items:center;gap:7px;min-height:32px;padding:0 11px;border:1px solid rgba(173,190,226,.24);border-radius:999px;background:rgba(255,255,255,.06);color:#e8eaf4;font:600 11px 'DM Sans',sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s}
+.header-google-signin:hover{background:rgba(142,151,255,.14);border-color:rgba(166,174,255,.45)}
+@media(max-width:520px){.header-google-signin{padding:0 9px;min-height:30px}.top-right{gap:6px}.top-right>span:not(.status-dot){display:none}}
