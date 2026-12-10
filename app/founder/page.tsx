@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 const siteUrl = "https://xelvyqai.live";
 
 export const metadata: Metadata = {
-  title: "Founder & CEO",
+  title: "Founder & Owner",
   description:
-    "Mohammed Rehan is the Founder & CEO of XELVYQ AI, an AI-powered workspace for ideas, research, writing and building.",
+    "Mohammed Rehan is the founder and owner of XELVYQ AI, an AI-powered workspace for ideas, research, writing and building.",
   alternates: { canonical: "/founder" },
   openGraph: {
-    title: "Mohammed Rehan — Founder & CEO of XELVYQ AI",
-    description: "Meet Mohammed Rehan, Founder & CEO of XELVYQ AI.",
+    title: "Mohammed Rehan — Founder & Owner of XELVYQ AI",
+    description: "Meet Mohammed Rehan, founder and owner of XELVYQ AI.",
     url: siteUrl + "/founder",
     type: "profile",
   },
@@ -22,11 +22,11 @@ export default function FounderPage() {
         <a href="/" style={{ color: "#a9a8ff", textDecoration: "none" }}>← Back to XELVYQ AI</a>
         <p style={{ marginTop: 64, color: "#a9a8ff", letterSpacing: ".18em", fontSize: 12, fontWeight: 700 }}>ABOUT THE FOUNDER</p>
         <h1 style={{ fontSize: "clamp(42px, 8vw, 72px)", lineHeight: 1.04, margin: "18px 0" }}>Mohammed Rehan</h1>
-        <p style={{ fontSize: 21, color: "#c8c8d5", lineHeight: 1.6 }}>Founder &amp; CEO of XELVYQ AI</p>
+        <p style={{ fontSize: 21, color: "#c8c8d5", lineHeight: 1.6 }}>Founder &amp; Owner of XELVYQ AI</p>
         <div style={{ height: 1, background: "#292a38", margin: "36px 0" }} />
         <h2 style={{ fontSize: 26 }}>Building XELVYQ AI</h2>
         <p style={{ color: "#c8c8d5", fontSize: 17, lineHeight: 1.8 }}>
-          Mohammed Rehan is the Founder &amp; CEO of XELVYQ AI, an AI-powered
+          Mohammed Rehan is the founder and owner of XELVYQ AI, an AI-powered
           workspace created to help people explore ideas, research topics, write,
           solve problems and build projects.
         </p>
