@@ -19,7 +19,7 @@ button{color:inherit;cursor:pointer}
 .nav-item{height:38px;width:100%;border:0;background:transparent;display:flex;align-items:center;gap:11px;padding:0 10px;color:#8d93a0;font-size:12px;border-radius:8px;text-align:left}.nav-item.active{background:#1b1924;color:#e5dcff}.nav-item.active svg{color:#bba5ff}.soon{margin-left:auto;font:9px 'DM Mono',monospace;color:#8d80ad;border:1px solid #403650;padding:2px 5px;border-radius:4px}
 .history-head{display:flex;align-items:center}.history-head .side-label{margin-top:28px}.chat-list{display:flex;flex-direction:column;gap:3px;overflow:auto}.history-item{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:#8b909b;padding:9px 8px;border-radius:7px;text-align:left;font-size:11px;min-width:0}.history-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history-item.selected,.history-item:hover{background:#171a20;color:#e7e8ed}.empty-history{font-size:11px;color:#555c68;line-height:1.6;padding:0 8px}
 .sidebar-bottom{margin-top:auto;border-top:1px solid #20232b;padding:17px 3px 0;display:flex;align-items:center;gap:9px}.profile-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#292238;color:#d7c8ff;font:700 12px Manrope}.profile-copy{display:flex;flex-direction:column;gap:3px}.profile-copy strong{font:700 10px Manrope;letter-spacing:1px}.profile-copy span{font-size:10px;color:#737987}.online-dot,.status-dot{width:6px;height:6px;border-radius:50%;background:#80d9b9;box-shadow:0 0 9px #80d9b977;margin-left:auto}
-.main-panel{min-width:0;flex:1;display:flex;flex-direction:column;height:100vh}
+.main-panel{min-width:0;flex:1;display:flex;flex-direction:column;min-height:100vh;height:auto}
 .topbar{height:66px;flex-shrink:0;border-bottom:1px solid #1c1f26;display:flex;align-items:center;justify-content:space-between;padding:0 30px}
 .top-left,.top-right{display:flex;align-items:center;gap:13px}.model-picker{border:1px solid #252833;background:#111319;padding:7px 10px;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:11px;color:#c5c8d0}.model-spark{color:#b9a0ff;display:flex}.model-picker>svg{color:#747b88}.top-right{font:9px 'DM Mono',monospace;color:#7c8390;letter-spacing:1px}.top-right .status-dot{margin:0;width:5px;height:5px}.share-button{margin-left:9px;display:flex;gap:6px;align-items:center;background:#181a21;border:1px solid #2a2d36;border-radius:7px;padding:7px 10px;font:11px 'DM Sans',sans-serif;letter-spacing:0;color:#c5c8d0}
 .conversation{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:0 24px}
@@ -652,3 +652,8 @@ h1{
  .site-footer-group a{font-size:12px}
  .site-footer-brand{font-size:16px}
 }
+
+
+/* Keep the app page scrollable so the global footer is reachable on mobile and desktop. */
+.shell{min-height:100vh;height:auto;overflow:visible}
+.main-panel{min-height:100vh;height:auto;overflow:visible}
