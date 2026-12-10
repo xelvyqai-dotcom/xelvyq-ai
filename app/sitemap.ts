@@ -10,6 +10,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: siteUrl + "/founder",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: siteUrl + "/privacy",
       changeFrequency: "yearly",
       priority: 0.3,
