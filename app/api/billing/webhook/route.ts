@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
   const statusMap: Record<string, string> = {
     "subscription.authenticated": "authenticated",
     "subscription.activated": "active",
+    "subscription.charged": "active",
     "subscription.pending": "pending",
     "subscription.halted": "halted",
     "subscription.cancelled": "cancelled",
@@ -55,6 +56,8 @@ export async function POST(request: NextRequest) {
   if (subscription.current_start) update.current_period_start = new Date(subscription.current_start * 1000).toISOString();
   if (subscription.current_end) update.current_period_end = new Date(subscription.current_end * 1000).toISOString();
   if (subscription.ended_at) update.cancel_at_period_end = false;
+  const paymentId = event.payload?.payment?.entity?.id;
+  if (typeof paymentId === "string") update.razorpay_payment_id = paymentId;
 
   const { error } = await admin.from("subscriptions").update(update).eq("provider_subscription_id", subscription.id);
   if (error) {
