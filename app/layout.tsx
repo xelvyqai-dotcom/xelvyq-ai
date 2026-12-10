@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import SiteFooter from "../components/site-footer";
 
 const siteUrl = "https://xelvyqai.live";
 const founderName = "Mohammed Rehan";
@@ -107,6 +108,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {children}
+        <SiteFooter />
         <Script
           id="xelvyq-ai-structured-data"
           type="application/ld+json"
