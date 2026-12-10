@@ -657,3 +657,34 @@ h1{
 /* Keep the app page scrollable so the global footer is reachable on mobile and desktop. */
 .shell{min-height:100vh;height:auto;overflow:visible}
 .main-panel{min-height:100vh;height:auto;overflow:visible}
+
+
+/* XELVYQ AI membership and pricing page */
+.pricing-page{min-height:100vh;padding:24px clamp(18px,5vw,64px) 28px;background:radial-gradient(ellipse at 50% 0,rgba(117,91,205,.2),transparent 42%),#08090d;color:#f5f5ff}
+.pricing-top{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.pricing-brand{display:flex;align-items:center;gap:10px;color:#f5f5ff;text-decoration:none;font:750 14px Manrope,sans-serif;letter-spacing:1.2px}
+.pricing-brand span{display:grid;place-items:center;width:32px;height:32px;border:1px solid #8d7bc7;border-radius:10px;background:#29213e;color:#e5d9ff}
+.pricing-back{color:#aeb4c8;text-decoration:none;font-size:12px}
+.pricing-hero{max-width:780px;margin:82px auto 44px;text-align:center}
+.pricing-eyebrow{font:10px 'DM Mono',monospace;letter-spacing:2px;color:#b8a6f0}
+.pricing-hero h1{margin:17px 0;font:700 clamp(36px,6vw,58px) Manrope,sans-serif;line-height:1.12;letter-spacing:-2.4px;background:none;color:#f6f3ff}
+.pricing-hero h1 span{background:linear-gradient(100deg,#c5b4ff,#9fe8d6);background-clip:text;-webkit-background-clip:text;color:transparent}
+.pricing-hero p{color:#9ba2b6;font-size:14px;line-height:1.7}
+.pricing-grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.pricing-card{position:relative;display:flex;flex-direction:column;min-height:390px;padding:27px 23px 22px;border:1px solid rgba(190,178,226,.17);border-radius:17px;background:linear-gradient(145deg,rgba(27,25,39,.96),rgba(13,15,22,.96));}
+.pricing-featured{border-color:rgba(180,154,255,.58);box-shadow:0 0 35px rgba(167,139,250,.1)}
+.pricing-popular{position:absolute;top:-11px;right:18px;padding:5px 9px;border-radius:999px;background:#bca8f6;color:#171222;font:9px 'DM Mono',monospace;letter-spacing:1px}
+.pricing-plan-name{font:650 18px Manrope,sans-serif;color:#f0edff}
+.pricing-price{margin:18px 0 8px;font:750 35px Manrope,sans-serif;letter-spacing:-1.4px}
+.pricing-price span{font:400 11px 'DM Sans',sans-serif;letter-spacing:0;color:#9299ad}
+.pricing-detail{min-height:38px;margin:0;color:#9ca3b6;font-size:12px;line-height:1.6}
+.pricing-card ul{list-style:none;padding:17px 0 24px;margin:0;display:flex;flex-direction:column;gap:13px}
+.pricing-card li{display:flex;gap:9px;color:#c7cadd;font-size:12px;line-height:1.45}
+.pricing-card li span{color:#9de4cf}
+.pricing-action{display:flex;align-items:center;justify-content:center;min-height:42px;margin-top:auto;border:1px solid rgba(190,178,226,.25);border-radius:10px;background:rgba(255,255,255,.06);color:#f4f1ff;text-decoration:none;font:650 12px 'DM Sans',sans-serif}
+.pricing-featured .pricing-action{background:linear-gradient(110deg,#d0c0ff,#a2e9d7);border:0;color:#111522}
+.pricing-disabled{opacity:.58;cursor:not-allowed}
+.pricing-notice{max-width:850px;margin:26px auto 0;text-align:center;color:#8992a8;font-size:11px;line-height:1.7}
+.pricing-footer{max-width:1180px;margin:65px auto 0;padding-top:18px;border-top:1px solid rgba(190,178,226,.12);color:#798297;font-size:10px}
+.pricing-footer a{color:#aeb4c8}
+@media(max-width:760px){.pricing-hero{margin:62px auto 35px}.pricing-grid{grid-template-columns:1fr;max-width:460px;gap:14px}.pricing-card{min-height:0;padding:24px 21px}.pricing-detail{min-height:0}.pricing-card ul{padding-bottom:20px}.pricing-footer{margin-top:44px}}
