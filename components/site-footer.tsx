@@ -18,6 +18,7 @@ const groups = [
     links: [
       ["XELVYQ AI workspace", "/"],
       ["Explore the platform", "/"],
+      ["Plans & pricing", "/pricing"],
       ["Meet the founder", "/founder"],
     ],
   },
