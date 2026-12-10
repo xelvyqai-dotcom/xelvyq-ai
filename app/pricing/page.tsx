@@ -4,37 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Sparkles, ShieldCheck, LockKeyhole, Image, Code2, Palette, FileSearch, Database } from "lucide-react";
 
-type Plan = "free" | "plus" | "pro";
+type Plan = "basic" | "pro" | "ultra";
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void; on: (event: string, callback: (response: unknown) => void) => void };
+  }
+}
 
 const plans = [
-  {
-    id: "free" as const,
-    name: "Free",
-    monthly: 0,
-    yearly: 0,
-    description: "Explore AI and build everyday skills.",
-    features: ["General AI chat", "Basic coding questions and prompt help", "Basic file and image uploads", "Limited web research", "Browser-based chat history"],
-    cta: "Continue with Free",
-  },
-  {
-    id: "plus" as const,
-    name: "XELVYQ Plus",
-    monthly: 499,
-    yearly: 4990,
-    description: "Create, code and research with more capacity.",
-    features: ["Everything in Free", "Expanded coding, debugging and code explanations", "Image generation credits", "Logo and brand-concept generation", "Advanced document analysis", "Expanded web research and longer context", "Higher usage limits"],
-    cta: "Choose Plus",
-    popular: true,
-  },
-  {
-    id: "pro" as const,
-    name: "XELVYQ Pro",
-    monthly: 1499,
-    yearly: 14990,
-    description: "A fuller creative and technical workspace.",
-    features: ["Everything in Plus", "Higher image and logo generation allowance", "Advanced coding and project architecture help", "Code review, refactoring and debugging workflows", "Advanced data and document analysis", "Highest research and usage allowances", "Priority access to eligible new tools"],
-    cta: "Choose Pro",
-  },
+  { id: "basic" as const, name: "XELVYQ Basic", monthly: 299, description: "Get more from your everyday AI workspace.", features: ["Everything in Free", "Higher chat allowance", "Basic research and file analysis", "7-day free trial, then ₹299/month"], trial: true },
+  { id: "pro" as const, name: "XELVYQ Pro", monthly: 499, description: "Create, code and research with more capacity.", features: ["Everything in Basic", "Expanded coding and research", "More document analysis", "Higher usage limits"], popular: true },
+  { id: "ultra" as const, name: "XELVYQ Ultra", monthly: 999, description: "A fuller creative and technical workspace.", features: ["Everything in Pro", "Highest available usage allowance", "Advanced project and analysis workflows", "Priority access to eligible new tools"] },
 ];
 
 const plannedTools = [
@@ -46,17 +26,68 @@ const plannedTools = [
 ];
 
 export default function PricingPage() {
-  const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
-  const [selected, setSelected] = useState<Plan>("free");
-  const [notice, setNotice] = useState("Free chat is available now. The additional creative and advanced tools are planned and will activate only after their engines and secure billing are integrated.");
+  const [notice, setNotice] = useState("Choose a plan to continue to secure Razorpay checkout. Basic includes a 7-day trial, then ₹299/month.");
+  const [busy, setBusy] = useState<Plan | null>(null);
 
-  function choose(plan: Plan) {
-    setSelected(plan);
-    if (plan === "free") {
-      setNotice("Free plan selected. Basic AI chat and current upload features remain available.");
-      return;
+  async function choose(plan: Plan) {
+    setBusy(plan);
+    setNotice("Preparing secure checkout…");
+    try {
+      const response = await fetch("/api/billing/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Checkout could not be started.");
+      if (!window.Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("Secure checkout could not be loaded. Please try again."));
+          document.body.appendChild(script);
+        });
+      }
+      if (!window.Razorpay) throw new Error("Secure checkout is unavailable. Please refresh and try again.");
+
+      const checkout = new window.Razorpay({
+        key: data.keyId,
+        subscription_id: data.subscriptionId,
+        name: "XELVYQ AI",
+        description: plan === "basic" ? "Basic — 7-day trial, then ₹299/month" : `${plan.toUpperCase()} — ₹${data.amount}/month`,
+        prefill: { email: data.customerEmail },
+        notes: { plan },
+        theme: { color: "#b49aff" },
+        handler: async (payment: any) => {
+          try {
+            const verified = await fetch("/api/billing/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payment),
+            });
+            const result = await verified.json();
+            if (!verified.ok || !result.verified) throw new Error(result.error || "Payment verification is pending.");
+            setNotice(result.status === "authenticated"
+              ? "Your subscription is authorised. Basic trial access runs for 7 days; the ₹299 monthly billing begins after the trial."
+              : "Your subscription has been verified. Your plan status is being updated.");
+          } catch (error) {
+            setNotice(error instanceof Error ? error.message : "Payment verification is pending. Please do not pay again; contact support.");
+          } finally {
+            setBusy(null);
+          }
+        },
+        modal: { ondismiss: () => { setBusy(null); setNotice("Checkout closed. No subscription was confirmed."); } },
+      });
+      checkout.on("payment.failed", () => {
+        setBusy(null);
+        setNotice("The authorisation payment failed. No paid membership was activated. Please try again.");
+      });
+      checkout.open();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Checkout could not be started.");
+      setBusy(null);
     }
-    setNotice("Plan preference saved on this page only. Checkout and paid feature unlocking are not live yet; no payment has been taken.");
   }
 
   return (
@@ -64,47 +95,37 @@ export default function PricingPage() {
       <header className="pricing-topbar">
         <Link href="/" className="pricing-back"><ArrowLeft size={16} /> Back to chat</Link>
         <div className="pricing-brand"><span>X</span> XELVYQ AI</div>
-        <span className="pricing-secure"><ShieldCheck size={14} /> Secure plans</span>
+        <span className="pricing-secure"><ShieldCheck size={14} /> Secure Razorpay checkout</span>
       </header>
-
       <section className="pricing-hero">
         <div className="pricing-eyebrow"><Sparkles size={13} /> ONE AI WORKSPACE, MORE WAYS TO CREATE</div>
         <h1>Choose how far<br /><span>you want to go.</span></h1>
-        <p>Chat, code, research and create. Start free, then choose more capacity and creative tools as they become available.</p>
-        <div className="billing-switch" role="group" aria-label="Billing period">
-          <button type="button" className={billing === "monthly" ? "active" : ""} onClick={() => setBilling("monthly")}>Monthly</button>
-          <button type="button" className={billing === "yearly" ? "active" : ""} onClick={() => setBilling("yearly")}>Yearly <span>2 months free</span></button>
-        </div>
+        <p>Start with Basic, or choose a higher membership. Payments are processed securely by Razorpay.</p>
       </section>
-
       <section className="pricing-grid" aria-label="Subscription plans">
-        {plans.map((plan) => {
-          const amount = billing === "monthly" ? plan.monthly : plan.yearly;
-          return (
-            <article className={`pricing-card ${plan.popular ? "featured" : ""} ${selected === plan.id ? "selected" : ""}`} key={plan.id}>
-              {plan.popular && <div className="pricing-popular">MOST POPULAR</div>}
-              <div className="pricing-plan-name">{plan.name}</div>
-              <p className="pricing-description">{plan.description}</p>
-              <div className="pricing-price"><strong>₹{amount.toLocaleString("en-IN")}</strong><span>/{billing === "monthly" ? "month" : "year"}</span></div>
-              {billing === "yearly" && plan.monthly > 0 && <div className="pricing-saving">Save 2 months compared with monthly billing</div>}
-              <button type="button" className={`pricing-cta ${plan.popular ? "primary" : ""}`} onClick={() => choose(plan.id)}>{plan.cta}</button>
-              <div className="pricing-includes">PROPOSED PLAN FEATURES</div>
-              <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} />{feature}</li>)}</ul>
-              {selected === plan.id && <div className="selected-plan"><Check size={13} /> Selected</div>}
-            </article>
-          );
-        })}
+        {plans.map((plan) => (
+          <article className={`pricing-card ${plan.popular ? "featured" : ""}`} key={plan.id}>
+            {plan.popular && <div className="pricing-popular">POPULAR</div>}
+            <div className="pricing-plan-name">{plan.name}</div>
+            <p className="pricing-description">{plan.description}</p>
+            <div className="pricing-price"><strong>₹{plan.monthly.toLocaleString("en-IN")}</strong><span>/month</span></div>
+            {plan.trial && <div className="pricing-saving">7 days free, then ₹299/month</div>}
+            <button type="button" className={`pricing-cta ${plan.popular ? "primary" : ""}`} disabled={busy !== null} onClick={() => choose(plan.id)}>
+              {busy === plan.id ? "Preparing…" : "Continue to checkout"}
+            </button>
+            <div className="pricing-includes">PLAN INCLUDES</div>
+            <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} />{feature}</li>)}</ul>
+          </article>
+        ))}
       </section>
-
       <section className="pricing-tools">
-        <div className="pricing-tools-heading"><span>THE XELVYQ TOOLKIT</span><h2>More than a chat window.</h2><p>These are the capabilities planned for the subscription tiers.</p></div>
+        <div className="pricing-tools-heading"><span>THE XELVYQ TOOLKIT</span><h2>More than a chat window.</h2><p>Some advanced tools are still being integrated and will be labelled when available.</p></div>
         <div className="pricing-tools-grid">
-          {plannedTools.map(({ icon: Icon, title, detail }) => <article className="pricing-tool" key={title}><span className="pricing-tool-icon"><Icon size={18} /></span><div><strong>{title}</strong><p>{detail}</p></div><span className="pricing-tool-status">Planned</span></article>)}
+          {plannedTools.map(({ icon: Icon, title, detail }) => <article className="pricing-tool" key={title}><span className="pricing-tool-icon"><Icon size={18} /></span><div><strong>{title}</strong><p>{detail}</p></div><span className="pricing-tool-status">In rollout</span></article>)}
         </div>
       </section>
-
       <div className="pricing-notice" role="status"><LockKeyhole size={16} /><span>{notice}</span></div>
-      <p className="pricing-footnote">Prices and feature allowances are proposals, not an active commercial offer. Image and logo generation, account-based entitlements and paid checkout are not live yet. No paid feature is unlocked by selecting a plan. Features will be enabled only after provider integration, testing and verified subscription activation. Taxes may apply.</p>
+      <p className="pricing-footnote">For Basic, the first recurring ₹299 monthly charge is scheduled after the 7-day trial. Razorpay may require an authorisation/mandate step at checkout. The exact authorisation amount and supported payment methods are shown by Razorpay before confirmation. Cancel before the trial ends to avoid the first recurring charge. Taxes may apply.</p>
       <footer className="pricing-footer"><Link href="/privacy">Privacy</Link><span>·</span><span>Built for thoughtful work.</span></footer>
     </main>
   );
