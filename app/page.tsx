@@ -54,6 +54,7 @@ export default function Home() {
   const [settingsTab, setSettingsTab] = useState<"account" | "general" | "personalization" | "data" | "about">("account");
   const [displayName, setDisplayName] = useState("Guest");
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [membershipOpen, setMembershipOpen] = useState(false);
   const [appearance, setAppearance] = useState<"dark" | "light" | "system">("dark");
   const [responseStyle, setResponseStyle] = useState("Balanced");
   const [language, setLanguage] = useState("English");
@@ -63,6 +64,17 @@ export default function Home() {
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
   const filteredChats = chats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.trim().toLowerCase()));
+
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem("xelvyq-membership-intro-dismissed-v1")) {
+        const timer = window.setTimeout(() => setMembershipOpen(true), 850);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Keep the workspace available if browser storage is disabled.
+    }
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -630,6 +642,37 @@ export default function Home() {
           <p className="disclaimer">Messages may be processed by Google Gemini or, when needed, Anthropic Claude. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
       </section>
+      {membershipOpen && (
+        <div className="membership-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setMembershipOpen(false); try { window.localStorage.setItem("xelvyq-membership-intro-dismissed-v1", "1"); } catch {} } }}>
+          <section className="membership-dialog" role="dialog" aria-modal="true" aria-labelledby="membership-title">
+            <button className="membership-close" type="button" aria-label="Close membership offer" onClick={() => { setMembershipOpen(false); try { window.localStorage.setItem("xelvyq-membership-intro-dismissed-v1", "1"); } catch {} }}><X size={18} /></button>
+            <div className="membership-kicker"><Sparkles size={13} /> YOUR NEXT LEVEL STARTS HERE</div>
+            <div className="membership-mark">X</div>
+            <h2 id="membership-title">Make more possible<br/><span>with XELVYQ AI.</span></h2>
+            <p className="membership-intro">Choose the workspace that matches your ambition. Start free, then upgrade when you're ready.</p>
+            <div className="membership-offers">
+              <article className="membership-offer">
+                <span className="membership-tier">FREE</span>
+                <strong>₹0 <small>/ month</small></strong>
+                <span className="membership-feature">Explore AI chat and get started</span>
+              </article>
+              <article className="membership-offer membership-offer-featured">
+                <span className="membership-tier">PRO · MOST POPULAR</span>
+                <strong>₹499 <small>/ month</small></strong>
+                <span className="membership-feature">More room for everyday work</span>
+              </article>
+              <article className="membership-offer">
+                <span className="membership-tier">ULTRA</span>
+                <strong>₹999 <small>/ month</small></strong>
+                <span className="membership-feature">Higher usage for ambitious creators</span>
+              </article>
+            </div>
+            <a className="membership-primary" href="/pricing">Explore membership plans <span>↗</span></a>
+            <button className="membership-secondary" type="button" onClick={() => { setMembershipOpen(false); try { window.localStorage.setItem("xelvyq-membership-intro-dismissed-v1", "1"); } catch {} }}>Continue with free AI</button>
+            <p className="membership-footnote">Paid memberships are coming soon. No payment is taken yet.</p>
+          </section>
+        </div>
+      )}
       {settingsOpen && (
         <div className="settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
           <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
