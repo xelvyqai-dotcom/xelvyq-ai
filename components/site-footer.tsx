@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown, ArrowUpRight, Sparkles } from "lucide-react";
+
+const groups = [
+  {
+    title: "SOLUTIONS",
+    links: [
+      ["AI Chat", "/"],
+      ["Research & answers", "/"],
+      ["Writing & ideas", "/"],
+      ["File & image tools", "/"],
+    ],
+  },
+  {
+    title: "PLATFORM",
+    links: [
+      ["XELVYQ AI workspace", "/"],
+      ["Explore the platform", "/"],
+      ["Meet the founder", "/founder"],
+    ],
+  },
+  {
+    title: "TECHNOLOGY",
+    links: [
+      ["AI capabilities", "/"],
+      ["Privacy & data", "/privacy"],
+      ["Security information", "/privacy"],
+    ],
+  },
+  {
+    title: "COMPANY",
+    links: [
+      ["About XELVYQ AI", "/founder"],
+      ["Founder & CEO", "/founder"],
+      ["Contact & enquiries", "mailto:hello@xelvyqai.live"],
+    ],
+  },
+];
+
+export default function SiteFooter() {
+  const [menuOpen, setMenuOpen] = useState(true);
+
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <div className="site-footer-top">
+          <a className="site-footer-brand" href="/" aria-label="XELVYQ AI home">
+            <span className="site-footer-mark">X</span>
+            <span>XELVYQ<span className="site-footer-brand-ai"> AI</span></span>
+          </a>
+          <button
+            className="site-footer-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? "Close menu" : "Explore XELVYQ"}
+            <ChevronDown size={17} className={menuOpen ? "is-open" : ""} />
+          </button>
+        </div>
+
+        {menuOpen && (
+          <nav className="site-footer-grid" aria-label="Footer navigation">
+            {groups.map((group) => (
+              <div className="site-footer-group" key={group.title}>
+                <h2>{group.title}</h2>
+                {group.links.map(([label, href]) => (
+                  <a href={href} key={label}>
+                    {label}
+                    {href.startsWith("mailto:") && <ArrowUpRight size={13} />}
+                  </a>
+                ))}
+              </div>
+            ))}
+          </nav>
+        )}
+
+        <div className="site-footer-message">
+          <div className="site-footer-message-mark"><Sparkles size={17} /></div>
+          <div>
+            <strong>Think beyond.</strong>
+            <span>Ideas, research and possibilities—together in one AI workspace.</span>
+          </div>
+          <a href="/" className="site-footer-try">Explore XELVYQ AI <ArrowUpRight size={14} /></a>
+        </div>
+
+        <div className="site-footer-bottom">
+          <span>© {new Date().getFullYear()} XELVYQ AI. All rights reserved.</span>
+          <div>
+            <a href="/privacy">Privacy &amp; data policy</a>
+            <a href="/founder">Founder</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
