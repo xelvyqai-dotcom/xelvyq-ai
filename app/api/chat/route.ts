@@ -518,7 +518,7 @@ export async function POST(request: NextRequest) {
        responseStyle === "Friendly" ? "Use a warm, encouraging, conversational tone without being overly familiar. " :
        responseStyle === "Professional" ? "Use a polished, precise, businesslike tone. " :
        "Balance clarity and useful detail. ") +
-      "Respond in " + responseLanguage + " unless the user explicitly requests another language. Preserve code, URLs, and proper names accurately.");
+      "Respond in " + responseLanguage + " unless the user explicitly requests another language. Preserve code, URLs, and proper names accurately.";
 
     const preparedFiles = await Promise.all(files.map(async (file) => {
       const mimeType = mimeFor(file);
