@@ -3,20 +3,29 @@ import Script from "next/script";
 import "./globals.css";
 
 const siteUrl = "https://xelvyqai.live";
+const founderName = "Mohammed Rehan";
 const brandDescription =
-  "XELVYQ AI is an AI-powered workspace for ideas, research, writing and building. Explore ideas, get help understanding topics, create content and plan projects.";
+  "XELVYQ AI is an AI-powered workspace for ideas, research, writing and building, founded by Mohammed Rehan.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    default: "XELVYQ AI | Founded by Mohammed Rehan",
     template: "%s | XELVYQ AI",
   },
   description: brandDescription,
   applicationName: "XELVYQ AI",
   category: "technology",
+  authors: [{ name: founderName }],
+  creator: founderName,
+  publisher: "XELVYQ AI",
   keywords: [
     "XELVYQ AI",
+    "XELVYQ AI founder",
+    "XELVYQ AI owner",
+    "Mohammed Rehan",
+    "Mohammed Rehan founder",
+    "Founder of XELVYQ AI",
     "XELVYQ",
     "AI workspace",
     "AI assistant",
@@ -31,13 +40,13 @@ export const metadata: Metadata = {
     type: "website",
     url: siteUrl,
     siteName: "XELVYQ AI",
-    title: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    title: "XELVYQ AI | Founded by Mohammed Rehan",
     description: brandDescription,
     locale: "en_US",
   },
   twitter: {
     card: "summary",
-    title: "XELVYQ AI | AI Workspace for Ideas, Research & Writing",
+    title: "XELVYQ AI | Founded by Mohammed Rehan",
     description: brandDescription,
   },
   robots: {
@@ -62,6 +71,21 @@ const structuredData = {
       name: "XELVYQ AI",
       url: siteUrl,
       logo: siteUrl + "/icon.svg",
+      founder: {
+        "@type": "Person",
+        "@id": siteUrl + "/founder#person",
+        name: founderName,
+        jobTitle: "Founder",
+        url: siteUrl + "/founder",
+      },
+    },
+    {
+      "@type": "Person",
+      "@id": siteUrl + "/founder#person",
+      name: founderName,
+      jobTitle: "Founder of XELVYQ AI",
+      url: siteUrl + "/founder",
+      worksFor: { "@id": siteUrl + "/#organization" },
     },
     {
       "@type": "WebSite",
@@ -79,7 +103,7 @@ const structuredData = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description: brandDescription,
-      creator: { "@id": siteUrl + "/#organization" },
+      creator: { "@id": siteUrl + "/founder#person" },
     },
   ],
 };
