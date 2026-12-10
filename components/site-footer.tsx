@@ -34,7 +34,6 @@ const groups = [
     links: [
       ["About XELVYQ AI", "/founder"],
       ["Founder & CEO", "/founder"],
-      ["Contact & enquiries", "mailto:hello@xelvyqai.live"],
     ],
   },
 ];
