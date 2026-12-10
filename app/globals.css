@@ -688,3 +688,28 @@ h1{
 .pricing-footer{max-width:1180px;margin:65px auto 0;padding-top:18px;border-top:1px solid rgba(190,178,226,.12);color:#798297;font-size:10px}
 .pricing-footer a{color:#aeb4c8}
 @media(max-width:760px){.pricing-hero{margin:62px auto 35px}.pricing-grid{grid-template-columns:1fr;max-width:460px;gap:14px}.pricing-card{min-height:0;padding:24px 21px}.pricing-detail{min-height:0}.pricing-card ul{padding-bottom:20px}.pricing-footer{margin-top:44px}}
+
+
+/* First-visit membership introduction */
+.membership-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;background:rgba(3,5,13,.78);backdrop-filter:blur(13px);animation:membership-fade .22s ease-out}
+.membership-dialog{position:relative;width:min(650px,100%);max-height:calc(100vh - 36px);overflow:auto;padding:32px;border:1px solid rgba(183,169,255,.3);border-radius:24px;background:radial-gradient(ellipse at 50% -10%,rgba(134,113,222,.25),transparent 54%),linear-gradient(150deg,#17182a,#0c111d 70%);box-shadow:0 30px 110px rgba(0,0,0,.62);color:#f7f5ff;text-align:center}
+.membership-close{position:absolute;top:15px;right:15px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(220,220,255,.17);border-radius:10px;background:rgba(255,255,255,.05);color:#cbd0e2}
+.membership-kicker{display:flex;align-items:center;justify-content:center;gap:7px;color:#c1b5ff;font:9px 'DM Mono',monospace;letter-spacing:1.6px}
+.membership-mark{display:grid;place-items:center;width:46px;height:46px;margin:18px auto 13px;border:1px solid rgba(188,174,255,.6);border-radius:15px;background:linear-gradient(145deg,#5550a4,#1b1c37);box-shadow:0 0 32px rgba(145,127,255,.22);font:750 25px Manrope,sans-serif}
+.membership-dialog h2{margin:0;font:750 clamp(27px,5vw,39px) Manrope,sans-serif;line-height:1.13;letter-spacing:-1.5px}
+.membership-dialog h2 span{background:linear-gradient(100deg,#c9baff,#a2eddb);background-clip:text;-webkit-background-clip:text;color:transparent}
+.membership-intro{max-width:430px;margin:13px auto 22px;color:#aab2c6;font-size:12px;line-height:1.7}
+.membership-offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;text-align:left}
+.membership-offer{display:flex;flex-direction:column;gap:10px;min-width:0;padding:15px 12px;border:1px solid rgba(194,190,226,.17);border-radius:13px;background:rgba(255,255,255,.035)}
+.membership-offer-featured{border-color:rgba(190,169,255,.68);background:linear-gradient(145deg,rgba(121,101,193,.22),rgba(255,255,255,.045));box-shadow:0 0 24px rgba(146,121,226,.1)}
+.membership-tier{color:#bcb3e8;font:9px 'DM Mono',monospace;letter-spacing:.8px}
+.membership-offer strong{font:750 clamp(18px,3vw,25px) Manrope,sans-serif;white-space:nowrap;letter-spacing:-.8px}
+.membership-offer strong small{font:400 9px 'DM Sans',sans-serif;color:#909bb0;letter-spacing:0}
+.membership-feature{color:#aab2c6;font-size:10px;line-height:1.5}
+.membership-primary{display:flex;align-items:center;justify-content:center;gap:12px;min-height:45px;margin:19px auto 8px;border-radius:10px;background:linear-gradient(105deg,#d0c1ff,#a5eadb);color:#141625;text-decoration:none;font-size:12px;font-weight:750;transition:filter .18s,transform .18s}
+.membership-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.membership-secondary{padding:8px 12px;border:0;background:transparent;color:#c6c9d8;font-size:11px}
+.membership-footnote{margin:8px 0 0;color:#7e8aa1;font-size:9px;line-height:1.6}
+@keyframes membership-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:520px){.membership-dialog{padding:29px 17px 21px;border-radius:21px}.membership-offers{gap:6px}.membership-offer{padding:12px 8px;gap:8px}.membership-tier{font-size:8px;letter-spacing:.3px}.membership-feature{font-size:9px}.membership-offer strong{font-size:19px}.membership-offer strong small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.membership-backdrop{animation:none}.membership-primary{transition:none}}
