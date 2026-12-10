@@ -57,6 +57,9 @@ export async function POST(request: NextRequest) {
   if (subscription.ended_at) update.cancel_at_period_end = false;
 
   const { error } = await admin.from("subscriptions").update(update).eq("provider_subscription_id", subscription.id);
-  if (error) {\n    await admin.from("razorpay_webhook_events").delete().eq("event_id", eventId);\n    return NextResponse.json({ error: "Could not update subscription." }, { status: 500 });\n  }
+  if (error) {
+    await admin.from("razorpay_webhook_events").delete().eq("event_id", eventId);
+    return NextResponse.json({ error: "Could not update subscription." }, { status: 500 });
+  }
   return NextResponse.json({ received: true });
 }
