@@ -11,6 +11,10 @@ export async function GET() {
     : process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
   const modelConfigured = /^[a-zA-Z0-9._-]{3,80}$/.test(configuredModel);
   const aiConfigured = geminiConfigured || claudeConfigured;
+  const redisConfigured = Boolean(
+    (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL)?.trim() &&
+    (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)?.trim()
+  );
   const ready = aiConfigured && modelConfigured;
 
   return NextResponse.json(
@@ -20,6 +24,8 @@ export async function GET() {
       geminiConfigured,
       claudeConfigured,
       modelConfigured,
+      distributedRateLimitConfigured: redisConfigured,
+      capacityMode: redisConfigured ? "shared-rate-limit-ready" : "single-instance-fallback",
     },
     {
       status: ready ? 200 : 503,
