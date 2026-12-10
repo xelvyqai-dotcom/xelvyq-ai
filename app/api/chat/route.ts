@@ -60,8 +60,10 @@ function getClientKey(request: NextRequest) {
 }
 
 async function enforceRateLimit(key: string): Promise<number | null> {
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Vercel Marketplace Upstash installs KV_REST_API_* by default; direct Upstash
+  // integrations may instead provide UPSTASH_REDIS_REST_*. Support both contracts.
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
   if (redisUrl && redisToken) {
     // Hash the network identifier so raw IP addresses are never stored in Redis keys.
@@ -453,7 +455,7 @@ export async function POST(request: NextRequest) {
   } catch {
     // Fail closed when shared limiting is configured but unavailable; otherwise
     // a Redis outage could silently remove protection during a traffic spike.
-    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+    if ((process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) && (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)) {
       return jsonError("The service is temporarily busy. Please try again shortly.", 503, 5);
     }
     retryAfter = null;
