@@ -551,6 +551,7 @@ export default function Home() {
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
           <a className="nav-item" href="/studio"><Clapperboard size={16} /> Creative Studio <span className="soon">NEW</span></a>
+          <button className="nav-item" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={16} /> Plans &amp; Membership</button>
           <div className="nav-item active" aria-label="Live internet search enabled"><Globe2 size={16} /> Web Search <span className="soon">ON</span></div>
           <div className="history-head"><span className="side-label">RECENT</span><span className="history-count">{chats.length}</span></div>
           <input className="history-search" type="search" value={historyQuery} onChange={(event) => setHistoryQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversation history" />
@@ -586,7 +587,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>BETA</span>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
+          <div className="top-right"><span className="status-dot" /> <span>BETA</span><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
         </header>
 
         <div className="conversation">
