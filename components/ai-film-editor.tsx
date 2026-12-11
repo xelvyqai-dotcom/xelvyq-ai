@@ -187,7 +187,7 @@ export default function AIFilmEditor() {
     <header className="fe-intro"><span><Clapperboard size={14}/> XELVYQ CREATIVE STUDIO</span><h2>AI Film <em>Editor</em></h2><p>Assemble your clips, shape the story and export a film from your browser.</p></header>
     <div className="fe-toolbar">
       <label className="fe-upload"><Upload size={15}/> Add video clips<input type="file" accept="video/*" multiple onChange={e => addFiles(e.target.files)}/></label>
-      <label className="fe-select">FORMAT <select value={ratio} onChange={e => setRatio(e.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+      <label className="fe-select">FORMAT <select value={ratio} onChange={e => setRatio(e.target.value as Ratio)}><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
       <span className="fe-runtime"><Film size={14}/> {total.toFixed(1)}s timeline</span>
     </div>
     <div className="fe-layout">
