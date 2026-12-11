@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Clapperboard, Download, Copy, LoaderCircle, Plus, Trash2, LockKeyhole, Film, Sparkles, CheckCircle2 } from "lucide-react";
 import SaveProjectButton from "./save-project-button";
 
@@ -23,7 +23,6 @@ export default function AIDirectorMultishot() {
   const [notice, setNotice] = useState("");
 
   const totalSeconds = Number(seconds);
-  const parsedShots = useMemo(() => plan?.shots ?? [], [plan]);
 
   async function generate() {
     if (!brief.trim()) { setError("Describe the film or story first."); return; }
