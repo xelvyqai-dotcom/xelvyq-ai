@@ -42,7 +42,30 @@ const RATE_LIMIT_SCRIPT = [
 const globalForRateLimit = globalThis as typeof globalThis & {
   xelvyqRateLimit?: Map<string, { count: number; resetAt: number }>;
 };
+
 const rateLimit = globalForRateLimit.xelvyqRateLimit ??= new Map();
+
+// Best-effort per-instance protection used when the shared Redis limiter is
+// unavailable. This avoids taking chat offline during a Redis/network incident.
+function enforceLocalRateLimit(key: string): number | null {
+  const now = Date.now();
+  const current = rateLimit.get(key);
+  if (!current || current.resetAt <= now) {
+    if (rateLimit.size >= 5000) {
+      for (const [entryKey, entry] of rateLimit) {
+        if (entry.resetAt <= now) rateLimit.delete(entryKey);
+      }
+      if (rateLimit.size >= 5000) return 60;
+    }
+    rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return null;
+  }
+  if (current.count >= RATE_LIMIT) {
+    return Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+  }
+  current.count += 1;
+  return null;
+}
 
 function jsonError(message: string, status: number, retryAfter?: number) {
   const headers = new Headers({ "Cache-Control": "no-store" });
@@ -94,25 +117,9 @@ async function enforceRateLimit(key: string): Promise<number | null> {
     return allowed === 1 ? null : Math.max(1, Math.ceil(ttl / 1000));
   }
 
-  // Development-only fallback. Configure both Upstash variables in Vercel for
-  // consistent limits across regions and concurrent function instances.
-  const now = Date.now();
-  const current = rateLimit.get(key);
-  if (!current || current.resetAt <= now) {
-    if (rateLimit.size >= 5000) {
-      for (const [entryKey, entry] of rateLimit) {
-        if (entry.resetAt <= now) rateLimit.delete(entryKey);
-      }
-      if (rateLimit.size >= 5000) return 60;
-    }
-    rateLimit.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return null;
-  }
-  if (current.count >= RATE_LIMIT) {
-    return Math.max(1, Math.ceil((current.resetAt - now) / 1000));
-  }
-  current.count += 1;
-  return null;
+  // Development fallback. Also reused during Redis incidents so the AI
+  // remains available with a per-instance safety limit.
+  return enforceLocalRateLimit(key);
 }
 
 function validSameOrigin(request: NextRequest) {
@@ -459,12 +466,12 @@ export async function POST(request: NextRequest) {
   try {
     retryAfter = await enforceRateLimit(clientKey);
   } catch {
-    // Fail closed when shared limiting is configured but unavailable; otherwise
-    // a Redis outage could silently remove protection during a traffic spike.
-    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-      return jsonError("The service is temporarily busy. Please try again shortly.", 503, 5);
-    }
-    retryAfter = null;
+    // Redis is a shared protection layer, not a dependency for answering chat.
+    // Degrade to a per-instance limit during Redis/network incidents instead of
+    // returning 503 to every user. The shared limit resumes automatically once
+    // Redis is healthy again.
+    console.warn("[chat] Shared rate limiter unavailable; using local fallback.");
+    retryAfter = enforceLocalRateLimit(clientKey);
   }
   if (retryAfter) return jsonError("Too many requests. Please wait a moment before trying again.", 429, retryAfter);
 
