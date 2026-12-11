@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [canResend, setCanResend] = useState(false);
   const [message, setMessage] = useState("");
@@ -54,6 +55,25 @@ export default function LoginPage() {
       setError(reason instanceof Error ? reason.message : "Could not resend the verification email. Please try again.");
     } finally {
       setResending(false);
+    }
+  }
+
+  async function signInWithGoogle() {
+    setGoogleBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + "/auth/callback?next=/projects",
+        },
+      });
+      if (oauthError) throw oauthError;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Google sign-in could not be started. Please try again.");
+      setGoogleBusy(false);
     }
   }
 
