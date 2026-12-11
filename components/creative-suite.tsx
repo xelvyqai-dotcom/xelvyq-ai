@@ -36,6 +36,8 @@ export default function CreativeSuite() {
   const [voiceText, setVoiceText] = useState("Welcome to a new way to create. Your vision, brought to life with XELVYQ AI.");
   const [voiceRate, setVoiceRate] = useState(1);
   const [notice, setNotice] = useState("Add video clips to start assembling your edit.");
+  const [rendering, setRendering] = useState(false);
+  const [renderedUrl, setRenderedUrl] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const selectedAsset = assets.find((a) => a.id === selected);
 
@@ -107,6 +109,92 @@ export default function CreativeSuite() {
     setNotice("Edit manifest exported. Keep your original media files with this project.");
   }
 
+
+  async function renderVideo() {
+    if (!assets.length || !("MediaRecorder" in window) || !HTMLCanvasElement.prototype.captureStream) {
+      setNotice("This browser cannot render video locally. Try a current desktop browser."); return;
+    }
+    setRendering(true); setNotice("Preparing a 720p browser render…");
+    try {
+      const canvas = document.createElement("canvas"); canvas.width = 1280; canvas.height = 720;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not create the video render canvas.");
+      const stream = canvas.captureStream(30);
+      let audioContext: AudioContext | null = null;
+      let audioElement: HTMLAudioElement | null = null;
+      if (audioUrl) {
+        audioContext = new AudioContext();
+        await audioContext.resume();
+        audioElement = new Audio(audioUrl);
+        audioElement.loop = true;
+        const source = audioContext.createMediaElementSource(audioElement);
+        const destination = audioContext.createMediaStreamDestination();
+        source.connect(destination); source.connect(audioContext.destination);
+        destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+      }
+      const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+      if (!mime) throw new Error("This browser does not support a compatible local video export format.");
+      const chunks: BlobPart[] = [];
+      const recorder = new MediaRecorder(stream, { mimeType: mime });
+      const finished = new Promise<Blob>((resolve, reject) => {
+        recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error("The browser video recorder stopped unexpectedly."));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+      });
+      recorder.start(1000);
+      if (audioElement) await audioElement.play().catch(() => undefined);
+      for (const clip of assets) {
+        const video = document.createElement("video");
+        video.src = clip.url; video.preload = "auto"; video.muted = true; video.playsInline = true;
+        await new Promise<void>((resolve, reject) => {
+          video.onloadedmetadata = () => resolve();
+          video.onerror = () => reject(new Error("Could not load " + clip.name));
+        });
+        const startAt = clip.id === selected ? Math.min(inPoint, Math.max(0, video.duration - 0.1)) : 0;
+        const endAt = clip.id === selected ? Math.min(Math.max(outPoint, startAt + 0.1), video.duration) : video.duration;
+        video.currentTime = startAt;
+        await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+        await video.play();
+        await new Promise<void>((resolve) => {
+          const drawFrame = () => {
+            ctx.fillStyle = "#050509"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const scale = Math.min(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
+            const w = video.videoWidth * scale, h = video.videoHeight * scale;
+            ctx.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+            if (overlay.trim()) {
+              ctx.font = "bold 42px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+              ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.85)";
+              ctx.strokeText(overlay.slice(0, 90), canvas.width / 2, canvas.height - 78, canvas.width - 100);
+              ctx.fillStyle = "#fff"; ctx.fillText(overlay.slice(0, 90), canvas.width / 2, canvas.height - 78, canvas.width - 100);
+            }
+            if (caption.trim()) {
+              ctx.font = "26px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+              ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.9)";
+              ctx.strokeText(caption.split("\\n")[0].slice(0, 120), canvas.width / 2, canvas.height - 25, canvas.width - 100);
+              ctx.fillStyle = "#fff"; ctx.fillText(caption.split("\\n")[0].slice(0, 120), canvas.width / 2, canvas.height - 25, canvas.width - 100);
+            }
+            if (video.ended || video.currentTime >= endAt) { video.pause(); resolve(); }
+            else requestAnimationFrame(drawFrame);
+          };
+          requestAnimationFrame(drawFrame);
+        });
+        video.removeAttribute("src"); video.load();
+      }
+      if (audioElement) { audioElement.pause(); audioElement.removeAttribute("src"); }
+      recorder.stop();
+      const blob = await finished;
+      if (!blob.size) throw new Error("The browser returned an empty video file.");
+      if (renderedUrl) URL.revokeObjectURL(renderedUrl);
+      const url = URL.createObjectURL(blob); setRenderedUrl(url);
+      const ext = mime.includes("mp4") ? "mp4" : "webm";
+      const a = document.createElement("a"); a.href = url; a.download = "xelvyq-edited-video." + ext; a.click();
+      setNotice("Your browser-rendered video is ready. Check the downloaded " + ext.toUpperCase() + " file.");
+      audioContext?.close();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Local video export failed.");
+    } finally { setRendering(false); }
+  }
+
   const tabs = [
     { id: "editor", label: "Video editor", icon: Film },
     { id: "references", label: "Characters & styles", icon: Users },
@@ -130,8 +218,9 @@ export default function CreativeSuite() {
         <label className="xs-label">ON-SCREEN TITLE<input value={overlay} onChange={(e) => setOverlay(e.target.value)} placeholder="Add a title overlay"/></label>
         <label className="xs-label">SUBTITLE / CAPTION TEXT<textarea rows={5} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Paste your subtitle lines here. Use line breaks to separate captions."/></label>
         <div className="xs-notice">{notice}</div>
-        <button className="xs-primary" onClick={exportEdit} disabled={!assets.length}><Download size={15}/> Export edit project JSON</button>
-        <p className="xs-footnote">This creates an editable project manifest, not a rendered MP4. Multi-clip rendering and burned-in captions require a rendering backend and are not yet enabled.</p>
+        <div className="xs-render-actions"><button className="xs-primary" onClick={() => void renderVideo()} disabled={!assets.length || rendering}><Film size={15}/> {rendering ? "Rendering video…" : "Render & download video"}</button><button className="xs-secondary" onClick={exportEdit} disabled={!assets.length}><Download size={14}/> Export project JSON</button></div>
+        {renderedUrl && <div className="xs-render-preview"><b>Last local render</b><video src={renderedUrl} controls playsInline/></div>}
+        <p className="xs-footnote">Local export records a browser-rendered 720p video (WebM where supported) with your title, first caption line and optional audio track. Keep clips short; browser memory and codec support vary.</p>
       </section>
     </div>}
 
