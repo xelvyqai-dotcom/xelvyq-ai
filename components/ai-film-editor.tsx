@@ -15,7 +15,6 @@ export default function AIFilmEditor() {
   const [title, setTitle] = useState("Your story starts here");
   const [subtitle, setSubtitle] = useState("");
   const [ratio, setRatio] = useState<Ratio>("16:9");
-  const [musicFile, setMusicFile] = useState<File | null>(null);
   const [musicUrl, setMusicUrl] = useState("");
   const [musicName, setMusicName] = useState("");
   const [fade, setFade] = useState(true);
@@ -69,7 +68,7 @@ export default function AIFilmEditor() {
   function chooseMusic(file?: File) {
     if (!file || !file.type.startsWith("audio/")) return;
     if (musicUrl) URL.revokeObjectURL(musicUrl);
-    setMusicFile(file); setMusicName(file.name); setMusicUrl(URL.createObjectURL(file));
+    setMusicName(file.name); setMusicUrl(URL.createObjectURL(file));
   }
 
   async function renderFilm() {
@@ -123,8 +122,13 @@ export default function AIFilmEditor() {
         });
         const start = Math.max(0, clip.start);
         const end = Math.min(video.duration || clip.end, clip.end > start ? clip.end : video.duration);
-        video.currentTime = start;
-        await new Promise<void>(resolve => { video.onseeked = () => resolve(); });
+        if (start > 0.02) {
+          await new Promise<void>((resolve, reject) => {
+            video.onseeked = () => resolve();
+            video.onerror = () => reject(new Error(`Could not seek within ${clip.name}.`));
+            video.currentTime = start;
+          });
+        }
         await video.play();
         await new Promise<void>((resolve, reject) => {
           let raf = 0;
@@ -204,7 +208,7 @@ export default function AIFilmEditor() {
         <label className="fe-field">SUBTITLE / CAPTION<input value={subtitle} onChange={e=>setSubtitle(e.target.value)} maxLength={140} placeholder="Add a short caption for your film"/></label>
         <label className="fe-check"><input type="checkbox" checked={fade} onChange={e=>setFade(e.target.checked)}/> Fade at the beginning and end of each clip</label>
         <label className="fe-upload fe-audio"><Music2 size={14}/> {musicName ? "Replace music" : "Add background music"}<input type="file" accept="audio/*" onChange={e=>chooseMusic(e.target.files?.[0])}/></label>
-        {musicUrl && <div className="fe-music"><span>{musicName}</span><audio controls src={musicUrl}/><button onClick={()=>{URL.revokeObjectURL(musicUrl);setMusicUrl("");setMusicFile(null);setMusicName("");}}>Remove</button></div>}
+        {musicUrl && <div className="fe-music"><span>{musicName}</span><audio controls src={musicUrl}/><button onClick={()=>{URL.revokeObjectURL(musicUrl);setMusicUrl("");setMusicName("");}}>Remove</button></div>}
       </section>
     </div>
     <div className="fe-export">
