@@ -113,6 +113,7 @@ export default function RootLayout({
       <body>
         {children}
         <SiteFooter />
+        <PwaRegister />
         <Script
           id="xelvyq-ai-structured-data"
           type="application/ld+json"
