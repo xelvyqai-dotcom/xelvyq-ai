@@ -3,21 +3,22 @@ import { NextRequest, NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
 function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/pricing";
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/projects";
 }
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const destination = new URL(safeNext(url.searchParams.get("next")), url.origin);
-  const response = NextResponse.redirect(destination);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    destination.searchParams.set("auth", "config-error");
-    return NextResponse.redirect(destination);
+    const failed = new URL("/login", url.origin);
+    failed.searchParams.set("auth", "config-error");
+    return NextResponse.redirect(failed);
   }
 
+  let response = NextResponse.redirect(destination);
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -49,11 +50,14 @@ export async function GET(request: NextRequest) {
   }
 
   if (error) {
-    const failed = new URL("/pricing", url.origin);
+    const failed = new URL("/login", url.origin);
     failed.searchParams.set("auth", "failed");
+    failed.searchParams.set("next", safeNext(url.searchParams.get("next")));
     return NextResponse.redirect(failed);
   }
 
   destination.searchParams.set("auth", "verified");
-  return NextResponse.redirect(destination, { headers: response.headers });
+  response = NextResponse.redirect(destination);
+  // Supabase session cookies are set on the response returned to the browser.
+  return response;
 }
