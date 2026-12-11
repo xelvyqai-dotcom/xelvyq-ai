@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3 } from "lucide-react";
 import Link from "next/link";
+import VideoStudio from "../../components/video-studio";
 import "./studio.css";
 
 type Shot = { scene: string; duration: string; visual: string; camera: string; audio: string };
@@ -79,8 +80,8 @@ export default function CreativeStudioPage() {
       <aside className="studio-rail">
         <Link href="/" className="studio-brand"><span className="studio-mark">X</span><span>XELVYQ <b>AI</b></span></Link>
         <div className="studio-rail-label">CREATE</div>
-        <button className="studio-nav selected"><Clapperboard size={17}/> AI Director <span className="studio-new">NEW</span></button>
-        <button className="studio-nav" onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-soon">NEXT</span></button>
+        <button className={"studio-nav " + (activeTab === "director" ? "selected" : "")} onClick={() => setActiveTab("director")}><Clapperboard size={17}/> AI Director <span className="studio-new">LIVE</span></button>
+        <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
         <button className="studio-nav" onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-soon">NEXT</span></button>
         <div className="studio-rail-bottom"><span className="studio-live-dot"/> FREE-FIRST WORKSPACE</div>
       </aside>
@@ -97,9 +98,9 @@ export default function CreativeStudioPage() {
             <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
           </div>
 
-          {activeTab !== "director" && <div className="studio-notice"><WandSparkles size={17}/><div><b>{activeTab === "video" ? "Video Studio" : "Image Studio"} is planned next.</b><span>The AI Director is the first working creative workflow. We won't show fake generation controls or pretend a video has rendered.</span></div><button onClick={() => setActiveTab("director")}>Open AI Director</button></div>}
+          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <div className="studio-notice"><WandSparkles size={17}/><div><b>Image Studio is planned next.</b><span>We are keeping this module separate so image generation can be added without disrupting the working chat and video workflows.</span></div><button onClick={() => setActiveTab("director")}>Open AI Director</button></div> : null}
 
-          <div className="studio-workgrid">
+          <div className="studio-workgrid" style={{ display: activeTab === "director" ? "grid" : "none" }}>
             <section className="studio-form-panel">
               <div className="studio-panel-title"><span><Clapperboard size={17}/></span><div><b>Project brief</b><small>Start with the idea. We'll shape the production.</small></div></div>
               <label className="studio-label" htmlFor="studio-idea">WHAT DO YOU WANT TO CREATE?</label>
@@ -124,7 +125,7 @@ export default function CreativeStudioPage() {
               {!result && !busy ? <div className="studio-empty"><div className="studio-empty-art"><div className="studio-frame"><Play size={24} fill="currentColor"/></div><span className="studio-orbit studio-orbit-a"/><span className="studio-orbit studio-orbit-b"/></div><b>Your idea. A complete production plan.</b><p>Write a brief and let AI Director develop the story, shot list, voiceover and generation prompts.</p><div className="studio-output-tags"><span><Clock3 size={12}/> Timecoded shots</span><span><MonitorPlay size={12}/> Camera direction</span><span><Sparkles size={12}/> Prompt pack</span></div></div> : <div className="studio-result" aria-live="polite">{busy && !result && <div className="studio-loading"><LoaderCircle className="studio-spin" size={18}/> Your director is shaping the concept…</div>}{result && <><div className="studio-result-banner"><CheckCircle2 size={14}/> DIRECTOR PACK {busy ? "IN PROGRESS" : "READY"} <span>{sections.length} sections</span></div><article className="studio-markdown">{result}</article></>}</div>}
             </section>
           </div>
-          <div className="studio-bottom-note"><span>BUILT FOR ORIGINAL CREATORS</span><span>AI PLANNING IS LIVE · VIDEO RENDERING PROVIDER NOT YET CONNECTED</span></div>
+          <div className="studio-bottom-note"><span>BUILT FOR ORIGINAL CREATORS</span><span>AI DIRECTOR LIVE · VIDEO STUDIO BETA</span></div>
         </div>
       </section>
     </main>
