@@ -1,0 +1,81 @@
+name: Build XELVYQ AI mobile apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/mobile-pwa-ready
+    paths:
+      - "package.json"
+      - "capacitor.config.ts"
+      - "www/**"
+      - ".github/workflows/build-mobile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android APK and AAB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Android project
+        run: |
+          mkdir -p www
+          npx cap add android
+          npx cap sync android
+      - name: Build Android packages
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xelvyq-ai-android-builds
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-simulator:
+    name: iOS simulator app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Generate iOS project
+        run: |
+          mkdir -p www
+          npx cap add ios
+          npx cap sync ios
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xelvyq-ai-ios-simulator-app
+          path: build/ios/Build/Products/Release-iphonesimulator/App.app
+          if-no-files-found: error
+          retention-days: 14
