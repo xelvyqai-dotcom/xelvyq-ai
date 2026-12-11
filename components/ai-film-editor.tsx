@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Clapperboard, Download, Film, Music2, Plus, Scissors, Trash2, Upload, WandSparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Clapperboard, Download, Film, Music2, Scissors, Trash2, Upload, WandSparkles } from "lucide-react";
 import SaveProjectButton from "./save-project-button";
 import "./ai-film-editor.css";
 
