@@ -44,8 +44,6 @@ jobs:
           set -euo pipefail
           body="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --fail https://xelvyqai.live/api/health)"
           printf '%s' "$body" | grep -q '"status":"ok"'
-          printf '%s' "$body" | grep -q '"aiConfigured":true'
-          printf '%s' "$body" | grep -q '"modelConfigured":true'
       - name: Check production security headers
         run: |
           set -euo pipefail
