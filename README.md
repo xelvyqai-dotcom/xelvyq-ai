@@ -56,9 +56,11 @@ The current API is synchronous streaming: every active answer holds a function e
 
 Before a public commercial launch, verify the AI provider's current terms, billing/service classification, age and audience restrictions, data retention, and applicable privacy-law obligations.
 
-## Authentication status
+## Authentication and project-library implementation status
 
-The current workspace supports guest use without Google sign-in. Account registration, cloud-synced history, and referral rewards are not implemented yet. Do not advertise invite rewards or account-based referral tracking until those systems are built, secured, and tested.
+The repository now includes email/password sign-up and sign-in UI, an auth callback, a server-side projects API, Supabase browser/server clients, and a SQL migration that creates a per-user projects table with row-level security.
+
+**These files do not prove production account storage is ready.** Before advertising registration or cloud-saved projects, confirm that the migration has been applied to the production Supabase project, the required public Supabase environment variables are configured, the production auth redirect URL is allowlisted, email confirmation behaves as intended, and two separate test accounts cannot read or modify each other's projects. Until those checks pass, keep guest access available and describe account/project features as requiring verification. Referral rewards and account-based referral tracking are not implemented by this code.
 
 ## Sharing and organic discovery
 
