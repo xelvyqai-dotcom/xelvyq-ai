@@ -77,7 +77,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!enabled()) return jsonError("Video generation is not connected yet. Configure the server-side provider and shared rate-limit settings first.", 503);
-  if (!request.headers.get("origin") || new URL(request.headers.get("origin")!).origin !== request.nextUrl.origin) {
+  const origin = request.headers.get("origin");
+  try {
+    if (!origin || new URL(origin).origin !== request.nextUrl.origin) return jsonError("Request origin could not be verified.", 403);
+  } catch {
     return jsonError("Request origin could not be verified.", 403);
   }
   let body: { prompt?: unknown; aspect_ratio?: unknown; duration?: unknown };
