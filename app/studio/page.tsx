@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3, Scissors, Flame } from "lucide-react";
 import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
@@ -31,6 +31,10 @@ export default function CreativeStudioPage() {
   const [activeTab, setActiveTab] = useState("director");
 
   const sections = useMemo(() => result.split(/\n(?=#{1,3} )/g).filter(Boolean), [result]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("challenge")) setActiveTab("challenges");
+  }, []);
 
   async function createDirectorPack() {
     if (!idea.trim()) { setError("Describe the video you want to create first."); return; }
