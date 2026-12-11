@@ -625,12 +625,22 @@ export async function POST(request: NextRequest) {
         }
 
         lastStatus = response.status;
+        // Log provider status without logging prompts, credentials, or upstream response bodies.
+        console.error("[chat] Gemini provider rejected attempt.", {
+          model: attempt.model,
+          status: response.status,
+          useSearch: attempt.useSearch,
+        });
         // Credentials and account permissions are shared by every model.
         if (response.status === 401 || response.status === 403) break;
         // Model-not-found, request incompatibility, rate limits and transient
         // failures should move to the next supported Gemini chat model.
-      } catch {
+      } catch (error) {
         lastStatus = 503;
+        console.error("[chat] Gemini provider request failed.", {
+          model: attempt.model,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        });
       }
     }
 
@@ -649,6 +659,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!upstream) {
+      console.error("[chat] All configured AI provider attempts failed.", {
+        lastStatus,
+        geminiConfigured: Boolean(apiKey),
+        claudeFallbackConfigured: Boolean(anthropicApiKey),
+      });
       if (lastStatus === 401 || lastStatus === 403) {
         return jsonError("The AI provider rejected the server credentials or permissions. Check the server-side Gemini API key.", 502);
       }
