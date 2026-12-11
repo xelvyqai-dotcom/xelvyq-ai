@@ -30,6 +30,10 @@ export default function CreativeStudioPage() {
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("director");
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("challenge")) setActiveTab("challenges");
+  }, []);
+
   const sections = useMemo(() => result.split(/\n(?=#{1,3} )/g).filter(Boolean), [result]);
 
   async function createDirectorPack() {
