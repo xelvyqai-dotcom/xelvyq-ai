@@ -152,8 +152,7 @@ export default function CreativeSuite() {
         });
         const startAt = clip.id === selected ? Math.min(inPoint, Math.max(0, video.duration - 0.1)) : 0;
         const endAt = clip.id === selected ? Math.min(Math.max(outPoint, startAt + 0.1), video.duration) : video.duration;
-        video.currentTime = startAt;
-        await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+        await new Promise<void>((resolve) => { if (Math.abs(video.currentTime - startAt) < 0.01) resolve(); else { video.onseeked = () => resolve(); video.currentTime = startAt; } });
         await video.play();
         await new Promise<void>((resolve) => {
           const drawFrame = () => {
@@ -170,7 +169,7 @@ export default function CreativeSuite() {
             if (caption.trim()) {
               ctx.font = "26px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
               ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.9)";
-              ctx.strokeText(caption.split("\\n")[0].slice(0, 120), canvas.width / 2, canvas.height - 25, canvas.width - 100);
+              ctx.strokeText(caption.split(/\\r?\\n/)[0].slice(0, 120), canvas.width / 2, canvas.height - 25, canvas.width - 100);
               ctx.fillStyle = "#fff"; ctx.fillText(caption.split("\\n")[0].slice(0, 120), canvas.width / 2, canvas.height - 25, canvas.width - 100);
             }
             if (video.ended || video.currentTime >= endAt) { video.pause(); resolve(); }
