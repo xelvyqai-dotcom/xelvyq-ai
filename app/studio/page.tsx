@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3 } from "lucide-react";
 import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
+import ImageStudio from "../../components/image-studio";
 import SaveProjectButton from "../../components/save-project-button";
 import "./studio.css";
 
@@ -84,7 +85,7 @@ export default function CreativeStudioPage() {
         <Link className="studio-nav" href="/projects"><Layers3 size={17}/> Projects</Link>
         <button className={"studio-nav " + (activeTab === "director" ? "selected" : "")} onClick={() => setActiveTab("director")}><Clapperboard size={17}/> AI Director <span className="studio-new">LIVE</span></button>
         <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
-        <button className="studio-nav" onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-soon">NEXT</span></button>
+        <button className={"studio-nav " + (activeTab === "image" ? "selected" : "")} onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-new">BETA</span></button>
         <div className="studio-rail-bottom"><span className="studio-live-dot"/> FREE-FIRST WORKSPACE</div>
       </aside>
 
@@ -100,7 +101,7 @@ export default function CreativeStudioPage() {
             <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
           </div>
 
-          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <div className="studio-notice"><WandSparkles size={17}/><div><b>Image Studio is planned next.</b><span>We are keeping this module separate so image generation can be added without disrupting the working chat and video workflows.</span></div><button onClick={() => setActiveTab("director")}>Open AI Director</button></div> : null}
+          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : null}
 
           <div className="studio-workgrid" style={{ display: activeTab === "director" ? "grid" : "none" }}>
             <section className="studio-form-panel">
