@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Bookmark, Check, LoaderCircle } from "lucide-react";
 
 export default function SaveProjectButton({ title, kind, content }: {
-  title: string; kind: "director" | "video" | "image"; content: unknown;
+  title: string; kind: "director" | "video" | "image" | "film-edit"; content: unknown;
 }) {
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");

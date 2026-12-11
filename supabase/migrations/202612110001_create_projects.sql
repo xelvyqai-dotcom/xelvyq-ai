@@ -5,7 +5,7 @@ create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
-  kind text not null check (kind in ('director', 'video', 'image')),
+  kind text not null check (kind in ('director', 'video', 'image', 'film-edit')),
   content jsonb not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
     const kind = body.kind;
     const content = body.content;
-    if (!title || !["director", "video", "image"].includes(String(kind))) return fail("A title and valid project type are required.", 400);
+    if (!title || !["director", "video", "image", "film-edit"].includes(String(kind))) return fail("A title and valid project type are required.", 400);
     const serialized = JSON.stringify(content);
     if (!serialized || serialized.length > 200_000) return fail("Project content is too large (200 KB maximum).", 413);
     const { data, error } = await supabase.from("projects").insert({ user_id: user.id, title, kind, content })
