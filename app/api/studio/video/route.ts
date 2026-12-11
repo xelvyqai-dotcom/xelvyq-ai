@@ -13,7 +13,7 @@ const RATE_SCRIPT = [
   "local ttl = redis.call('PTTL', KEYS[1])",
   "if count > tonumber(ARGV[2]) then return {0, ttl, count} end",
   "return {1, ttl, count}",
-].join("\\n");
+].join("\n");
 
 function enabled() {
   return process.env.STUDIO_GENERATION_ENABLED === "true"
