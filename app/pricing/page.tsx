@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const plans = [
-  { name: "Free", price: "₹0", detail: "A simple way to get started.", features: ["10 AI messages per day", "Core AI chat", "Basic writing and ideas"], featured: false },
+  { name: "Free", price: "₹0", detail: "A simple way to get started.", features: ["Public access to core AI chat", "Basic writing and ideas"], featured: false },
   { name: "Pro", price: "₹499", detail: "More room for everyday work.", features: ["500 AI messages per month", "Advanced AI workspace tools", "Research and file assistance", "Priority support when available"], featured: true },
   { name: "Ultra", price: "₹999", detail: "For ambitious, high-volume creators.", features: ["2,000 AI messages per month", "Expanded AI workspace features", "Higher usage allowance", "Early access to eligible features"], featured: false },
 ];
