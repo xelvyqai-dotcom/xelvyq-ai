@@ -1,4 +1,4 @@
-const CACHE_NAME = "xelvyq-shell-v1";
+const CACHE_NAME = "xelvyq-shell-v2";
 const APP_SHELL = ["/", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -23,7 +23,23 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/image")) return;
+
+  // Cache Next.js static chunks as they are loaded so the installed shell can
+  // reopen offline. Chat/API calls are deliberately never cached.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request).then((response) => {
+          if (response.ok) cache.put(request, response.clone());
+          return response;
+        }).catch(() => null);
+        return cached || await network || Response.error();
+      })
+    );
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
