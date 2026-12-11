@@ -5,11 +5,15 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const requested = url.searchParams.get("next");
-  const next = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : "/projects";
+  const next = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
   if (code) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    try {
+      const supabase = await createClient();
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    } catch {
+      // Return to pricing with a visible recovery message if session exchange fails.
+    }
   }
-  return NextResponse.redirect(new URL("/login?error=auth_callback", url.origin));
+  return NextResponse.redirect(new URL("/pricing?auth=failed", url.origin));
 }
