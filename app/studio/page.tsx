@@ -90,7 +90,8 @@ export default function CreativeStudioPage() {
         <button className={"studio-nav " + (activeTab === "director2" ? "selected" : "")} onClick={() => setActiveTab("director2")}><Film size={17}/> AI Director 2.0 <span className="studio-new">NEW</span></button>
         <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
         <button className={"studio-nav " + (activeTab === "image" ? "selected" : "")} onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-new">BETA</span></button>
-        <button className={"studio-nav " + (activeTab === "suite" ? "selected" : "")} onClick={() => setActiveTab("suite")}><Layers3 size={17}/> Creative Suite <span className="studio-new">NEW</span></button>\n        <button className={"studio-nav " + (activeTab === "filmEditor" ? "selected" : "")} onClick={() => setActiveTab("filmEditor")}><Scissors size={17}/> AI Film Editor <span className="studio-new">BETA</span></button>
+        <button className={"studio-nav " + (activeTab === "suite" ? "selected" : "")} onClick={() => setActiveTab("suite")}><Layers3 size={17}/> Creative Suite <span className="studio-new">NEW</span></button>
+        <button className={"studio-nav " + (activeTab === "filmEditor" ? "selected" : "")} onClick={() => setActiveTab("filmEditor")}><Scissors size={17}/> AI Film Editor <span className="studio-new">BETA</span></button>
         <div className="studio-rail-bottom"><span className="studio-live-dot"/> FREE-FIRST WORKSPACE</div>
       </aside>
 
