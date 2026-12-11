@@ -23,3 +23,14 @@
 .studio-bottom-note{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:#656d79;font:9px 'DM Mono',monospace;letter-spacing:1px}.studio-spin{animation:studio-spin 1s linear infinite}@keyframes studio-spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.studio-rail{width:190px}.studio-content{padding:32px 20px}.studio-workgrid{grid-template-columns:1fr}.studio-output-panel{min-height:430px}.studio-empty{min-height:350px}}
 @media(max-width:620px){.studio-rail{width:58px;padding:18px 8px}.studio-brand{padding:0 4px 32px}.studio-brand>span:last-child,.studio-rail-label,.studio-nav:not(.selected),.studio-nav.selected{font-size:0}.studio-nav{justify-content:center;padding:0}.studio-nav svg{width:18px;height:18px}.studio-new,.studio-rail-bottom{display:none}.studio-topbar{padding:0 14px}.studio-breadcrumb{display:none}.studio-top-status{font-size:8px}.studio-content{padding:28px 13px 20px}.studio-heading{margin-bottom:24px}.studio-heading h1{font-size:32px}.studio-heading p{font-size:11px}.studio-form-panel{padding:16px}.studio-field-grid{grid-template-columns:1fr}.studio-bottom-note{font-size:8px;flex-direction:column}.studio-notice{align-items:flex-start;flex-wrap:wrap}.studio-notice button{margin-left:29px}}
+
+
+.studio-video-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.studio-video-output{min-height:540px}
+.studio-job-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;color:#9c9caf;font-size:9px;letter-spacing:.12em}
+.studio-job-meta button,.studio-video-link{border:1px solid rgba(166,143,255,.25);background:rgba(125,91,255,.08);color:#d8ceff;border-radius:9px;padding:8px 11px;font:inherit;cursor:pointer;text-decoration:none}
+.studio-video-preview{padding:20px}
+.studio-video-preview video{display:block;width:100%;max-height:440px;aspect-ratio:16/9;background:#050509;border-radius:14px;object-fit:contain}
+.studio-video-preview .studio-result-banner{margin-top:16px}
+.studio-video-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:11px}
+@media(max-width:900px){.studio-video-grid{grid-template-columns:1fr}}
