@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
@@ -12,20 +12,76 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [canResend, setCanResend] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const auth = params.get("auth");
+    if (auth === "verified") {
+      setMessage("Your email is verified. You can now sign in.");
+      setMode("signin");
+    } else if (auth === "failed") {
+      setError("That verification link could not be used. It may have expired. Request a new email below.");
+      setCanResend(true);
+      setMode("signin");
+    } else if (auth === "config-error") {
+      setError("Email verification is temporarily unavailable because authentication is not configured correctly. Please contact support.");
+    }
+  }, []);
+
+  async function resendVerification() {
+    if (!email.trim()) {
+      setError("Enter your email address first, then request a new verification email.");
+      return;
+    }
+    setResending(true);
+    setError("");
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/projects" },
+      });
+      if (resendError) throw resendError;
+      setMessage("If this address has a pending account, a fresh verification email has been sent. Check your inbox and spam folder.");
+      setCanResend(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not resend the verification email. Please try again.");
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setCanResend(false);
     try {
       const supabase = createClient();
       const result = mode === "signup"
-        ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/projects" } })
+        ? await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+            options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/projects" },
+          })
         : await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (result.error) throw result.error;
+      if (result.error) {
+        if (result.error.message.toLowerCase().includes("email not confirmed")) {
+          setCanResend(true);
+          throw new Error("Your email address is not verified yet. Request a fresh verification email below.");
+        }
+        throw result.error;
+      }
       if (mode === "signup" && !result.data.session) {
-        setMessage("Check your email to confirm your account, then sign in.");
+        setMessage("Your account has been created. Check your email for the verification link, then return here to sign in.");
+        setCanResend(true);
       } else {
         const next = new URLSearchParams(window.location.search).get("next");
         router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : "/projects");
@@ -33,7 +89,9 @@ export default function LoginPage() {
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-in failed. Please try again.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -44,14 +102,15 @@ export default function LoginPage() {
         <p style={{ color: "#9298a5", fontSize: 12, lineHeight: 1.6 }}>Sign in to save your creative projects and access them across devices.</p>
         <form onSubmit={submit}>
           <label className="studio-label" htmlFor="account-email">EMAIL</label>
-          <input id="account-email" className="studio-input" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} />
+          <input id="account-email" className="studio-input" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
           <label className="studio-label" htmlFor="account-password">PASSWORD</label>
-          <input id="account-password" className="studio-input" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} />
+          <input id="account-password" className="studio-input" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
           {error && <p className="studio-error" role="alert">{error}</p>}
-          {message && <p style={{ color: "#a8e0c8", fontSize: 12 }}>{message}</p>}
+          {message && <p style={{ color: "#a8e0c8", fontSize: 12, lineHeight: 1.6 }} role="status">{message}</p>}
           <button className="studio-generate" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
         </form>
-        <p style={{ color: "#9298a5", fontSize: 11, marginTop: 18 }}>{mode === "signin" ? "New to XELVYQ AI?" : "Already have an account?"} <button onClick={()=>{setMode(mode==="signin"?"signup":"signin");setError("");setMessage("");}} style={{ border:0,background:"none",color:"#c4adff",cursor:"pointer" }}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
+        {canResend && <button type="button" onClick={() => void resendVerification()} disabled={resending} style={{ width: "100%", marginTop: 12, padding: "12px 14px", border: "1px solid rgba(196,173,255,.45)", borderRadius: 10, background: "transparent", color: "#c4adff", cursor: resending ? "wait" : "pointer" }}>{resending ? "Sending…" : "Resend verification email"}</button>}
+        <p style={{ color: "#9298a5", fontSize: 11, marginTop: 18 }}>{mode === "signin" ? "New to XELVYQ AI?" : "Already have an account?"} <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); setCanResend(false); }} style={{ border:  0, background: "none", color: "#c4adff", cursor: "pointer" }}>{mode === "signin" ? "Create an account" : "Sign in"}</button></p>
         <Link href="/" style={{ color: "#9298a5", fontSize: 11 }}>Continue as guest</Link>
       </section>
     </main>
