@@ -63,3 +63,12 @@ The current workspace supports guest use without Google sign-in. Account registr
 ## Sharing and organic discovery
 
 Users can share an assistant response with a XELVYQ AI attribution link or invite others to the website. Sharing uses the native device share sheet where available and falls back to copying text or the site URL. Shared responses are copied/shared as text; this does not create a public, hosted conversation page.
+
+
+## Creative Studio (video-first preview)
+
+The Creative Studio lives at `/studio` and adds a dedicated text-to-video workspace alongside the existing chat. The first milestone includes prompt composition, portrait/landscape/square formats, short duration presets, job status polling, and an in-page video preview.
+
+Live rendering is intentionally disabled by default. To enable it, configure `STUDIO_GENERATION_ENABLED=true`, `REPLICATE_API_TOKEN`, `REPLICATE_VIDEO_MODEL`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` in the hosting provider. Select a Replicate model whose input schema accepts `prompt`, `aspect_ratio`, and `duration`; model schemas vary. The endpoint fails closed unless shared Upstash rate limiting and provider credentials are present, and limits generation to three requests per network per hour. Review provider pricing and model terms before enabling paid generations.
+
+The current workspace is a first video-generation milestone, not a claim that all image, audio, character-consistency, editing, or storyboard features are complete.
