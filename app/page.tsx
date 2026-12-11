@@ -671,7 +671,7 @@ export default function Home() {
             </div>
             <a className="membership-primary" href="/pricing">Explore membership plans <span>↗</span></a>
             <button className="membership-secondary" type="button" onClick={() => { setMembershipOpen(false); try { window.localStorage.setItem("xelvyq-membership-intro-dismissed-v1", "1"); } catch {} }}>Continue with free AI</button>
-            <p className="membership-footnote">Paid memberships are coming soon. No payment is taken yet.</p>
+            <p className="membership-footnote">Paid plans are available through secure checkout. Sign in or create an account to subscribe.</p>
           </section>
         </div>
       )}
