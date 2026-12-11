@@ -5,6 +5,7 @@ import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play,
 import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
 import ImageStudio from "../../components/image-studio";
+import CreativeSuite from "../../components/creative-suite";
 import SaveProjectButton from "../../components/save-project-button";
 import "./studio.css";
 
@@ -86,6 +87,7 @@ export default function CreativeStudioPage() {
         <button className={"studio-nav " + (activeTab === "director" ? "selected" : "")} onClick={() => setActiveTab("director")}><Clapperboard size={17}/> AI Director <span className="studio-new">LIVE</span></button>
         <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
         <button className={"studio-nav " + (activeTab === "image" ? "selected" : "")} onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-new">BETA</span></button>
+        <button className={"studio-nav " + (activeTab === "suite" ? "selected" : "")} onClick={() => setActiveTab("suite")}><Layers3 size={17}/> Creative Suite <span className="studio-new">NEW</span></button>
         <div className="studio-rail-bottom"><span className="studio-live-dot"/> FREE-FIRST WORKSPACE</div>
       </aside>
 
@@ -101,7 +103,7 @@ export default function CreativeStudioPage() {
             <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
           </div>
 
-          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : null}
+          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : activeTab === "suite" ? <CreativeSuite /> : null}
 
           <div className="studio-workgrid" style={{ display: activeTab === "director" ? "grid" : "none" }}>
             <section className="studio-form-panel">
