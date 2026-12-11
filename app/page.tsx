@@ -550,6 +550,7 @@ export default function Home() {
         {sidebarOpen && <>
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
+          <a className="nav-item" href="/studio"><Clapperboard size={16} /> Creative Studio <span className="soon">NEW</span></a>
           <div className="nav-item active" aria-label="Live internet search enabled"><Globe2 size={16} /> Web Search <span className="soon">ON</span></div>
           <div className="history-head"><span className="side-label">RECENT</span><span className="history-count">{chats.length}</span></div>
           <input className="history-search" type="search" value={historyQuery} onChange={(event) => setHistoryQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversation history" />
