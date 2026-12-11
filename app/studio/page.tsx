@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3 } from "lucide-react";
 import Link from "next/link";
+import "./studio.css";
 
 type Shot = { scene: string; duration: string; visual: string; camera: string; audio: string };
 
