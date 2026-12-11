@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SaveProjectButton from "./save-project-button";
 import { CheckCircle2, ChevronDown, Clock3, Download, ExternalLink, Film, LoaderCircle, MonitorPlay, Sparkles, Video, WandSparkles } from "lucide-react";
 
 type RenderState = "idle" | "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
@@ -86,7 +87,7 @@ export default function VideoStudio() {
 
       <section className="studio-output-panel studio-video-output">
         <div className="studio-output-head"><div><span className="studio-output-icon"><Film size={17}/></span><div><b>Render preview</b><small>{videoUrl ? "Your video is ready" : working ? "Provider is processing your clip" : "Your generated video appears here"}</small></div></div>{videoUrl && <a className="studio-download" href={videoUrl} target="_blank" rel="noreferrer"><Download size={14}/> Open video</a>}</div>
-        {videoUrl ? <div className="studio-video-preview"><video src={videoUrl} controls playsInline preload="metadata"/><div className="studio-result-banner"><CheckCircle2 size={14}/> VIDEO RENDERED <span>Wan 2.7</span></div><a className="studio-video-link" href={videoUrl} target="_blank" rel="noreferrer"><ExternalLink size={14}/> Open MP4 in a new tab</a></div> : <div className="studio-empty"><div className="studio-empty-art"><div className="studio-frame"><Film size={24}/></div><span className="studio-orbit studio-orbit-a"/><span className="studio-orbit studio-orbit-b"/></div><b>{working ? "Your clip is being created." : "From prompt to moving video."}</b><p>{working ? "The provider queue can take a few minutes. Keep this tab open while the render is checked." : "Generate a 2–15 second clip with realistic motion, camera movement and generated audio."}</p><div className="studio-output-tags"><span><Clock3 size={12}/> 2–15 sec clips</span><span><MonitorPlay size={12}/> 720p / 1080p</span><span><Sparkles size={12}/> Text to video</span></div></div>}
+        {videoUrl ? <div className="studio-video-preview"><video src={videoUrl} controls playsInline preload="metadata"/><div className="studio-result-banner"><CheckCircle2 size={14}/> VIDEO RENDERED <span>Wan 2.7</span></div><a className="studio-video-link" href={videoUrl} target="_blank" rel="noreferrer"><ExternalLink size={14}/> Open MP4 in a new tab</a><div style={{ padding: "0 20px 18px" }}><SaveProjectButton title={prompt.trim().slice(0, 110) || "Generated video"} kind="video" content={{ prompt, aspectRatio, duration, resolution, videoUrl, provider: "fal.ai Wan 2.7" }}/></div></div> : <div className="studio-empty"><div className="studio-empty-art"><div className="studio-frame"><Film size={24}/></div><span className="studio-orbit studio-orbit-a"/><span className="studio-orbit studio-orbit-b"/></div><b>{working ? "Your clip is being created." : "From prompt to moving video."}</b><p>{working ? "The provider queue can take a few minutes. Keep this tab open while the render is checked." : "Generate a 2–15 second clip with realistic motion, camera movement and generated audio."}</p><div className="studio-output-tags"><span><Clock3 size={12}/> 2–15 sec clips</span><span><MonitorPlay size={12}/> 720p / 1080p</span><span><Sparkles size={12}/> Text to video</span></div></div>}
       </section>
     </div>
   );
