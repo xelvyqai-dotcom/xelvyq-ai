@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const plans = [
@@ -18,7 +18,7 @@ export default function PricingPage() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [email, setEmail] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
-  async function sendSignInLink(event: React.FormEvent<HTMLFormElement>) {
+  async function sendSignInLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (authLoading) return;
     setAuthLoading(true);
