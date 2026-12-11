@@ -1,38 +1,65 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Plans & pricing",
-  description: "Explore XELVYQ AI membership plans.",
-  alternates: { canonical: "/pricing" },
-};
+import Link from "next/link";
+import { useState } from "react";
 
 const plans = [
-  { name: "Free", price: "₹0", detail: "A simple way to get started.", features: ["Public access to core AI chat", "Basic writing and ideas"], featured: false },
-  { name: "Pro", price: "₹499", detail: "More room for everyday work.", features: ["500 AI messages per month", "Advanced AI workspace tools", "Research and file assistance", "Priority support when available"], featured: true },
-  { name: "Ultra", price: "₹999", detail: "For ambitious, high-volume creators.", features: ["2,000 AI messages per month", "Expanded AI workspace features", "Higher usage allowance", "Early access to eligible features"], featured: false },
+  { name: "Free", price: "₹0", detail: "A simple way to get started.", features: ["Core AI chat", "Basic writing and ideas"], featured: false },
+  { name: "Pro", key: "pro", price: "₹499", detail: "More room for everyday work.", features: ["500 AI messages per month", "Advanced AI workspace tools", "Research and file assistance", "Priority support when available"], featured: true },
+  { name: "Ultra", key: "ultra", price: "₹999", detail: "For ambitious, high-volume creators.", features: ["2,000 AI messages per month", "Expanded AI workspace features", "Higher usage allowance", "Early access to eligible features"], featured: false },
 ];
 
+declare global { interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void }; } }
+
 export default function PricingPage() {
+  const [loading, setLoading] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  async function subscribe(plan: "pro" | "ultra") {
+    if (loading) return;
+    setLoading(plan); setMessage("");
+    try {
+      const response = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
+      const data = await response.json();
+      if (response.status === 401) { setMessage("Please sign in to your XELVYQ AI account before choosing a paid plan."); return; }
+      if (!response.ok) throw new Error(data.error || "Checkout could not be started.");
+      if (!window.Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script"); script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.onload = () => resolve(); script.onerror = () => reject(new Error("Secure checkout could not load. Please try again."));
+          document.body.appendChild(script);
+        });
+      }
+      if (!window.Razorpay) throw new Error("Secure checkout is unavailable.");
+      const checkout = new window.Razorpay({
+        key: data.keyId, subscription_id: data.subscriptionId, name: "XELVYQ AI",
+        description: plan === "pro" ? "Pro membership · ₹499/month" : "Ultra membership · ₹999/month",
+        theme: { color: "#b99a63" },
+        handler: async (result: Record<string, string>) => {
+          const verified = await fetch("/api/billing/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result) });
+          const confirmation = await verified.json();
+          setMessage(verified.ok ? "Your payment authorisation is verified. Membership status: " + confirmation.status + "." : (confirmation.error || "We are checking your payment. Please refresh shortly."));
+        },
+        modal: { ondismiss: () => setMessage("Checkout closed. No membership was activated.") },
+      });
+      checkout.open();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Something went wrong."); }
+    finally { setLoading(null); }
+  }
+
   return (
     <main className="pricing-page">
       <header className="pricing-top"><Link href="/" className="pricing-brand"><span>X</span> XELVYQ AI</Link><Link href="/" className="pricing-back">← Back to workspace</Link></header>
-      <section className="pricing-hero">
-        <div className="pricing-eyebrow">MEMBERSHIP · XELVYQ AI</div>
-        <h1>Choose your next<br/><span>level of possibility.</span></h1>
-        <p>Start with the essentials. Upgrade when your ideas need more room.</p>
-      </section>
+      <section className="pricing-hero"><div className="pricing-eyebrow">MEMBERSHIP · XELVYQ AI</div><h1>Choose your next<br/><span>level of possibility.</span></h1><p>Start with the essentials. Upgrade when your ideas need more room.</p></section>
       <section className="pricing-grid" aria-label="Subscription plans">
         {plans.map((plan) => <article className={`pricing-card ${plan.featured ? "pricing-featured" : ""}`} key={plan.name}>
           {plan.featured && <div className="pricing-popular">MOST POPULAR</div>}
-          <div className="pricing-plan-name">{plan.name}</div>
-          <div className="pricing-price">{plan.price}<span> / month</span></div>
-          <p className="pricing-detail">{plan.detail}</p>
-          <ul>{plan.features.map((feature) => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-          {plan.name === "Free" ? <Link className="pricing-action" href="/">Continue with Free</Link> : <button className="pricing-action pricing-disabled" type="button" disabled aria-describedby="payment-status">Coming soon</button>}
+          <div className="pricing-plan-name">{plan.name}</div><div className="pricing-price">{plan.price}<span> / month</span></div>
+          <p className="pricing-detail">{plan.detail}</p><ul>{plan.features.map((feature) => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
+          {plan.name === "Free" ? <Link className="pricing-action" href="/">Continue with Free</Link> : <button className="pricing-action" type="button" disabled={loading !== null} onClick={() => subscribe(plan.key as "pro" | "ultra")}>{loading === plan.key ? "Preparing secure checkout…" : "Subscribe to " + plan.name}</button>}
         </article>)}
       </section>
-      <p id="payment-status" className="pricing-notice">Paid subscriptions are not available yet. Secure checkout, account-based membership, and payment confirmation must be connected and tested before customers can be charged. No payment is taken on this page.</p>
+      {message && <p role="status" aria-live="polite" className="pricing-notice">{message}</p>}
+      <p className="pricing-notice">Paid plans renew monthly through Razorpay. You will review and authorise recurring billing in secure checkout before any charge. Manage or cancel subscriptions through your account/support process.</p>
       <footer className="pricing-footer">© {new Date().getFullYear()} XELVYQ AI · <Link href="/privacy">Privacy</Link></footer>
     </main>
   );
