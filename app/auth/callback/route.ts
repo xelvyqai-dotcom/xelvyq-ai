@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(failed);
   }
 
-  let response = NextResponse.redirect(destination);
+  // Keep this response object: Supabase writes the verified session cookies onto it.
+  const response = NextResponse.redirect(destination);
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -57,7 +58,6 @@ export async function GET(request: NextRequest) {
   }
 
   destination.searchParams.set("auth", "verified");
-  response = NextResponse.redirect(destination);
-  // Supabase session cookies are set on the response returned to the browser.
+  response.headers.set("Location", destination.toString());
   return response;
 }
