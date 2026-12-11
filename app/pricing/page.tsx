@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const plans = [
@@ -18,6 +18,24 @@ export default function PricingPage() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [email, setEmail] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authStatus = params.get("auth");
+    if (authStatus === "verified") {
+      setNeedsSignIn(false);
+      setMessage("Email verified and you are signed in. You can now choose Pro or Ultra.");
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (authStatus === "failed") {
+      setNeedsSignIn(true);
+      setMessage("That verification link could not be completed. It may have expired. Request a fresh sign-in email and open the newest link.");
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (authStatus === "config-error") {
+      setNeedsSignIn(true);
+      setMessage("Sign-in is temporarily unavailable because authentication is not configured. Please contact support.");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
   async function sendSignInLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (authLoading) return;
