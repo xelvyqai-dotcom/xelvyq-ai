@@ -27,7 +27,6 @@ export default function CreativeSuite() {
   const [refs, setRefs] = useState<Reference[]>([]);
   const [refName, setRefName] = useState("");
   const [refNotes, setRefNotes] = useState("");
-  const [refUrl, setRefUrl] = useState("");
   const [product, setProduct] = useState("");
   const [audience, setAudience] = useState("Creators and modern brands");
   const [platform, setPlatform] = useState("Instagram Reels");
@@ -103,7 +102,7 @@ export default function CreativeSuite() {
       clips: assets.map(({ id, name, duration }) => ({ id, name, duration, trimIn: id === selected ? inPoint : 0, trimOut: id === selected ? outPoint : duration })),
       selectedClipId: selected, textOverlay: overlay, subtitleText: caption,
       audioTrack: audioName || null,
-      notes: "Project manifest only. Source media is not embedded. Final MP4 rendering is not performed by this browser editor yet."
+      notes: "Project manifest only; source media is not embedded. Rendered exports are created locally in the browser and depend on browser codec support."
     };
     saveBlob("xelvyq-edit-project.json", JSON.stringify(payload, null, 2));
     setNotice("Edit manifest exported. Keep your original media files with this project.");
@@ -251,7 +250,7 @@ export default function CreativeSuite() {
       <section className="xs-panel"><div className="xs-panel-head"><div><b><AudioLines size={15}/> Music & sound track</b><small>Preview a licensed or original audio file you provide</small></div></div>
         <label className="xs-upload xs-audio-upload"><Upload size={14}/> Add audio file<input type="file" accept="audio/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (audioUrl) URL.revokeObjectURL(audioUrl); setAudioUrl(URL.createObjectURL(f)); setAudioName(f.name); }}/></label>
         {audioUrl ? <><p className="xs-file-name">{audioName}</p><audio controls src={audioUrl}/><button className="xs-secondary" onClick={() => { URL.revokeObjectURL(audioUrl); setAudioUrl(""); setAudioName(""); }}>Remove audio</button></> : <div className="xs-empty"><AudioLines size={28}/><b>No audio track selected</b><span>Upload an audio file to preview it alongside your edit workflow.</span></div>}
-        <p className="xs-footnote">Use music and effects that you own or are licensed to use. Audio is not mixed into a final video in this version.</p>
+        <p className="xs-footnote">Use music and effects that you own or are licensed to use. Audio can be mixed into a local browser render when the browser supports it.</p>
       </section>
     </div>}
 
