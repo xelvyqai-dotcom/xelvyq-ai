@@ -1,0 +1,132 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3 } from "lucide-react";
+import Link from "next/link";
+import "./studio.css";
+
+type Shot = { scene: string; duration: string; visual: string; camera: string; audio: string };
+
+const looks = ["Cinematic realism", "Luxury commercial", "Sci-fi atmosphere", "Documentary", "Anime-inspired"];
+const ratios = ["16:9 Landscape", "9:16 Vertical", "1:1 Square"];
+const durations = ["15 seconds", "30 seconds", "60 seconds", "90 seconds"];
+
+export default function CreativeStudioPage() {
+  const [idea, setIdea] = useState("");
+  const [format, setFormat] = useState("Luxury commercial");
+  const [ratio, setRatio] = useState("9:16 Vertical");
+  const [duration, setDuration] = useState("30 seconds");
+  const [audience, setAudience] = useState("");
+  const [voice, setVoice] = useState("Confident, cinematic");
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("director");
+
+  const sections = useMemo(() => result.split(/\n(?=#{1,3} )/g).filter(Boolean), [result]);
+
+  async function createDirectorPack() {
+    if (!idea.trim()) { setError("Describe the video you want to create first."); return; }
+    setBusy(true); setError(""); setResult("");
+    const prompt = `Act as the XELVYQ AI Director. Create a production-ready video plan from this brief. Do not claim to render or generate a video file. Return a clear Markdown production pack with these exact sections: ## Creative concept, ## Script and voiceover, ## Storyboard (numbered shots with timecodes, visual action, camera movement, lighting, and transition), ## On-screen text, ## Sound design, ## Generation prompts (one detailed standalone prompt per shot, include continuity guidance and negative prompt), ## Editing and export checklist. Brief: ${idea.trim()}. Visual direction: ${format}. Aspect ratio: ${ratio}. Target duration: ${duration}. Audience: ${audience || "Broad social audience"}. Voice direction: ${voice}. Keep the concept original, practical, and consistent across shots. Include a realistic note that final video rendering requires a connected generation provider.`;
+    try {
+      const body = new FormData();
+      body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
+      body.append("research", "false");
+      body.append("responseStyle", "Detailed");
+      body.append("language", "English");
+      const response = await fetch("/api/chat", { method: "POST", body });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "The Director could not create the plan. Please try again.");
+      }
+      if (!response.body) throw new Error("Streaming is not supported in this browser.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = ""; let output = "";
+      const consume = (event: string) => {
+        const raw = event.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
+        if (!raw || raw === "[DONE]") return;
+        try {
+          const chunk = JSON.parse(raw);
+          output += chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+          setResult(output);
+        } catch { /* Ignore incomplete stream frames. */ }
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        const events = buffer.split("\n\n"); buffer = events.pop() || "";
+        events.forEach(consume);
+      }
+      buffer += decoder.decode(); if (buffer.trim()) consume(buffer);
+      if (!output.trim()) throw new Error("The Director returned an empty plan. Please try again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally { setBusy(false); }
+  }
+
+  function downloadPack() {
+    if (!result) return;
+    const blob = new Blob([`# XELVYQ AI — Director production pack\n\nBrief: ${idea}\n\n${result}\n`], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "xelvyq-ai-director-pack.md"; anchor.click(); URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main className="studio-shell">
+      <aside className="studio-rail">
+        <Link href="/" className="studio-brand"><span className="studio-mark">X</span><span>XELVYQ <b>AI</b></span></Link>
+        <div className="studio-rail-label">CREATE</div>
+        <button className="studio-nav selected"><Clapperboard size={17}/> AI Director <span className="studio-new">NEW</span></button>
+        <button className="studio-nav" onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-soon">NEXT</span></button>
+        <button className="studio-nav" onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-soon">NEXT</span></button>
+        <div className="studio-rail-bottom"><span className="studio-live-dot"/> FREE-FIRST WORKSPACE</div>
+      </aside>
+
+      <section className="studio-main">
+        <header className="studio-topbar">
+          <div><Link href="/" className="studio-back"><ArrowLeft size={15}/> Back to chat</Link><span className="studio-breadcrumb"> / Creative Studio / AI Director</span></div>
+          <span className="studio-top-status"><span/> XELVYQ CREATIVE</span>
+        </header>
+        <div className="studio-content">
+          <div className="studio-heading">
+            <div className="studio-kicker"><Sparkles size={13}/> YOUR CREATIVE WORKSPACE</div>
+            <h1>Direct your next <em>creation.</em></h1>
+            <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
+          </div>
+
+          {activeTab !== "director" && <div className="studio-notice"><WandSparkles size={17}/><div><b>{activeTab === "video" ? "Video Studio" : "Image Studio"} is planned next.</b><span>The AI Director is the first working creative workflow. We won't show fake generation controls or pretend a video has rendered.</span></div><button onClick={() => setActiveTab("director")}>Open AI Director</button></div>}
+
+          <div className="studio-workgrid">
+            <section className="studio-form-panel">
+              <div className="studio-panel-title"><span><Clapperboard size={17}/></span><div><b>Project brief</b><small>Start with the idea. We'll shape the production.</small></div></div>
+              <label className="studio-label" htmlFor="studio-idea">WHAT DO YOU WANT TO CREATE?</label>
+              <textarea id="studio-idea" className="studio-idea" value={idea} onChange={e => setIdea(e.target.value)} placeholder="Example: A 30-second cinematic launch film for a new AI product. Show a bold future, human creativity and a powerful final reveal..." rows={6}/>
+              <div className="studio-field-grid">
+                <label><span className="studio-label">VISUAL DIRECTION</span><span className="studio-select-wrap"><select value={format} onChange={e => setFormat(e.target.value)}>{looks.map(x => <option key={x}>{x}</option>)}</select><ChevronDown size={14}/></span></label>
+                <label><span className="studio-label">ASPECT RATIO</span><span className="studio-select-wrap"><select value={ratio} onChange={e => setRatio(e.target.value)}>{ratios.map(x => <option key={x}>{x}</option>)}</select><ChevronDown size={14}/></span></label>
+                <label><span className="studio-label">VIDEO LENGTH</span><span className="studio-select-wrap"><select value={duration} onChange={e => setDuration(e.target.value)}>{durations.map(x => <option key={x}>{x}</option>)}</select><ChevronDown size={14}/></span></label>
+                <label><span className="studio-label">VOICE DIRECTION</span><span className="studio-select-wrap"><select value={voice} onChange={e => setVoice(e.target.value)}>{["Confident, cinematic","Warm, inspiring","Minimal, premium","Energetic, bold","No voiceover"].map(x => <option key={x}>{x}</option>)}</select><ChevronDown size={14}/></span></label>
+              </div>
+              <label className="studio-label" htmlFor="studio-audience">TARGET AUDIENCE <span className="studio-optional">OPTIONAL</span></label>
+              <input id="studio-audience" className="studio-input" value={audience} onChange={e => setAudience(e.target.value)} placeholder="e.g. founders, creators, premium tech buyers"/>
+              {error && <p className="studio-error" role="alert">{error}</p>}
+              <button className="studio-generate" onClick={() => void createDirectorPack()} disabled={busy || activeTab !== "director"}>
+                {busy ? <><LoaderCircle className="studio-spin" size={17}/> Building your production pack…</> : <><WandSparkles size={17}/> Create with AI Director <span>↗</span></>}
+              </button>
+              <div className="studio-free-note"><CheckCircle2 size={13}/> Uses your existing XELVYQ AI assistant connection. No separate video-rendering charge for this planning step.</div>
+            </section>
+
+            <section className="studio-output-panel">
+              <div className="studio-output-head"><div><span className="studio-output-icon"><Layers3 size={17}/></span><div><b>Production workspace</b><small>{result ? "Your director pack" : "Your storyboard will appear here"}</small></div></div>{result && <button className="studio-download" onClick={downloadPack}><Download size={14}/> Export .md</button>}</div>
+              {!result && !busy ? <div className="studio-empty"><div className="studio-empty-art"><div className="studio-frame"><Play size={24} fill="currentColor"/></div><span className="studio-orbit studio-orbit-a"/><span className="studio-orbit studio-orbit-b"/></div><b>Your idea. A complete production plan.</b><p>Write a brief and let AI Director develop the story, shot list, voiceover and generation prompts.</p><div className="studio-output-tags"><span><Clock3 size={12}/> Timecoded shots</span><span><MonitorPlay size={12}/> Camera direction</span><span><Sparkles size={12}/> Prompt pack</span></div></div> : <div className="studio-result" aria-live="polite">{busy && !result && <div className="studio-loading"><LoaderCircle className="studio-spin" size={18}/> Your director is shaping the concept…</div>}{result && <><div className="studio-result-banner"><CheckCircle2 size={14}/> DIRECTOR PACK {busy ? "IN PROGRESS" : "READY"} <span>{sections.length} sections</span></div><article className="studio-markdown">{result}</article></>}</div>}
+            </section>
+          </div>
+          <div className="studio-bottom-note"><span>BUILT FOR ORIGINAL CREATORS</span><span>AI PLANNING IS LIVE · VIDEO RENDERING PROVIDER NOT YET CONNECTED</span></div>
+        </div>
+      </section>
+    </main>
+  );
+}
