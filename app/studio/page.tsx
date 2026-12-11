@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3 } from "lucide-react";
 import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
+import SaveProjectButton from "../../components/save-project-button";
 import "./studio.css";
 
 type Shot = { scene: string; duration: string; visual: string; camera: string; audio: string };
@@ -80,6 +81,7 @@ export default function CreativeStudioPage() {
       <aside className="studio-rail">
         <Link href="/" className="studio-brand"><span className="studio-mark">X</span><span>XELVYQ <b>AI</b></span></Link>
         <div className="studio-rail-label">CREATE</div>
+        <Link className="studio-nav" href="/projects"><Layers3 size={17}/> Projects</Link>
         <button className={"studio-nav " + (activeTab === "director" ? "selected" : "")} onClick={() => setActiveTab("director")}><Clapperboard size={17}/> AI Director <span className="studio-new">LIVE</span></button>
         <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
         <button className="studio-nav" onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-soon">NEXT</span></button>
@@ -121,7 +123,7 @@ export default function CreativeStudioPage() {
             </section>
 
             <section className="studio-output-panel">
-              <div className="studio-output-head"><div><span className="studio-output-icon"><Layers3 size={17}/></span><div><b>Production workspace</b><small>{result ? "Your director pack" : "Your storyboard will appear here"}</small></div></div>{result && <button className="studio-download" onClick={downloadPack}><Download size={14}/> Export .md</button>}</div>
+              <div className="studio-output-head"><div><span className="studio-output-icon"><Layers3 size={17}/></span><div><b>Production workspace</b><small>{result ? "Your director pack" : "Your storyboard will appear here"}</small></div></div>{result && <><button className="studio-download" onClick={downloadPack}><Download size={14}/> Export .md</button><SaveProjectButton title={idea.trim().slice(0, 110) || "AI Director production pack"} kind="director" content={{ brief: idea, visualDirection: format, aspectRatio: ratio, duration, audience, voice, productionPack: result }}/></>}</div>
               {!result && !busy ? <div className="studio-empty"><div className="studio-empty-art"><div className="studio-frame"><Play size={24} fill="currentColor"/></div><span className="studio-orbit studio-orbit-a"/><span className="studio-orbit studio-orbit-b"/></div><b>Your idea. A complete production plan.</b><p>Write a brief and let AI Director develop the story, shot list, voiceover and generation prompts.</p><div className="studio-output-tags"><span><Clock3 size={12}/> Timecoded shots</span><span><MonitorPlay size={12}/> Camera direction</span><span><Sparkles size={12}/> Prompt pack</span></div></div> : <div className="studio-result" aria-live="polite">{busy && !result && <div className="studio-loading"><LoaderCircle className="studio-spin" size={18}/> Your director is shaping the concept…</div>}{result && <><div className="studio-result-banner"><CheckCircle2 size={14}/> DIRECTOR PACK {busy ? "IN PROGRESS" : "READY"} <span>{sections.length} sections</span></div><article className="studio-markdown">{result}</article></>}</div>}
             </section>
           </div>
