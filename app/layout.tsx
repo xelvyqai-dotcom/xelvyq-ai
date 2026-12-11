@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 import SiteFooter from "../components/site-footer";
+import PwaRegister from "../components/pwa-register";
 
 const siteUrl = "https://xelvyqai.live";
 const founderName = "Mohammed Rehan";
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
   },
   description: brandDescription,
   applicationName: "XELVYQ AI",
+  appleWebApp: { capable: true, title: "XELVYQ AI", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: [{ url: "/icon.svg", type: "image/svg+xml" }] },
   category: "technology",
   authors: [{ name: founderName }],
   creator: founderName,
