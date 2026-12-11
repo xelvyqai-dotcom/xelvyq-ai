@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 const plans = [
   { name: "Free", price: "₹0", detail: "A simple way to get started.", features: ["Core AI chat", "Basic writing and ideas"], featured: false },
@@ -14,13 +15,39 @@ declare global { interface Window { Razorpay?: new (options: Record<string, unkn
 export default function PricingPage() {
   const [loading, setLoading] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [email, setEmail] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  async function sendSignInLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (authLoading) return;
+    setAuthLoading(true);
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/pricing`,
+        },
+      });
+      if (error) throw error;
+      setMessage("Check your email and open the secure sign-in link. You can return here to subscribe.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "We couldn't send the sign-in link. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
   async function subscribe(plan: "pro" | "ultra") {
     if (loading) return;
     setLoading(plan); setMessage("");
     try {
       const response = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
       const data = await response.json();
-      if (response.status === 401) { setMessage("Please sign in to your XELVYQ AI account before choosing a paid plan."); return; }
+      if (response.status === 401) { setNeedsSignIn(true); setMessage("Create your free account or sign in to continue to secure checkout."); return; }
       if (!response.ok) throw new Error(data.error || "Checkout could not be started.");
       if (!window.Razorpay) {
         await new Promise<void>((resolve, reject) => {
@@ -58,6 +85,12 @@ export default function PricingPage() {
           {plan.name === "Free" ? <Link className="pricing-action" href="/">Continue with Free</Link> : <button className="pricing-action" type="button" disabled={loading !== null} onClick={() => subscribe(plan.key as "pro" | "ultra")}>{loading === plan.key ? "Preparing secure checkout…" : "Subscribe to " + plan.name}</button>}
         </article>)}
       </section>
+      {needsSignIn && <form className="pricing-auth" onSubmit={sendSignInLink}>
+        <div><strong>Create your account or sign in</strong><p>We’ll email you a secure link. No password needed.</p></div>
+        <label htmlFor="pricing-email">Email address</label>
+        <input id="pricing-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+        <button className="pricing-action" type="submit" disabled={authLoading}>{authLoading ? "Sending secure link…" : "Continue with email"}</button>
+      </form>}
       {message && <p role="status" aria-live="polite" className="pricing-notice">{message}</p>}
       <p className="pricing-notice">Paid plans renew monthly through Razorpay. You will review and authorise recurring billing in secure checkout before any charge. Manage or cancel subscriptions through your account/support process.</p>
       <footer className="pricing-footer">© {new Date().getFullYear()} XELVYQ AI · <Link href="/privacy">Privacy</Link></footer>
