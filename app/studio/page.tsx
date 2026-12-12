@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3, Scissors, Flame } from "lucide-react";
+import { ArrowLeft, Clapperboard, Film, ImagePlus, WandSparkles, Download, Play, Sparkles, Clock3, MonitorPlay, ChevronDown, LoaderCircle, CheckCircle2, Layers3, Scissors, Flame, Cuboid } from "lucide-react";
 import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
 import ImageStudio from "../../components/image-studio";
@@ -9,6 +9,7 @@ import CreativeSuite from "../../components/creative-suite";
 import AIDirectorMultishot from "../../components/ai-director-multishot";
 import AIFilmEditor from "../../components/ai-film-editor";
 import ViralChallengeStudio from "../../components/viral-challenge-studio";
+import ThreeDStudio from "../../components/3d-studio";
 import SaveProjectButton from "../../components/save-project-button";
 import "./studio.css";
 
@@ -95,6 +96,7 @@ export default function CreativeStudioPage() {
         <button className={"studio-nav " + (activeTab === "director2" ? "selected" : "")} onClick={() => setActiveTab("director2")}><Film size={17}/> AI Director 2.0 <span className="studio-new">NEW</span></button>
         <button className={"studio-nav " + (activeTab === "video" ? "selected" : "")} onClick={() => setActiveTab("video")}><Film size={17}/> Video Studio <span className="studio-new">BETA</span></button>
         <button className={"studio-nav " + (activeTab === "image" ? "selected" : "")} onClick={() => setActiveTab("image")}><ImagePlus size={17}/> Image Studio <span className="studio-new">BETA</span></button>
+        <button className={"studio-nav " + (activeTab === "3d" ? "selected" : "")} onClick={() => setActiveTab("3d")}><Cuboid size={17}/> 3D Studio <span className="studio-new">NEW</span></button>
         <button className={"studio-nav " + (activeTab === "suite" ? "selected" : "")} onClick={() => setActiveTab("suite")}><Layers3 size={17}/> Creative Suite <span className="studio-new">NEW</span></button>
         <button className={"studio-nav " + (activeTab === "filmEditor" ? "selected" : "")} onClick={() => setActiveTab("filmEditor")}><Scissors size={17}/> AI Film Editor <span className="studio-new">BETA</span></button>
         <button className={"studio-nav " + (activeTab === "challenges" ? "selected" : "")} onClick={() => setActiveTab("challenges")}><Flame size={17}/> Viral Challenge Studio <span className="studio-new">NEW</span></button>
@@ -113,7 +115,7 @@ export default function CreativeStudioPage() {
             <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
           </div>
 
-          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : activeTab === "suite" ? <CreativeSuite /> : activeTab === "director2" ? <AIDirectorMultishot /> : activeTab === "filmEditor" ? <AIFilmEditor /> : activeTab === "challenges" ? <ViralChallengeStudio /> : null}
+          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : activeTab === "3d" ? <ThreeDStudio /> : activeTab === "suite" ? <CreativeSuite /> : activeTab === "director2" ? <AIDirectorMultishot /> : activeTab === "filmEditor" ? <AIFilmEditor /> : activeTab === "challenges" ? <ViralChallengeStudio /> : null}
 
           <div className="studio-workgrid" style={{ display: activeTab === "director" ? "grid" : "none" }}>
             <section className="studio-form-panel">
