@@ -19,7 +19,7 @@ const groups = [
       ["XELVYQ AI workspace", "/"],
       ["Explore the platform", "/"],
       ["Plans & pricing", "/pricing"],
-      ["Meet the founder", "/founder"],
+      ["Meet the founding team", "/founder"],
     ],
   },
   {
@@ -34,7 +34,7 @@ const groups = [
     title: "COMPANY",
     links: [
       ["About XELVYQ AI", "/founder"],
-      ["Founder & CEO", "/founder"],
+      ["Founding team", "/founder"],
     ],
   },
 ];
