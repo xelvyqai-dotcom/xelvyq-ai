@@ -20,6 +20,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") setMode("signup");
     const auth = params.get("auth");
     if (auth === "verified") {
       setMessage("Your email is verified. You can now sign in.");
