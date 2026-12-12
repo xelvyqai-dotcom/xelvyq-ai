@@ -11,6 +11,8 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [awaitingCode, setAwaitingCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [resending, setResending] = useState(false);
@@ -59,6 +61,20 @@ export default function LoginPage() {
     }
   }
 
+  async function verifyEmailCode(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const supabase = createClient();
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token: verificationCode.trim(), type: "signup" });
+      if (verifyError) throw verifyError;
+      setAwaitingCode(false);
+      setMessage("Email verified successfully. You can now sign in.");
+      setMode("signin"); setPassword(""); setVerificationCode("");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "That verification code could not be used."); }
+    finally { setBusy(false); }
+  }
+
   async function signInWithGoogle() {
     setGoogleBusy(true);
     setError("");
@@ -101,7 +117,8 @@ export default function LoginPage() {
         throw result.error;
       }
       if (mode === "signup" && !result.data.session) {
-        setMessage("Your account has been created. Check your email for the verification link, then return here to sign in.");
+        setAwaitingCode(true);
+        setMessage("We sent a verification code to your email. Enter the code below to verify your account.");
         setCanResend(true);
       } else {
         const next = new URLSearchParams(window.location.search).get("next");
@@ -152,7 +169,13 @@ export default function LoginPage() {
           OR CONTINUE WITH EMAIL
           <span style={{ height: 1, flex: 1, background: "rgba(255,255,255,.12)" }} />
         </div>
-        <form onSubmit={submit}>
+        {awaitingCode ? <form onSubmit={verifyEmailCode}>
+          <label className="studio-label" htmlFor="verification-code">EMAIL VERIFICATION CODE</label>
+          <input id="verification-code" className="studio-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={verificationCode} onChange={e => setVerificationCode(e.target.value)} placeholder="Enter the code from your email" />
+          {error && <p className="studio-error" role="alert">{error}</p>}
+          {message && <p style={{ color: "#a8e0c8", fontSize: 12, lineHeight: 1.6 }} role="status">{message}</p>}
+          <button className="studio-generate" type="submit" disabled={busy}>{busy ? "Verifying…" : "Verify email"}</button>
+        </form> : <form onSubmit={submit}>
           <label className="studio-label" htmlFor="account-email">EMAIL</label>
           <input id="account-email" className="studio-input" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
           <label className="studio-label" htmlFor="account-password">PASSWORD</label>
@@ -160,7 +183,7 @@ export default function LoginPage() {
           {error && <p className="studio-error" role="alert">{error}</p>}
           {message && <p style={{ color: "#a8e0c8", fontSize: 12, lineHeight: 1.6 }} role="status">{message}</p>}
           <button className="studio-generate" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
-        </form>
+        </form>}
         {canResend && <button type="button" onClick={() => void resendVerification()} disabled={resending} style={{ width: "100%", marginTop: 12, padding: "12px 14px", border: "1px solid rgba(196,173,255,.45)", borderRadius: 10, background: "transparent", color: "#c4adff", cursor: resending ? "wait" : "pointer" }}>{resending ? "Sending…" : "Resend verification email"}</button>}
         <p style={{ color: "#9298a5", fontSize: 11, marginTop: 18 }}>{mode === "signin" ? "New to XELVYQ AI?" : "Already have an account?"} <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); setCanResend(false); }} style={{ border:  0, background: "none", color: "#c4adff", cursor: "pointer" }}>{mode === "signin" ? "Create an account" : "Sign in"}</button></p>
         <Link href="/" style={{ color: "#9298a5", fontSize: 11 }}>Continue as guest</Link>
