@@ -491,7 +491,7 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append("messages", JSON.stringify(nextMessages.slice(-20).map(({ role, content }) => ({ role, content }))));
-      formData.append("research", "true");
+      const wantsResearch = /\b(search the web|web search|research|latest|current information|news today|compare current prices)\b/i.test(prompt);\n      formData.append("research", String(wantsResearch));
       formData.append("responseStyle", responseStyle);
       formData.append("language", language);
       filesToSend.forEach((file) => formData.append("files", file, file.name));
