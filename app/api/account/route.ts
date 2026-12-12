@@ -36,11 +36,11 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   try {
     const body = await request.json();
-    if (body.action !== "deactivate") return NextResponse.json({ error: "Unsupported account action." }, { status: 400 });
+    if (body.action !== "deactivate" && body.action !== "reactivate") return NextResponse.json({ error: "Unsupported account action." }, { status: 400 });
     const admin = adminClient();
-    const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, account_status: "deactivated" } });
+    const nextStatus = body.action === "deactivate" ? "deactivated" : "active";
+    const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, account_status: nextStatus } });
     if (error) throw error;
-    await admin.auth.admin.signOut(user.id, "global");
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not deactivate account." }, { status: 500 });
