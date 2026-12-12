@@ -1,0 +1,169 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Download, LoaderCircle, Pause, Play, Plus, RefreshCw, Sparkles, Workflow, X } from "lucide-react";
+
+type Step = { title: string; purpose: string; instruction: string; approvalRequired: boolean; status: "queued" | "running" | "done" | "error"; output?: string };
+type Plan = { title: string; outcome: string; steps: Omit<Step, "status">[]; risks?: string[] };
+
+const examples = ["Research a market and create a launch strategy", "Build a complete brand identity and content calendar", "Analyze a business idea and produce an investor-ready plan", "Plan and write a high-converting product campaign"];
+
+async function askAI(prompt: string) {
+  const body = new FormData();
+  body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
+  body.append("research", "false");
+  body.append("responseStyle", "Detailed");
+  body.append("language", "English");
+  const response = await fetch("/api/chat", { method: "POST", body });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "XELVYQ AI couldn't complete this step.");
+  }
+  if (!response.body) throw new Error("Streaming is unavailable in this browser.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "", output = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    const events = buffer.split("\n\n"); buffer = events.pop() || "";
+    for (const event of events) {
+      const dataLine = event.split("\n").find(line => line.startsWith("data:"));
+      if (!dataLine) continue;
+      const raw = dataLine.slice(5).trim();
+      if (!raw || raw === "[DONE]") continue;
+      try {
+        const chunk = JSON.parse(raw);
+        output += chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+      } catch { /* Wait for the next complete stream event. */ }
+    }
+  }
+  return output.trim();
+}
+
+function parsePlan(raw: string): Plan {
+  const cleaned = raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("The workflow plan was not returned in the expected format. Try again.");
+  const value = JSON.parse(cleaned.slice(start, end + 1)) as Plan;
+  if (!value.title || !Array.isArray(value.steps) || value.steps.length < 2) throw new Error("The AI returned an incomplete workflow. Please regenerate it.");
+  return { ...value, steps: value.steps.slice(0, 10).map(step => ({ title: String(step.title || "Untitled step"), purpose: String(step.purpose || ""), instruction: String(step.instruction || ""), approvalRequired: Boolean(step.approvalRequired) })) };
+}
+
+export default function FlowPage() {
+  const [goal, setGoal] = useState("");
+  const [context, setContext] = useState("");
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [error, setError] = useState("");
+  const [active, setActive] = useState(-1);
+  const [completed, setCompleted] = useState(false);
+  const progress = useMemo(() => steps.length ? Math.round(steps.filter(s => s.status === "done").length / steps.length * 100) : 0, [steps]);
+
+  async function createPlan() {
+    if (!goal.trim() || busy) return;
+    setBusy(true); setError(""); setPlan(null); setSteps([]); setActive(-1); setCompleted(false); setPaused(false);
+    try {
+      const raw = await askAI(`You are XELVYQ FLOW, a meticulous multi-step AI workflow planner. Turn the user's goal into a practical execution plan. Return ONLY valid JSON with this exact shape: {"title":"short workflow name","outcome":"specific final deliverable","steps":[{"title":"action title","purpose":"why this step matters","instruction":"detailed self-contained instruction for the execution agent","approvalRequired":false}],"risks":["risk and mitigation"]}. Create 4 to 8 sequential steps. Each step must produce a concrete output that the next step can use. Include research, planning, creation, quality review and final packaging when relevant. Mark approvalRequired true only for actions that would send, publish, spend money, modify an external account, or disclose private data; never perform those actions automatically. Do not invent tool access, facts, live research or completed external actions. If tools are unavailable, produce a research or execution brief and clearly label assumptions. Goal: ${goal.trim()}\nAdditional context: ${context.trim() || "None provided"}`);
+      const parsed = parsePlan(raw);
+      setPlan(parsed);
+      setSteps(parsed.steps.map(step => ({ ...step, status: "queued" })));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create the workflow."); }
+    finally { setBusy(false); }
+  }
+
+  async function runWorkflow() {
+    if (!plan || busy) return;
+    setPaused(false); setBusy(true); setError(""); setCompleted(false);
+    const nextSteps = [...steps];
+    try {
+      for (let i = 0; i < nextSteps.length; i++) {
+        if (nextSteps[i].approvalRequired) {
+          setPaused(true);
+          setError("This workflow reached an approval checkpoint. Review the step before continuing. No external action will be taken automatically.");
+          break;
+        }
+        setActive(i);
+        nextSteps[i] = { ...nextSteps[i], status: "running" }; setSteps([...nextSteps]);
+        const prior = nextSteps.slice(0, i).filter(s => s.status === "done").map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT:\n${s.output}`).join("\n\n");
+        const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Do not claim to have used external tools or changed external systems. State assumptions and limitations honestly.\nOVERALL GOAL: ${goal}\nFINAL OUTCOME: ${plan.outcome}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose}\nINSTRUCTIONS: ${nextSteps[i].instruction}\nPRIOR STEP OUTPUTS:\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
+        nextSteps[i] = { ...nextSteps[i], status: "done", output };
+        setSteps([...nextSteps]);
+      }
+      if (nextSteps.every(s => s.status === "done")) setCompleted(true);
+    } catch (e) {
+      const failed = nextSteps.findIndex(s => s.status === "running");
+      if (failed >= 0) nextSteps[failed] = { ...nextSteps[failed], status: "error" };
+      setSteps([...nextSteps]);
+      setError(e instanceof Error ? e.message : "A workflow step failed. You can retry.");
+    } finally { setBusy(false); }
+  }
+
+  function exportWorkflow() {
+    if (!plan) return;
+    const content = `# ${plan.title}\n\n**Goal:** ${goal}\n\n**Outcome:** ${plan.outcome}\n\n${steps.map((s, i) => `## ${i + 1}. ${s.title}\n\n**Purpose:** ${s.purpose}\n\n**Status:** ${s.status}\n\n${s.output || s.instruction}\n`).join("\n")}\n## Risks and assumptions\n\n${(plan.risks || []).map(x => "- " + x).join("\n")}`;
+    const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "xelvyq-flow-workflow.md"; a.click(); URL.revokeObjectURL(url);
+  }
+
+  const card: React.CSSProperties = { background: "rgba(255,255,255,.035)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 18, padding: 22 };
+  const muted: React.CSSProperties = { color: "#9aa4b7" };
+  return <main style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 50% -15%, #172b50 0%, #090d18 48%, #070a12 100%)", color: "#f4f6fb", padding: "24px clamp(16px,4vw,56px) 64px", fontFamily: "Arial, sans-serif" }}>
+    <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+      <Link href="/" style={{ color: "#b7c2d8", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 34 }}><ArrowLeft size={16}/> Back to XELVYQ AI</Link>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#9ebaff", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}><Workflow size={18}/> XELVYQ INTELLIGENCE / WORKFLOW</div>
+      <h1 style={{ fontSize: "clamp(38px,7vw,68px)", lineHeight: 1.02, letterSpacing: -2.5, margin: "18px 0 12px", maxWidth: 820 }}>One goal. A whole team of AI work.</h1>
+      <p style={{ ...muted, fontSize: 17, lineHeight: 1.7, maxWidth: 730, marginBottom: 32 }}>XELVYQ FLOW turns complex goals into sequenced work, carries context between steps, checks outputs and keeps you in control at every approval point.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.05fr) minmax(280px,.75fr)", gap: 18, alignItems: "start" }}>
+        <section style={card}>
+          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>01 / DEFINE THE OUTCOME</div>
+          <label htmlFor="flow-goal" style={{ display: "block", fontWeight: 700, marginBottom: 9 }}>What should XELVYQ accomplish?</label>
+          <textarea id="flow-goal" value={goal} onChange={e => setGoal(e.target.value)} placeholder="Example: Research the market, position my product, create a launch strategy and prepare a 30-day content plan..." rows={5} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6, outlineColor: "#8aaeff" }}/>
+          <label htmlFor="flow-context" style={{ display: "block", fontWeight: 700, margin: "18px 0 9px" }}>Project context <span style={muted}>(optional)</span></label>
+          <textarea id="flow-context" value={context} onChange={e => setContext(e.target.value)} placeholder="Audience, constraints, brand details, deadline, preferred format..." rows={3} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6 }}/>
+          <button onClick={() => void createPlan()} disabled={busy || !goal.trim()} style={{ marginTop: 16, width: "100%", border: 0, borderRadius: 12, padding: "15px 18px", color: "#07101f", background: busy ? "#7887a4" : "linear-gradient(100deg,#b8d1ff,#8caeff)", fontWeight: 800, fontSize: 15, cursor: busy ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 9 }}>{busy ? <LoaderCircle size={17} className="animate-spin"/> : <Sparkles size={17}/>} {busy ? "Designing your workflow…" : "Build my workflow"} <ArrowRight size={16}/></button>
+          <div style={{ ...muted, fontSize: 12, marginTop: 12 }}>Uses your existing XELVYQ AI chat connection. No paid GPU service required for workflow planning.</div>
+        </section>
+        <aside style={{ ...card, background: "rgba(128,166,255,.055)" }}>
+          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>BUILT FOR COMPLEX WORK</div>
+          {["Goal decomposition and planning", "Step-by-step AI execution", "Shared context between tasks", "Quality review and retry", "Progress tracking and export", "Human approval checkpoints"].map((x, i) => <div key={x} style={{ display: "flex", gap: 10, padding: "11px 0", borderBottom: i === 5 ? 0 : "1px solid rgba(255,255,255,.07)", fontSize: 14 }}><CheckCircle2 size={17} color="#9ebaff"/><span>{x}</span></div>)}
+          <div style={{ marginTop: 15, ...muted, fontSize: 12, lineHeight: 1.6 }}>External actions such as sending, publishing, purchases or account changes require separate integrations and explicit approval.</div>
+        </aside>
+      </div>
+      {!plan && <section style={{ ...card, marginTop: 18 }}>
+        <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 12 }}>TRY A STARTING POINT</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>{examples.map(x => <button key={x} onClick={() => setGoal(x)} style={{ border: "1px solid #34415a", background: "#101a2b", color: "#dce6fa", borderRadius: 99, padding: "10px 13px", cursor: "pointer", textAlign: "left" }}>{x}</button>)}</div>
+      </section>}
+      {error && <div role="alert" style={{ ...card, marginTop: 18, borderColor: "#8b633b", color: "#ffd7a8", lineHeight: 1.6 }}>{error}</div>}
+      {plan && <section style={{ ...card, marginTop: 20 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div><div style={{ color: "#9ebaff", letterSpacing: 2, fontSize: 11, fontWeight: 800 }}>02 / WORKFLOW BLUEPRINT</div><h2 style={{ fontSize: 25, margin: "8px 0" }}>{plan.title}</h2><p style={{ ...muted, margin: 0, lineHeight: 1.6 }}>{plan.outcome}</p></div>
+          <button onClick={exportWorkflow} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #43516b", color: "#e5edff", background: "transparent", borderRadius: 10, padding: "10px 13px", cursor: "pointer" }}><Download size={15}/> Export</button>
+        </div>
+        <div style={{ marginTop: 22, background: "#1a2639", height: 7, borderRadius: 99, overflow: "hidden" }}><div style={{ width: progress + "%", height: "100%", background: "linear-gradient(90deg,#7da8ff,#b7d1ff)", transition: "width .25s" }}/></div>
+        <div style={{ display: "flex", justifyContent: "space-between", ...muted, fontSize: 12, margin: "8px 0 18px" }}><span>{progress}% complete</span><span>{steps.filter(s => s.status === "done").length} of {steps.length} steps complete</span></div>
+        <div style={{ display: "grid", gap: 10 }}>
+          {steps.map((step, i) => <article key={i} style={{ border: "1px solid " + (step.status === "running" ? "#789de8" : step.status === "error" ? "#a65d5d" : "rgba(255,255,255,.1)"), background: step.status === "running" ? "rgba(108,150,255,.09)" : "#0c1320", borderRadius: 13, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ color: step.status === "done" ? "#8fe0b3" : step.status === "running" ? "#a9c5ff" : "#8290a8", paddingTop: 2 }}>{step.status === "done" ? <CheckCircle2 size={19}/> : step.status === "running" ? <LoaderCircle size={19} className="animate-spin"/> : <Circle size={19}/>}</div>
+              <div style={{ flex: 1, minWidth: 0 }}><div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}><b>{i + 1}. {step.title}</b>{step.approvalRequired && <span style={{ fontSize: 10, color: "#ffd49a", border: "1px solid #82633e", borderRadius: 99, padding: "3px 7px" }}>APPROVAL REQUIRED</span>}<span style={{ ...muted, fontSize: 11, marginLeft: "auto" }}>{step.status.toUpperCase()}</span></div><p style={{ ...muted, fontSize: 13, lineHeight: 1.5, margin: "7px 0 0" }}>{step.purpose}</p>
+              {step.output && <details style={{ marginTop: 12 }}><summary style={{ color: "#b9ceff", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>View deliverable</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "#d7deec", font: "13px/1.7 Arial,sans-serif", marginTop: 12 }}>{step.output}</pre></details>}</div>
+            </div>
+          </article>)}
+        </div>
+        {plan.risks?.length ? <div style={{ marginTop: 16, ...muted, fontSize: 13, lineHeight: 1.6 }}><b style={{ color: "#e8edf8" }}>Risks and assumptions:</b> {plan.risks.join(" · ")}</div> : null}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20 }}>
+          <button onClick={() => void runWorkflow()} disabled={busy || completed || steps.every(s => s.status === "done")} style={{ border: 0, borderRadius: 10, padding: "12px 16px", background: "#b5ceff", color: "#081222", fontWeight: 800, cursor: "pointer", display: "inline-flex", gap: 8, alignItems: "center", opacity: busy || completed ? .5 : 1 }}>{busy ? <LoaderCircle size={16} className="animate-spin"/> : <Play size={16}/>} {busy ? "Running workflow…" : "Run workflow"}</button>
+          <button onClick={() => { setPlan(null); setSteps([]); setError(""); setCompleted(false); }} disabled={busy} style={{ border: "1px solid #43516b", color: "#e5edff", background: "transparent", borderRadius: 10, padding: "12px 15px", cursor: "pointer", display: "inline-flex", gap: 8, alignItems: "center" }}><RefreshCw size={15}/> New workflow</button>
+          {completed && <span style={{ color: "#9be3b7", display: "inline-flex", alignItems: "center", gap: 7, fontWeight: 700 }}><Check size={17}/> Workflow completed</span>}
+        </div>
+      </section>}
+      <footer style={{ ...muted, textAlign: "center", fontSize: 11, letterSpacing: 1.5, marginTop: 30 }}>XELVYQ FLOW · THINK DEEPER. EXECUTE WITH CONTROL.</footer>
+    </div>
+    <style jsx global>{`@media(max-width:760px){main>div>div[style*=grid-template-columns]{grid-template-columns:1fr!important}} .animate-spin{animation:xelvyq-spin 1s linear infinite}@keyframes xelvyq-spin{to{transform:rotate(360deg)}}`}</style>
+  </main>;
+}
