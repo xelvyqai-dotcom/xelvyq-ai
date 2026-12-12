@@ -36,6 +36,7 @@ export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [cloudHistory, setCloudHistory] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -116,32 +117,70 @@ export default function Home() {
     }
   }, [displayName, appearance, responseStyle, language]);
 
+  // Load account-owned history from Supabase. Guests retain browser-local history.
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("xelvyq-chat-history-v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setChats(parsed);
+    let cancelled = false;
+    async function loadHistory() {
+      let loadedCloud = false;
+      try {
+        const response = await fetch("/api/conversations", { cache: "no-store" });
+        if (response.ok) {
+          const payload = await response.json();
+          if (!cancelled && Array.isArray(payload.conversations)) {
+            setChats(payload.conversations.map((item: { id: string; title: string; messages: Message[] }) => ({
+              id: item.id, title: item.title, messages: Array.isArray(item.messages) ? item.messages : []
+            })));
+            setCloudHistory(true);
+            loadedCloud = true;
+          }
+        } else if (response.status !== 401 && !cancelled) {
+          setError("Cloud conversation sync is unavailable. Apply the conversations database migration.");
+        }
+      } catch {
+        if (!cancelled) setError("Couldn't connect to conversation storage. Your local chat remains available.");
+      } finally {
+        if (!cancelled) {
+          if (!loadedCloud) {
+            try {
+              const saved = window.localStorage.getItem("xelvyq-chat-history-v1");
+              if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) setChats(parsed);
+              }
+            } catch { /* Ignore invalid browser history. */ }
+          }
+          setHistoryLoaded(true);
+        }
       }
-    } catch {
-      // Ignore unavailable or invalid local chat history.
-    } finally {
-      setHistoryLoaded(true);
     }
+    void loadHistory();
+    return () => { cancelled = true; };
   }, []);
 
-  // Debounce persistence so streamed tokens do not synchronously rewrite localStorage.
+  // Persist each signed-in user's chats to the account so they follow them across devices.
   useEffect(() => {
     if (!historyLoaded || privateMode) return;
     const timeout = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats));
-      } catch {
-        // Chat remains usable if browser storage is unavailable or full.
+      if (cloudHistory) {
+        void Promise.all(chats.map(async (chat) => {
+          try {
+            const response = await fetch("/api/conversations", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(chat),
+            });
+            if (!response.ok) throw new Error("sync failed");
+          } catch {
+            setError("A conversation couldn't sync to your account. Check your connection and try again.");
+          }
+        }));
+      } else {
+        try { window.localStorage.setItem("xelvyq-chat-history-v1", JSON.stringify(chats)); }
+        catch { /* Browser storage may be unavailable or full. */ }
       }
-    }, 350);
+    }, 900);
     return () => window.clearTimeout(timeout);
-  }, [chats, historyLoaded, privateMode]);
+  }, [chats, historyLoaded, privateMode, cloudHistory]);
 
   // Keep streaming scrolls immediate; animate only after generation has stopped.
   useEffect(() => {
@@ -401,14 +440,18 @@ export default function Home() {
     setError("Temporary mode is off. New chats will be saved in this browser's local chat history.");
   }
 
-  function clearSavedHistory() {
+  async function clearSavedHistory() {
     try {
+      if (cloudHistory) {
+        const response = await fetch("/api/conversations?id=all", { method: "DELETE" });
+        if (!response.ok) throw new Error("Cloud deletion failed.");
+      }
       window.localStorage.removeItem("xelvyq-chat-history-v1");
       if (!privateMode) setChats([]);
       setActiveId(null);
-      setError("Saved chat history was cleared from this browser. This does not delete data already processed by the AI provider.");
+      setError("Saved conversation history was cleared.");
     } catch {
-      setError("This browser could not clear local chat history.");
+      setError("Could not clear saved conversation history. Please try again.");
     }
   }
 
