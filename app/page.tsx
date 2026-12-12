@@ -697,7 +697,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>BETA</span><a className="share-button" href="/flow" title="Open AI workflow builder"><Workflow size={13} /> Workflow</a><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
+          <div className="top-right"><span className="status-dot" /> <span>BETA</span><a className="share-button" href="/flow" title="Open AI workflow builder"><Workflow size={13} /> Workflow</a><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button><a className="share-button" href="/login?mode=signup">Create free account</a><a className="share-button" href="/login">Sign in</a>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
         </header>
 
         <div className="conversation">
