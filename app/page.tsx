@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { createClient as createSupabaseBrowserClient } from "../lib/supabase/client";
 import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
@@ -58,6 +59,10 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"account" | "general" | "personalization" | "data" | "about">("account");
   const [displayName, setDisplayName] = useState("Guest");
+  const [accountUser, setAccountUser] = useState<{id:string;email?:string;phone?:string;user_metadata?:Record<string,unknown>} | null>(null);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountMessage, setAccountMessage] = useState("");
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [membershipOpen, setMembershipOpen] = useState(false);
   const [appearance, setAppearance] = useState<"dark" | "light" | "system">("dark");
@@ -69,6 +74,50 @@ export default function Home() {
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
   const filteredChats = chats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.trim().toLowerCase()));
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const supabase = createSupabaseBrowserClient();
+      void supabase.auth.getUser().then(({ data }) => {
+        if (!active) return;
+        const user = data.user;
+        setAccountUser(user ? { id: user.id, email: user.email, phone: user.phone, user_metadata: user.user_metadata } : null);
+        if (user) {
+          const name = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "Account");
+          setDisplayName(name);
+          setPhoneInput(String(user.user_metadata?.profile_phone || user.phone || ""));
+        }
+      }).catch(() => { if (active) setAccountUser(null); });
+    } catch { setAccountUser(null); }
+    return () => { active = false; };
+  }, []);
+
+  async function saveAccountDetails() {
+    setAccountBusy(true); setAccountMessage("");
+    try {
+      const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName, phone: phoneInput }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save account details.");
+      setAccountMessage("Account details saved. Phone number is stored as an unverified profile detail.");
+    } catch (reason) { setAccountMessage(reason instanceof Error ? reason.message : "Could not save account details."); }
+    finally { setAccountBusy(false); }
+  }
+
+  async function changeAccountStatus(action: "deactivate" | "delete") {
+    const prompt = action === "delete"
+      ? "Permanently delete your XELVYQ AI account? This cannot be undone."
+      : "Deactivate your XELVYQ AI account? You will be signed out until you reactivate it.";
+    if (!window.confirm(prompt)) return;
+    setAccountBusy(true); setAccountMessage("");
+    try {
+      const response = await fetch("/api/account", { method: action === "delete" ? "DELETE" : "POST", headers: { "Content-Type": "application/json" }, ...(action === "deactivate" ? { body: JSON.stringify({ action }) } : {}) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Account action failed.");
+      if (action === "delete") { const supabase = createSupabaseBrowserClient(); await supabase.auth.signOut(); window.location.assign("/login?account=deleted"); }
+      else window.location.assign("/account/reactivate");
+    } catch (reason) { setAccountMessage(reason instanceof Error ? reason.message : "Account action failed."); setAccountBusy(false); }
+  }
 
   useEffect(() => {
     try {
@@ -682,7 +731,7 @@ export default function Home() {
           <div className="sidebar-bottom">
             <div className="profile-avatar"><UserRound size={16} /></div>
             <div className="profile-actions">
-              <div className="profile-copy"><strong>{displayName.toUpperCase()} · PROFILE</strong><span>Guest workspace</span></div>
+              <div className="profile-copy"><strong>{(accountUser ? displayName : "Guest").toUpperCase()} · PROFILE</strong><span>{accountUser?.email || "Guest workspace"}</span></div>
               <button className="profile-settings-button" onClick={() => { setSettingsTab("account"); setSettingsOpen(true); }}><Settings size={14} /> Account &amp; settings</button>
             </div>
           </div>
@@ -803,11 +852,19 @@ export default function Home() {
               <div className="settings-content">
                 {settingsTab === "account" && <>
                   <div className="settings-section-title">Your account</div>
-                  <div className="account-card"><div className="account-avatar"><UserRound size={23} /></div><div><strong>{displayName || "Guest"}</strong><span>Guest workspace · No account signed in</span></div><span className="guest-pill">GUEST</span></div>
-                  <label className="settings-field">Display name<input value={displayName} maxLength={32} onChange={(event) => setDisplayName(event.target.value)} placeholder="Your name" /></label>
-                  <div className="settings-note">Your display name is saved only in this browser. Sign-in and cloud account sync are currently unavailable.</div>
-                  <div className="settings-info-row"><span>Workspace access</span><strong>Guest</strong></div>
-                  <div className="settings-info-row"><span>Chat history</span><strong>Stored on this browser</strong></div>
+                  <div className="account-card"><div className="account-avatar"><UserRound size={23} /></div><div><strong>{accountUser ? displayName || "Your account" : "Guest"}</strong><span>{accountUser?.email || "No account signed in"}</span></div><span className="guest-pill">{accountUser ? "ACCOUNT" : "GUEST"}</span></div>
+                  {accountUser ? <>
+                    <div className="settings-info-row"><span>Email address</span><strong>{accountUser.email || "Not available"}</strong></div>
+                    <label className="settings-field">Display name<input value={displayName} maxLength={32} onChange={(event) => setDisplayName(event.target.value)} placeholder="Your name" /></label>
+                    <label className="settings-field">Phone number (optional)<input type="tel" value={phoneInput} maxLength={24} onChange={(event) => setPhoneInput(event.target.value)} placeholder="+91 98765 43210" /></label>
+                    <p className="settings-note">Phone numbers are optional profile details and are not verified by SMS. Email verification is used for email/password sign-up.</p>
+                    <button className="settings-action" disabled={accountBusy} onClick={() => void saveAccountDetails()}>{accountBusy ? "Saving…" : "Save account details"}</button>
+                    {accountMessage && <p className="settings-note" role="status">{accountMessage}</p>}
+                    <div className="settings-info-row"><span>Workspace access</span><strong>Signed in</strong></div>
+                    <div className="settings-info-row"><span>Chat history</span><strong>{cloudHistory ? "Synced to account" : "Browser storage"}</strong></div>
+                    <div className="settings-control-card danger"><div><strong>Deactivate account</strong><span>Temporarily disable access. You can reactivate later.</span></div><button className="settings-action danger-button" disabled={accountBusy} onClick={() => void changeAccountStatus("deactivate")}>Deactivate</button></div>
+                    <div className="settings-control-card danger"><div><strong>Delete account</strong><span>Permanently delete your sign-in account. This cannot be undone.</span></div><button className="settings-action danger-button" disabled={accountBusy} onClick={() => void changeAccountStatus("delete")}>Delete</button></div>
+                  </> : <><p className="settings-note">Sign in or create an account to manage your email, profile and account status.</p><a className="settings-about-link" href="/login">Sign in / Create account ↗</a></>}
                 </>}
                 {settingsTab === "general" && <>
                   <div className="settings-section-title">General preferences</div>
