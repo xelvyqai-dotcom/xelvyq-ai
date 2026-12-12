@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -47,7 +47,11 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [recording, setRecording] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingTimeoutRef = useRef<number | null>(null);
   const [streamStarted, setStreamStarted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -146,6 +150,9 @@ export default function Home() {
 
   useEffect(() => () => {
     recognitionRef.current?.abort();
+    if (recordingTimeoutRef.current !== null) window.clearTimeout(recordingTimeoutRef.current);
+    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
   }, []);
 
@@ -170,8 +177,64 @@ export default function Home() {
     window.speechSynthesis.speak(utterance);
   }
 
+  async function startAudioRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Voice recording is not available in this browser. Please use the upload button or type your message.");
+      return;
+    }
+    try {
+      stopSpeaking();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      mediaStreamRef.current = stream;
+      const candidates = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"];
+      const selectedType = candidates.find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = selectedType ? new MediaRecorder(stream, { mimeType: selectedType }) : new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+      recorder.onerror = () => {
+        setRecording(false);
+        setError("The voice recording stopped unexpectedly. Please try again.");
+      };
+      recorder.onstop = () => {
+        if (recordingTimeoutRef.current !== null) window.clearTimeout(recordingTimeoutRef.current);
+        recordingTimeoutRef.current = null;
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setRecording(false);
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunks, { type: mimeType });
+        if (!blob.size) { setError("No audio was captured. Tap the microphone and try again."); return; }
+        if (blob.size > 3 * 1024 * 1024) { setError("That recording is too large. Please record a shorter voice message."); return; }
+        const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+        const audioFile = new File([blob], "xelvyq-voice-" + Date.now() + "." + extension, { type: mimeType });
+        void sendMessage("Please transcribe the attached voice recording and respond to the spoken request. If it contains no clear request, provide the transcript.", [audioFile], true);
+      };
+      mediaRecorderRef.current = recorder;
+      setError("");
+      setRecording(true);
+      recorder.start(250);
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+        setError("Voice recording reached the 30-second limit and was sent for processing.");
+      }, 30_000);
+    } catch (error) {
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+      setRecording(false);
+      const name = error instanceof Error ? error.name : "";
+      setError(name === "NotAllowedError" || name === "PermissionDeniedError"
+        ? "Microphone access was blocked. Allow microphone access in your browser settings and try again."
+        : "Could not access the microphone. Check that your device has a microphone and try again.");
+    }
+  }
+
   function startVoiceInput() {
     if (typeof window === "undefined") return;
+    if (recording) {
+      if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+      return;
+    }
     if (listening) {
       recognitionRef.current?.stop();
       setListening(false);
@@ -182,7 +245,7 @@ export default function Home() {
     const speechWindow = window as SpeechWindow;
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
-      setError("Voice input is not supported in this browser. Try the latest Safari or Chrome, or use text chat.");
+      void startAudioRecording();
       return;
     }
     try {
@@ -226,7 +289,9 @@ export default function Home() {
     } catch {
       setListening(false);
       recognitionRef.current = null;
-      setError("Couldn't start the microphone. Check browser permission and try again.");
+      // Fall back to direct audio recording when the browser exposes speech
+      // recognition but cannot start its recognition service.
+      void startAudioRecording();
     }
   }
 
@@ -516,8 +581,8 @@ export default function Home() {
   function addFiles(fileList: FileList | null) {
     if (!fileList?.length) return;
     const incoming = Array.from(fileList);
-    const allowed = incoming.filter((file) => /^(image\/(png|jpeg|webp|heic|heif)|application\/pdf|text\/plain|text\/csv|application\/json)$/.test(file.type) || /\.(pdf|txt|md|csv|json)$/i.test(file.name));
-    if (allowed.length !== incoming.length) setError("Supported files: images, PDF, TXT, MD, CSV and JSON.");
+    const allowed = incoming.filter((file) => /^(image\/(png|jpeg|webp|heic|heif)|application\/pdf|text\/plain|text\/csv|application\/json|audio\/(webm|mp4|mpeg|wav|ogg|aac))$/.test(file.type) || /\.(pdf|txt|md|csv|json|webm|m4a|mp4|mp3|wav|ogg|aac)$/i.test(file.name));
+    if (allowed.length !== incoming.length) setError("Supported files: images, PDF, TXT, MD, CSV, JSON and audio recordings.");
     const combined = [...attachments, ...allowed];
     if (combined.length > 4) { setError("Please attach up to 4 files at a time."); return; }
     const totalBytes = combined.reduce((sum, file) => sum + file.size, 0);
@@ -623,7 +688,7 @@ export default function Home() {
             <div className="messages">
               {messages.map((message, index) => <article className={`message ${message.role}`} key={index}>
                 <div className={`message-avatar ${message.role}`}>{message.role === "assistant" ? <Sparkles size={15} /> : "Y"}</div>
-                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <><button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button><button className="copy-reply" onClick={() => void shareReply(message.content)} aria-label="Share response" title="Share this response"><Share2 size={13} />Share</button><button className="copy-reply" onClick={() => void regenerateResponse(index)} disabled={busy || Boolean(messages[index - 1]?.attachments?.length)} aria-label="Regenerate response" title="Regenerate response"><Sparkles size={13} />Retry</button></>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
+                <div className="message-body"><div className="message-heading"><div className="message-label">{message.role === "assistant" ? "XELVYQ AI" : "YOU"}</div>{message.role === "assistant" && <><button className="copy-reply" onClick={() => void copyReply(message.content, index)} aria-label="Copy response">{copiedIndex === index ? <Check size={13} /> : <Copy size={13} />}{copiedIndex === index ? "Copied" : "Copy"}</button><button className="copy-reply" onClick={() => speakReply(message.content)} aria-label="Read response aloud" title="Read response aloud"><Volume2 size={13} />Listen</button><button className="copy-reply" onClick={() => void shareReply(message.content)} aria-label="Share response" title="Share this response"><Share2 size={13} />Share</button><button className="copy-reply" onClick={() => void regenerateResponse(index)} disabled={busy || Boolean(messages[index - 1]?.attachments?.length)} aria-label="Regenerate response" title="Regenerate response"><Sparkles size={13} />Retry</button></>}</div>{message.attachments?.length ? <div className="sent-attachments">{message.attachments.map((name) => <span key={name}><FileUp size={13} />{name}</span>)}</div> : null}<p>{message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, partIndex) => /^https?:\/\//.test(part) ? <a key={partIndex} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p></div>
               </article>)}
               {busy && !streamStarted && <article className="message assistant"><div className="message-avatar assistant"><Sparkles size={15} /></div><div className="message-body"><div className="message-label">XELVYQ AI</div><div className="thinking-indicator" role="status" aria-live="polite"><span className="thinking-text">XELVYQ AI is thinking</span><span className="typing" aria-hidden="true"><i /><i /><i /></span></div></div></article>}
               <div ref={bottomRef} />
@@ -634,12 +699,12 @@ export default function Home() {
         <div className="composer-area">
           {error && <div className="error-message"><span>{error}</span><button onClick={() => setError("")}><X size={14} /></button></div>}
           <form className="composer" onSubmit={handleSubmit}>
-            <input ref={filePickerRef} type="file" hidden multiple accept="image/*,application/pdf,text/plain,text/csv,application/json,.md" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
+            <input ref={filePickerRef} type="file" hidden multiple accept="image/*,audio/*,application/pdf,text/plain,text/csv,application/json,.md" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
             <input ref={cameraPickerRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
             <input ref={scanPickerRef} type="file" hidden accept="image/*,application/pdf" capture="environment" onChange={(event) => { addFiles(event.target.files); event.currentTarget.value = ""; }} />
             {attachments.length > 0 && <div className="attachment-preview">{attachments.map((file, index) => <span className="attachment-chip" key={`${file.name}-${index}`}><FileUp size={13} />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}><X size={12} /></button></span>)}</div>}
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask XELVYQ anything..." rows={1} aria-label="Message XELVYQ AI" />
-            <div className="composer-tools"><div className="tool-left">{<span className="research-active"><Globe2 size={13} /> Live web on</span>}<button type="button" className="tool-button" title="Upload images (up to 3 MB each) or documents" aria-label="Upload images (up to 3 MB each) or documents" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">Be curious. Build something.</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening ? "Stop listening" : "Speak to XELVYQ"} aria-pressed={listening} title={listening ? "Stop listening" : "Speak to XELVYQ"}>{listening ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
+            <div className="composer-tools"><div className="tool-left">{<span className="research-active"><Globe2 size={13} /> Live web on</span>}<button type="button" className="tool-button" title="Upload images (up to 3 MB each) or documents" aria-label="Upload images (up to 3 MB each) or documents" onClick={() => filePickerRef.current?.click()}><Paperclip size={16} /></button><button type="button" className="tool-button" title="Take a photo" aria-label="Take a photo" onClick={() => cameraPickerRef.current?.click()}><Camera size={16} /></button><button type="button" className="tool-button" title="Scan a page or document" aria-label="Scan a page or document" onClick={() => scanPickerRef.current?.click()}><ScanLine size={16} /></button><span className="tool-divider" /><span className="composer-hint">{recording ? "Recording… tap the microphone to send" : listening ? "Listening… speak now" : "Be curious. Build something."}</span></div><div className="tool-right"><span className="keyboard-hint">↵ to send</span>{speaking && <button type="button" className="voice-control speaking" onClick={stopSpeaking} aria-label="Stop voice playback" title="Stop speaking"><VolumeX size={17} /></button>}<button type="button" className={`voice-control ${listening || recording ? "listening" : ""}`} onClick={startVoiceInput} disabled={busy} aria-label={listening || recording ? "Stop recording" : "Speak to XELVYQ"} aria-pressed={listening || recording} title={listening || recording ? "Stop recording" : "Speak to XELVYQ"}>{listening || recording ? <MicOff size={17} /> : <Mic size={17} />}</button><button className="send-button" type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message"><ArrowUp size={18} /></button></div></div>
           </form>
           <p className="disclaimer">Messages may be processed by Google Gemini or, when needed, Anthropic Claude. Avoid sharing sensitive data. <a href="/privacy">Privacy</a> · AI can make mistakes; verify important information.</p>
         </div>
