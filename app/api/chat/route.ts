@@ -144,6 +144,8 @@ function mimeFor(file: File) {
     csv: "text/csv", json: "application/json", jpg: "image/jpeg",
     jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
     heic: "image/heic", heif: "image/heif",
+    webm: "audio/webm", m4a: "audio/mp4", mp4: "audio/mp4", mp3: "audio/mpeg",
+    wav: "audio/wav", ogg: "audio/ogg", aac: "audio/aac", flac: "audio/flac",
   };
   return extension ? types[extension] || "" : "";
 }
@@ -153,6 +155,12 @@ function hasValidSignature(bytes: Buffer, mime: string) {
   if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (mime === "image/webp") return bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
   if (mime === "application/pdf") return bytes.subarray(0, 5).toString("ascii") === "%PDF-";
+  if (mime === "audio/webm") return bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  if (mime === "audio/ogg") return bytes.length >= 4 && bytes.toString("ascii", 0, 4) === "OggS";
+  if (mime === "audio/wav") return bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WAVE";
+  if (mime === "audio/mp4") return bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp";
+  if (mime === "audio/mpeg") return bytes.length >= 3 && (bytes.toString("ascii", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0));
+  if (mime === "audio/aac") return bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0;
   if (mime === "image/heic" || mime === "image/heif") return bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp";
   return true;
 }
@@ -591,6 +599,7 @@ export async function POST(request: NextRequest) {
       const allowed = [
         "image/png", "image/jpeg", "image/webp", "image/heic", "image/heif",
         "application/pdf", "text/plain", "text/csv", "application/json",
+        "audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac",
       ];
       if (!allowed.includes(mimeType)) throw new Error("Unsupported file type. Upload an image, PDF, TXT, MD, CSV or JSON file.");
       const bytes = Buffer.from(await file.arrayBuffer());
