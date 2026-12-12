@@ -137,7 +137,7 @@ function validSameOrigin(request: NextRequest) {
 }
 
 function mimeFor(file: File) {
-  if (file.type && file.type.toLowerCase() !== "text/markdown") return file.type.toLowerCase();
+  if (file.type && file.type.toLowerCase() !== "text/markdown") return file.type.toLowerCase().split(";")[0].trim();
   const extension = file.name.split(".").pop()?.toLowerCase();
   const types: Record<string, string> = {
     pdf: "application/pdf", txt: "text/plain", md: "text/plain",
