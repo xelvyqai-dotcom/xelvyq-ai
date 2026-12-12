@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { Box, Camera, CameraOff, Cuboid, Rotate3D, Sparkles, Move, Maximize2, RefreshCw } from "lucide-react";
 
 type ModelKind = "cube" | "bottle" | "car" | "sneaker";
@@ -41,7 +42,7 @@ export default function ThreeDStudio() {
     }
   }
 
-  function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
+  function pointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { x:event.clientX, y:event.clientY, px:position.x, py:position.y };
   }
@@ -80,7 +81,7 @@ export default function ThreeDStudio() {
           <div className="x3d-viewer-top"><span><Box size={14}/> LIVE 3D PREVIEW</span><button onClick={()=>{setRotation(28);setScale(1);setPosition({x:50,y:57});}}><RefreshCw size={13}/> Reset</button></div>
           <div className={"x3d-stage "+(cameraOn?"camera-mode":"")}>
             {cameraOn ? <video ref={videoRef} autoPlay playsInline muted className="x3d-camera-feed"/> : <><div className="x3d-grid-floor"/><div className="x3d-glow"/></>}
-            <div className={"x3d-object "+kind} style={{"--object-color":color,"--object-rotation":rotation+"deg","--object-scale":scale,"left":cameraOn?position.x+"%":"50%","top":cameraOn?position.y+"%":"52%" } as React.CSSProperties} onPointerDown={cameraOn?pointerDown:undefined} onPointerMove={cameraOn?pointerMove:undefined} onPointerUp={()=>{dragRef.current=null;}}>
+            <div className={"x3d-object "+kind} style={{"--object-color":color,"--object-rotation":rotation+"deg","--object-scale":scale,"left":cameraOn?position.x+"%":"50%","top":cameraOn?position.y+"%":"52%" } as CSSProperties} onPointerDown={cameraOn?pointerDown:undefined} onPointerMove={cameraOn?pointerMove:undefined} onPointerUp={()=>{dragRef.current=null;}}>
               {kind==="car" ? <div className="x3d-car"><div className="x3d-car-roof"/><div className="x3d-car-body"/><div className="x3d-car-window"/><i/><b/></div> : kind==="bottle" ? <div className="x3d-bottle"><i/><b/><span/></div> : kind==="sneaker" ? <div className="x3d-shoe"><i/><b/><span/></div> : <div className="x3d-cube"><i/><b/><span/></div>}
             </div>
             {!cameraOn && <div className="x3d-stage-caption"><Rotate3D size={14}/> DRAG CONTROLS · ADJUST ROTATION BELOW</div>}
