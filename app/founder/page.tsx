@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 const siteUrl = "https://xelvyqai.live";
 
 export const metadata: Metadata = {
-  title: "Founder",
-  description: "Meet Mohammed Rehan, Founder of XELVYQ AI.",
+  title: "Founder & CEO",
+  description: "Meet Mohammed Rehan, Founder and CEO of XELVYQ AI.",
   alternates: { canonical: "/founder" },
   openGraph: {
-    title: "Founder of XELVYQ AI",
-    description: "Meet Mohammed Rehan, Founder of XELVYQ AI.",
+    title: "Founder & CEO of XELVYQ AI",
+    description: "Meet Mohammed Rehan, Founder and CEO of XELVYQ AI.",
     url: siteUrl + "/founder",
     type: "website",
   },
@@ -19,14 +19,14 @@ export default function FounderPage() {
     <main style={{ minHeight: "100vh", padding: "clamp(28px, 7vw, 88px) 22px", background: "#080910", color: "#f7f7fb" }}>
       <article style={{ maxWidth: 760, margin: "0 auto" }}>
         <a href="/" style={{ color: "#a9a8ff", textDecoration: "none" }}>← Back to XELVYQ AI</a>
-        <p style={{ marginTop: 64, color: "#a9a8ff", letterSpacing: ".18em", fontSize: 12, fontWeight: 700 }}>MEET THE FOUNDER</p>
+        <p style={{ marginTop: 64, color: "#a9a8ff", letterSpacing: ".18em", fontSize: 12, fontWeight: 700 }}>MEET THE FOUNDER & CEO</p>
         <h1 style={{ fontSize: "clamp(42px, 8vw, 72px)", lineHeight: 1.04, margin: "18px 0" }}>The person building XELVYQ AI</h1>
         <p style={{ fontSize: 19, color: "#c8c8d5", lineHeight: 1.6 }}>An independent AI workspace built with curiosity, ambition and a focus on useful technology.</p>
         <div style={{ height: 1, background: "#292a38", margin: "36px 0" }} />
         <section aria-labelledby="rehan-heading">
-          <p style={{ color: "#a9a8ff", letterSpacing: ".14em", fontSize: 11, fontWeight: 700 }}>FOUNDER</p>
+          <p style={{ color: "#a9a8ff", letterSpacing: ".14em", fontSize: 11, fontWeight: 700 }}>FOUNDER & CEO</p>
           <h2 id="rehan-heading" style={{ fontSize: 30, margin: "10px 0" }}>Mohammed Rehan</h2>
-          <p style={{ color: "#c8c8d5", fontSize: 17, lineHeight: 1.8 }}>Founder of XELVYQ AI, leading the vision and development of an AI-powered workspace that helps people explore ideas, research topics, write, solve problems and build projects.</p>
+          <p style={{ color: "#c8c8d5", fontSize: 17, lineHeight: 1.8 }}>Founder and CEO of XELVYQ AI, leading the vision and development of an AI-powered workspace that helps people explore ideas, research topics, write, solve problems and build projects.</p>
         </section>
         <div style={{ height: 1, background: "#292a38", margin: "36px 0" }} />
         <h2 style={{ fontSize: 26 }}>Building XELVYQ AI</h2>
