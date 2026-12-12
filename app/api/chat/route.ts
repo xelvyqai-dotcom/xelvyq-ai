@@ -604,13 +604,13 @@ export async function POST(request: NextRequest) {
     // hallucinations cannot misidentify XELVYQ AI as another company's assistant.
     const latestUserText = messages[messages.length - 1].content;
     const asksXelvyqIdentity =
-      /\\bwho\\s+(?:built|build|made|created|developed)\\b/i.test(latestUserText) ||
-      /\\bwho\\s+are\\s+you\\b|\\bwhat\\s+are\\s+you\\b/i.test(latestUserText);
+      /\bwho\s+(?:built|build|made|created|developed)\b/i.test(latestUserText) ||
+      /\bwho\s+are\s+you\b|\bwhat\s+are\s+you\b/i.test(latestUserText);
     if (asksXelvyqIdentity) {
       const identityText =
         "I'm XELVYQ AI, the assistant in the XELVYQ AI product. XELVYQ AI is developed under the XELVYQ brand by its founding team. It may use third-party AI models as underlying technology, but those providers did not create or own the XELVYQ AI product. I am not Google Gemini or ChatGPT.";
       const payload = { candidates: [{ content: { parts: [{ text: identityText }] } }] };
-      return new Response("data: " + JSON.stringify(payload) + "\\n\\ndata: [DONE]\\n\\n", {
+      return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
         status: 200,
         headers: {
           "Content-Type": "text/event-stream; charset=utf-8",
