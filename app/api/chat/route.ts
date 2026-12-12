@@ -664,7 +664,7 @@ export async function POST(request: NextRequest) {
         thinkingConfig: { thinkingLevel: isComplexQuestion(messages[messages.length - 1].content) ? "high" : "medium" },
       },
     };
-    requestPayload.tools = [{ googleSearch: {} }];
+    if (researchMode) requestPayload.tools = [{ googleSearch: {} }];
     const payload = JSON.stringify(requestPayload);
 
     let upstream: Response | undefined;
@@ -679,8 +679,8 @@ export async function POST(request: NextRequest) {
     // so ordinary chat still works. Then try other Gemini chat models.
     const modelAttempts = apiKey
       ? [
-          { model: MODELS[0], useSearch: true },
-          { model: MODELS[0], useSearch: false },
+          { model: MODELS[0], useSearch: researchMode },
+          ...(researchMode ? [{ model: MODELS[0], useSearch: false }] : []),
           ...MODELS.slice(1, 3).map((model) => ({ model, useSearch: false })),
         ].filter((attempt): attempt is { model: string; useSearch: boolean } => Boolean(attempt.model))
       : [];
