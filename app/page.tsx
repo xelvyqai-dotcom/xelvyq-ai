@@ -289,7 +289,9 @@ export default function Home() {
     } catch {
       setListening(false);
       recognitionRef.current = null;
-      setError("Couldn't start the microphone. Check browser permission and try again.");
+      // Fall back to direct audio recording when the browser exposes speech
+      // recognition but cannot start its recognition service.
+      void startAudioRecording();
     }
   }
 
