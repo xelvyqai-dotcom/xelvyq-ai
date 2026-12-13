@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
-import { ArrowUp, ChevronDown, Menu, Plus, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -793,7 +793,7 @@ export default function Home() {
               <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
             </button></div>
           </div>
-          <div className="top-right"><span className="status-dot" /> <span>BETA</span><a className="share-button" href="/flow" title="Open AI workflow builder"><Workflow size={13} /> Workflow</a><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button><a className="share-button" href="/login?mode=signup">Create free account</a><a className="share-button" href="/login">Sign in</a>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
+          <div className="top-right"><a className="share-button" href="/notifications" aria-label="Open notifications"><Bell size={14}/> Notifications</a><span className="status-dot" /> <span>BETA</span><a className="share-button" href="/flow" title="Open AI workflow builder"><Workflow size={13} /> Workflow</a><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button><a className="share-button" href="/login?mode=signup">Create free account</a><a className="share-button" href="/login">Sign in</a>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
         </header>
 
         <div className="conversation">
