@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
-import { ArrowLeft, Copy, Check, Download, ShieldCheck, Wifi, Globe2, Sparkles, CreditCard, RotateCw } from "lucide-react";
+import { ArrowLeft, Copy, Check, Download, ShieldCheck, Wifi, Globe2, Sparkles, RotateCw } from "lucide-react";
 import styles from "./identity-card.module.css";
 
 export default function IdentityCardPage() {
@@ -33,13 +33,13 @@ export default function IdentityCardPage() {
     setNfcStatus("");
     try {
       if (!("NDEFReader" in window)) {
-        setNfcStatus("This browser cannot write NFC tags. On iPhone, use the NFC Tools app; on Android, open this page in Chrome.");
+        setNfcStatus("This browser cannot write NFC tags. iPhone: use NFC Tools → Write → Add a URL/URI record → enter the copied XELVYQ link → Write. Android: open this page in Chrome and use Write NFC tag.");
         return;
       }
       // @ts-expect-error Web NFC is not yet included in every TypeScript DOM library.
       const ndef = new window.NDEFReader();
       await ndef.write({ records: [{ recordType: "url", data: cardUrl }] });
-      setNfcStatus("NFC tag programmed. Tap it with a phone to open your XELVYQ identity card.");
+      setNfcStatus("NFC tag programmed. Compatible Android phones and iPhones can tap the tag to open your XELVYQ identity page.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "NFC write was cancelled or unavailable.";
       setNfcStatus(message);
@@ -109,15 +109,19 @@ export default function IdentityCardPage() {
       <section className={styles.nfcPanel}>
         <div className={styles.nfcIcon}><Wifi size={25}/></div>
         <div className={styles.nfcCopy}>
-          <span className={styles.eyebrow}>TAP-TO-OPEN / NFC</span>
-          <h2>Make it a real tap card.</h2>
-          <p>Write your XELVYQ identity link to a blank NFC card or tag. After programming, a phone tap opens this page.</p>
+          <span className={styles.eyebrow}>ANDROID + APPLE / NFC</span>
+          <h2>One tap. Both platforms.</h2>
+          <p>Program a blank NFC card or sticker once. Its standard URL record can open your XELVYQ identity page on compatible Android phones and iPhones.</p>
           <div className={styles.nfcActions}>
             <button type="button" className={styles.primary} onClick={writeNfc}><Wifi size={16}/> Write NFC tag</button>
-            <button type="button" className={styles.secondary} onClick={() => { void navigator.clipboard.writeText(cardUrl); setNfcStatus("Identity link copied. Paste it into your NFC writing app."); }}><Copy size={16}/> Copy NFC link</button>
+            <button type="button" className={styles.secondary} onClick={() => { void navigator.clipboard.writeText(cardUrl); setNfcStatus("Identity link copied. iPhone: paste it into NFC Tools → Write → Add a URL/URI record. Android: open this page in Chrome and use Write NFC tag."); }}><Copy size={16}/> Copy NFC link</button>
           </div>
           {nfcStatus && <p className={styles.nfcStatus} role="status">{nfcStatus}</p>}
-          <p className={styles.nfcNote}>You need a blank NFC NTAG213 / NTAG215 card or sticker. Direct browser writing is supported on compatible Android Chrome devices over HTTPS. On iPhone, use an NFC writing app such as NFC Tools to write this URL as a URL/URI record.</p>
+          <div className={styles.nfcNote}>
+            <p><strong>Android:</strong> Open this page in a compatible, NFC-enabled Android phone using Chrome, then choose “Write NFC tag”.</p>
+            <p><strong>iPhone:</strong> Copy the link, open NFC Tools, choose Write → Add a URL/URI record, paste the link, then write it to the blank tag.</p>
+            <p>Use a blank NFC NTAG213 or NTAG215 card/sticker. NFC writing support varies by device and browser. After programming, NFC reading is supported by most modern NFC-enabled Android phones and iPhones (iPhone XS or later). A QR/link fallback can also be used.</p>
+          </div>
         </div>
       </section>
 
