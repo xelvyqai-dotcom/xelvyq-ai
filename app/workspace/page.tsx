@@ -70,6 +70,10 @@ export default function Home() {
   const [language, setLanguage] = useState("English");
   const model = "XELVYQ Auto";
   const [error, setError] = useState("");
+  const [coreMemoryOptIn, setCoreMemoryOptIn] = useState(false);
+  const [coreMemoryNote, setCoreMemoryNote] = useState("");
+  const [coreDailyFocus, setCoreDailyFocus] = useState("");
+  const [coreDataLoaded, setCoreDataLoaded] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const messages = activeChat?.messages ?? [];
@@ -92,6 +96,48 @@ export default function Home() {
     } catch { setAccountUser(null); }
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    try {
+      const savedCore = window.localStorage.getItem("xelvyq-core-personal-dashboard-v1");
+      if (savedCore) {
+        const parsed = JSON.parse(savedCore);
+        setCoreMemoryOptIn(parsed.memoryEnabled === true);
+        setCoreMemoryNote(typeof parsed.memoryNote === "string" ? parsed.memoryNote.slice(0, 1200) : "");
+        setCoreDailyFocus(typeof parsed.dailyFocus === "string" ? parsed.dailyFocus.slice(0, 240) : "");
+      }
+    } catch {
+      // Keep CORE personal context empty if browser storage is unavailable.
+    } finally {
+      setCoreDataLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!coreDataLoaded) return;
+    try {
+      window.localStorage.setItem("xelvyq-core-personal-dashboard-v1", JSON.stringify({
+        memoryEnabled: coreMemoryOptIn,
+        memoryNote: coreMemoryOptIn ? coreMemoryNote : "",
+        dailyFocus: coreDailyFocus,
+      }));
+    } catch {
+      setError("CORE dashboard could not save to this browser. Your workspace remains available.");
+    }
+  }, [coreDataLoaded, coreMemoryOptIn, coreMemoryNote, coreDailyFocus]);
+
+  function clearCoreMemory() {
+    setCoreMemoryNote("");
+    setCoreMemoryOptIn(false);
+  }
+
+  function useCoreContext() {
+    const context = [
+      coreMemoryOptIn && coreMemoryNote.trim() ? "My saved CORE context: " + coreMemoryNote.trim() : "",
+      coreDailyFocus.trim() ? "My current focus: " + coreDailyFocus.trim() : "",
+    ].filter(Boolean).join("\\n");
+    setInput(context ? "Use this context to help me with my next task:\\n" + context + "\\n\\n" : "");
+  }
 
   async function saveAccountDetails() {
     setAccountBusy(true); setAccountMessage("");
@@ -789,6 +835,21 @@ export default function Home() {
                   <a className="core-command-card" href="/studio"><span className="core-command-icon">✧</span><strong>Open Creative Studio</strong><small>Continue into the creative workspace</small><span className="core-command-arrow">↗</span></a>
                 </div>
                 <div className="core-command-foot"><span><i /> CONTEXT-AWARE WORKSPACE</span><span>YOU STAY IN CONTROL</span></div>
+              </section>
+              <section className="core-personal-dashboard" aria-label="CORE personal dashboard">
+                <div className="core-dashboard-heading">
+                  <div><span className="core-kicker">CORE / PERSONAL DASHBOARD</span><h3>Your next move.</h3><p>A private planning space saved only in this browser.</p></div>
+                  <span className="core-local-label">LOCAL ONLY</span>
+                </div>
+                <label className="core-dashboard-field">TODAY'S FOCUS
+                  <input value={coreDailyFocus} maxLength={240} onChange={(event) => setCoreDailyFocus(event.target.value)} placeholder="What matters most today?" />
+                </label>
+                <div className="core-memory-panel">
+                  <div className="core-memory-top"><div><strong>CORE Memory</strong><small>{coreMemoryOptIn ? "Optional memory is enabled on this device." : "Off by default. Enable it to save a note."}</small></div><button type="button" className={coreMemoryOptIn ? "core-memory-toggle on" : "core-memory-toggle"} aria-pressed={coreMemoryOptIn} onClick={() => setCoreMemoryOptIn((value) => !value)}>{coreMemoryOptIn ? "Enabled" : "Enable"}</button></div>
+                  <textarea value={coreMemoryNote} maxLength={1200} disabled={!coreMemoryOptIn} onChange={(event) => setCoreMemoryNote(event.target.value)} placeholder="Add a short note CORE can include when you choose to use it in chat." rows={3} />
+                  <div className="core-memory-actions"><span>{coreMemoryNote.length}/1200 · Stored on this device</span><button type="button" disabled={!coreMemoryOptIn || !coreMemoryNote.trim()} onClick={useCoreContext}>Use in chat ↗</button><button type="button" onClick={clearCoreMemory}>Clear memory</button></div>
+                </div>
+                <div className="core-dashboard-bottom"><span>Your focus is saved locally. CORE does not read it automatically.</span><button type="button" onClick={useCoreContext} disabled={!coreMemoryNote.trim() && !coreDailyFocus.trim()}>Bring context to chat</button></div>
               </section>
             </div>
           ) : (
