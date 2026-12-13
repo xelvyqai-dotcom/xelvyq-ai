@@ -1,5 +1,7 @@
 "use client";
 
+import "./notifications.css";
+
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, Check, ShieldCheck, Sparkles, UserRound, Save } from "lucide-react";
 
