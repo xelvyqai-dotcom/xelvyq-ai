@@ -26,6 +26,7 @@ create table if not exists public.remote_work_interests (
     'Internship'
   )),
   message text check (message is null or char_length(message) <= 1200),
+  consent_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 
