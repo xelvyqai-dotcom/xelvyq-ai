@@ -20,6 +20,7 @@ const groups = [
       ["Explore the platform", "/"],
       ["Plans & pricing", "/pricing"],
       ["Digital identity card", "/identity-card"],
+      ["Security Center", "/security"],
       ["Meet the founder", "/founder"],
     ],
   },
@@ -94,6 +95,7 @@ export default function SiteFooter() {
             <a href="/privacy">Privacy &amp; data policy</a>
             <a href="/founder">Founder</a>
             <a href="/identity-card">Digital identity card</a>
+            <a href="/security">Security Center</a>
           </div>
         </div>
       </div>
