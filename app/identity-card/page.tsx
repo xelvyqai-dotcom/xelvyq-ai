@@ -89,14 +89,6 @@ export default function IdentityCardPage() {
     if (!Array.isArray(entries) || !entries.every((entry: unknown) => typeof entry === "string")) throw new Error("Invalid vault data");
     return entries as string[];
   }
-  async function saveVault(entries: string[], pin: string, _recoveryPhrase?: string) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveVaultKey(pin, salt);
-    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as unknown as ArrayBuffer }, key, new TextEncoder().encode(JSON.stringify(entries)) as unknown as BufferSource);
-    localStorage.setItem(vaultStorageKey, JSON.stringify({ version: 1, salt: toBase64(salt), iv: toBase64(iv), data: toBase64(new Uint8Array(encrypted)) }));
-    setVaultExists(true);
-  }
   async function unlockVault() {
     setVaultStatus("");
     if (!/^\\d{6,12}$/.test(vaultPin)) { setVaultStatus("Use a PIN of 6–12 digits."); return; }
