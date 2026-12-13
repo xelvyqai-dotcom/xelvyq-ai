@@ -18,7 +18,7 @@ async function decryptUserId(token: string, secret: string) {
   const ciphertext = bytes.subarray(12);
   const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + "|xelvyqai-public-card-v1"));
   const key = await crypto.subtle.importKey("raw", material, "AES-GCM", false, ["decrypt"]);
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv as unknown as BufferSource }, key, ciphertext as unknown as BufferSource);
   return new TextDecoder().decode(plaintext);
 }
 
