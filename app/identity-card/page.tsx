@@ -47,16 +47,16 @@ export default function IdentityCardPage() {
   }, []);
 
   async function deriveVaultKey(pin: string, salt: Uint8Array) {
-    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt as BufferSource, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin) as unknown as BufferSource, "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt as unknown as ArrayBuffer, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
   function toBase64(bytes: Uint8Array) { return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")); }
   function fromBase64(value: string) { return Uint8Array.from(atob(value), char => char.charCodeAt(0)); }
-  async function saveVault(entries: string[], pin: string) {
+  function makeRecoveryPhrase() {\n    const words = ["amber","anchor","april","bamboo","beacon","birch","breeze","canyon","cobalt","comet","coral","dawn","delta","ember","falcon","forest","glacier","harbor","ivory","jasmine","lantern","maple","meadow","meteor","nectar","ocean","orbit","pebble","quartz","raven","silver","willow"];\n    const bytes = crypto.getRandomValues(new Uint8Array(12));\n    return Array.from(bytes, value => words[value % words.length]).join(" ");\n  }\n  async function saveVault(entries: string[], pin: string, _recoveryPhrase?: string) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const key = await deriveVaultKey(pin, salt);
-    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(entries)));
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as unknown as ArrayBuffer }, key, new TextEncoder().encode(JSON.stringify(entries)) as unknown as BufferSource);
     localStorage.setItem(vaultStorageKey, JSON.stringify({ version: 1, salt: toBase64(salt), iv: toBase64(iv), data: toBase64(new Uint8Array(encrypted)) }));
     setVaultExists(true);
   }
@@ -72,7 +72,7 @@ export default function IdentityCardPage() {
       }
       const record = JSON.parse(raw);
       const key = await deriveVaultKey(vaultPin, fromBase64(record.salt));
-      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) }, key, fromBase64(record.data));
+      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) as unknown as ArrayBuffer }, key, fromBase64(record.data) as unknown as BufferSource);
       const entries = JSON.parse(new TextDecoder().decode(decrypted));
       if (!Array.isArray(entries) || !entries.every(entry => typeof entry === "string")) throw new Error("Invalid vault data");
       setVaultEntries(entries); setVaultUnlocked(true); setVaultStatus("Vault unlocked.");
