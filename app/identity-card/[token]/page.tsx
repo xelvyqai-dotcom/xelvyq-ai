@@ -40,7 +40,7 @@ export default function PublicIdentityCardPage() {
         </article>
       </section>
       <section className={styles.vaultPanel} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:20, flexWrap:"wrap" }}>
-        <div><span className={styles.eyebrow}><ShieldCheck size={14}/> PUBLIC CARD LINK</span><h2>{profile.name}</h2><p className={styles.idText}>{profile.memberId}</p><p className={styles.vaultFine}>This card displays only the member name and XELVYQ member reference. It does not show email, PIN, recovery phrase or private vault content.</p></div>
+        <div><span className={styles.eyebrow}><ShieldCheck size={14}/> PUBLIC CARD LINK</span><h2>{profile.name}</h2><p className={styles.idText}>{profile.memberId}</p><p className={styles.vaultFine}>STATUS: ACTIVE · EMAIL VERIFIED BY XELVYQ<br/>This card displays only the member name and XELVYQ member reference. It does not show email, PIN, recovery phrase or private vault content.</p></div>
         <div className={styles.qrCard}><img src={qrUrl} alt="QR code for this XELVYQ member card"/><small>SCAN TO OPEN CARD</small></div>
       </section>
     </>}
