@@ -811,3 +811,27 @@ h1{
 .remote-footer>span{color:#77839a;font-size:10px}.remote-footer>span a{font-size:10px}
 @media(max-width:800px){.remote-hero{grid-template-columns:1fr;gap:30px;padding-top:65px}.remote-visual{min-height:350px}.remote-section-heading{align-items:start;flex-direction:column}.remote-area-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.remote-join-section{grid-template-columns:1fr;gap:28px}.remote-join-copy{padding-top:0}}
 @media(max-width:560px){.remote-topbar{height:65px;padding:0 17px}.remote-topbar nav{gap:12px}.remote-topbar nav>a:not(.remote-nav-cta){display:none}.remote-topbar nav .remote-nav-cta{padding:9px 11px;font-size:10px}.remote-hero{padding:55px 19px 55px;min-height:auto}.remote-hero h1{font-size:43px;letter-spacing:-2.5px}.remote-hero-copy>p{font-size:13px}.remote-trust-row{gap:9px 13px;font-size:9px}.remote-visual{min-height:320px}.remote-orbit-a{width:320px}.remote-orbit-b{height:330px}.remote-glass-card{width:min(100%,320px);padding:19px}.remote-float{font-size:9px;padding:9px 10px}.remote-float-one{right:-2px;top:18px}.remote-float-two{left:-2px;bottom:15px}.remote-section,.remote-join-section,.remote-faq{padding-left:19px;padding-right:19px}.remote-area-grid{grid-template-columns:1fr;gap:10px}.remote-area-card{min-height:140px}.remote-form{padding:20px 16px}.remote-form-grid{grid-template-columns:1fr}.remote-field-wide{grid-column:auto}.remote-footer{padding:20px 19px 25px}.remote-footer>span{font-size:9px}}
+
+
+/* Verified remote-work marketplace */
+.remote-empty{padding:24px;color:#9da8bd;font-size:12px;line-height:1.7}
+.remote-empty-card{max-width:760px;margin:0 auto;padding:34px 28px;text-align:center;border:1px solid rgba(155,177,220,.17);border-radius:18px;background:linear-gradient(145deg,rgba(23,29,46,.82),rgba(12,16,27,.92))}
+.remote-empty-card h3{margin:12px 0 7px;font:700 20px Manrope,sans-serif;color:#f3f5ff}
+.remote-empty-card p{max-width:540px;margin:0 auto;color:#9da8bd;font-size:12px;line-height:1.8}
+.remote-coming-soon-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a8aaff;box-shadow:0 0 13px #a8aaff88}
+.remote-job-meta{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.remote-job-meta span{padding:5px 8px;border:1px solid rgba(155,177,220,.18);border-radius:99px;color:#b8c3d8;font:9px 'DM Mono',monospace}
+.remote-area-card h3{margin:0 0 8px;color:#f1f3ff;font:700 17px Manrope,sans-serif}
+.remote-area-card p{color:#a2aec2;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.remote-job-pay{display:block;margin:14px 0;color:#a9f0dc;font:700 13px Manrope,sans-serif}
+.remote-job-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.remote-job-actions .remote-secondary,.remote-form .remote-secondary{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border:1px solid rgba(155,177,220,.22);border-radius:9px;background:rgba(255,255,255,.035);color:#dbe2f3;font-size:10px;text-decoration:none}
+.remote-job-actions button{cursor:pointer}
+.remote-form{min-width:0}
+.remote-form textarea,.remote-form input{font:inherit}
+.remote-form button:disabled{opacity:.6;cursor:wait}
+.remote-form-status{padding:11px 13px;border-radius:9px;font-size:11px;line-height:1.6}
+.remote-form-status.success{background:#15342d;color:#b8f3dc}
+.remote-form-status.error{background:#3b2028;color:#ffc2cb}
+@media(max-width:800px){.remote-area-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.remote-area-grid{grid-template-columns:1fr}.remote-empty-card{padding:28px 17px}.remote-job-actions{flex-direction:column}.remote-job-actions>*{width:100%}}
