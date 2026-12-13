@@ -269,17 +269,27 @@ export default function IdentityCardPage() {
           <div><span className={styles.eyebrow}><ShieldCheck size={14}/> XELVYQ PRIVATE VAULT</span><h2>Your personal space. PIN protected.</h2><p>Save private notes in an encrypted vault on this device. Your PIN is never stored.</p></div>
           <div className={styles.qrCard}><img src={"https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=8&data=" + encodeURIComponent(cardUrl)} alt="QR code for public XELVYQ identity card"/><small>PUBLIC ID LINK</small></div>
         </div>
-        {!vaultUnlocked ? <div className={styles.vaultForm}>
-          <label>{vaultExists ? "Enter your 6–12 digit PIN" : "Create a 6–12 digit PIN"}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultPin} onChange={event => setVaultPin(event.target.value)} placeholder="••••••"/></label>
-          {!vaultExists && <label>Confirm PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultConfirm} onChange={event => setVaultConfirm(event.target.value)} placeholder="Repeat your PIN"/></label>}
-          <button type="button" className={styles.primary} onClick={() => { void unlockVault(); }}>{vaultExists ? "Unlock vault" : "Create secure vault"}</button>
+        {!vaultUnlocked ? <div>
+          {vaultExists && <div className={styles.platformSwitch} role="group" aria-label="Vault access method">
+            <button type="button" className={vaultMode === "pin" ? styles.platformActive : styles.platformButton} onClick={() => setVaultMode("pin")}>Use PIN</button>
+            <button type="button" className={vaultMode === "recovery" ? styles.platformActive : styles.platformButton} onClick={() => setVaultMode("recovery")}>Recover with phrase</button>
+          </div>}
+          {vaultMode === "pin" ? <div className={styles.vaultForm}>
+            <label>{vaultExists ? "Enter your 6–12 digit PIN" : "Create a 6–12 digit PIN"}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultPin} onChange={event => setVaultPin(event.target.value)} placeholder="••••••"/></label>
+            {!vaultExists && <label>Confirm PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultConfirm} onChange={event => setVaultConfirm(event.target.value)} placeholder="Repeat your PIN"/></label>}
+            <button type="button" className={styles.primary} onClick={() => { void unlockVault(); }}>{vaultExists ? "Unlock vault" : "Create secure vault"}</button>
+          </div> : <div className={styles.vaultForm}>
+            <label style={{gridColumn:"1 / -1"}}>Enter your 24-word recovery phrase<textarea rows={4} autoComplete="off" spellCheck={false} value={recoveryInput} onChange={event => setRecoveryInput(event.target.value)} placeholder="Type the 24 words from your paper backup, in order."/></label>
+            <button type="button" className={styles.primary} onClick={() => { void recoverVault(); }}>Recover vault</button>
+            <p style={{gridColumn:"1 / -1"}} className={styles.vaultFine}>Use the physical paper copy. The phrase is checked locally and is not uploaded or saved.</p>
+          </div>}
         </div> : <div className={styles.vaultForm}>
           <label>Private note / personal information<textarea value={vaultEntry} onChange={event => setVaultEntry(event.target.value)} placeholder="Add a private note. Avoid storing passwords, bank details or government ID numbers." rows={3}/></label>
           {recoveryDisplay && <div className={styles.recoveryNotice}>
             <strong>IMPORTANT — WRITE THIS DOWN NOW</strong>
             <p>Your one-time recovery phrase. Store it on paper in a physically secure place. Do not put it in Notes, screenshots, email, cloud storage or messages. XELVYQ cannot retrieve it for you.</p>
             <code>{recoveryDisplay}</code>
-            <button type="button" className={styles.secondary} onClick={() => { setRecoveryDisplay(""); setVaultStatus("Recovery phrase hidden. Keep your physical copy safe."); }}>I have written it down</button>
+            <button type="button" className={styles.secondary} onClick={() => { setRecoveryDisplay(""); setVaultStatus("Recovery phrase hidden. Keep your paper copy somewhere secure. If it is lost and you forget your PIN, the vault cannot be recovered."); }}>I have written it down — hide phrase</button>
           </div>}
           {recovered && <div className={styles.recoveryBox}>
             <strong>Set a new PIN after recovery</strong>
