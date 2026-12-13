@@ -31,12 +31,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const admin = adminClient();
     const { data, error } = await admin.auth.admin.getUserById(userId);
     const user = data.user;
-    if (error || !user || user.app_metadata?.public_identity_card_token !== token) {
+    if (error || !user || user.app_metadata?.public_identity_card_token !== token || user.app_metadata?.public_identity_card_status !== "active" || !user.email_confirmed_at) {
       return NextResponse.json({ error: "This XELVYQ card link is invalid or has been revoked." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     const name = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "XELVYQ MEMBER").trim().slice(0, 48);
     const memberId = String(user.app_metadata?.public_identity_member_id || "XELVYQ MEMBER");
-    return NextResponse.json({ name, memberId, brand: "XELVYQ AI" }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ name, memberId, brand: "XELVYQ AI", status: "active", verification: "email_verified" }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "This XELVYQ card link is invalid or unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
