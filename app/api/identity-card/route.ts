@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
     if (error || !user) return NextResponse.json({ error: "Sign in to create your personal XELVYQ card." }, { status: 401 });
 
     let displayName = "";
+    let action = "";
     try {
       const body = await request.json();
       if (typeof body.displayName === "string") displayName = body.displayName.trim().replace(/\s+/g, " ").slice(0, 48);
@@ -44,6 +45,11 @@ export async function POST(request: NextRequest) {
     const admin = adminClient();
     const { data: latest } = await admin.auth.admin.getUserById(user.id);
     const account = latest.user || user;
+    if (action === "revoke") {
+      const { error: revokeError } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...account.app_metadata, public_identity_card_status: "revoked" } });
+      if (revokeError) throw revokeError;
+      return NextResponse.json({ ok: true, status: "revoked" }, { headers: { "Cache-Control": "no-store" } });
+    }
     const secret = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     let token = typeof account.app_metadata?.public_identity_card_token === "string" ? account.app_metadata.public_identity_card_token : "";
     let memberId = typeof account.app_metadata?.public_identity_member_id === "string" ? account.app_metadata.public_identity_member_id : "";
