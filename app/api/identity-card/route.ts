@@ -17,7 +17,7 @@ async function encryptUserId(userId: string, secret: string) {
   const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + "|xelvyqai-public-card-v1"));
   const key = await crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt"]);
   const iv = randomBytes(12);
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(userId));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as unknown as BufferSource }, key, new TextEncoder().encode(userId));
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString("base64url");
 }
 
