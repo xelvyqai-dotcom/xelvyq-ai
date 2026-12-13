@@ -37,3 +37,12 @@
 .vaultForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.vaultForm label{display:flex;flex-direction:column;gap:7px;color:#cfc4eb;font-size:11px}.vaultForm input,.vaultForm textarea{width:100%;box-sizing:border-box;border:1px solid rgba(180,151,255,.25);border-radius:10px;background:#090a18;color:#fff;padding:12px;font:13px Manrope,Arial,sans-serif;outline:none}.vaultForm input:focus,.vaultForm textarea:focus{border-color:#9b7bff;box-shadow:0 0 0 3px rgba(132,91,255,.12)}.vaultForm textarea{resize:vertical;min-height:85px;grid-column:1/-1}.vaultForm>.primary{align-self:end;justify-content:center;min-height:42px}
 .vaultButtons{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.vaultButtons button{flex:1;justify-content:center}.vaultEntries{grid-column:1/-1;display:grid;gap:8px}.vaultEntries p{margin:0;padding:12px;border:1px solid rgba(174,143,255,.16);border-radius:9px;background:rgba(5,6,18,.4);color:#d8d0e9;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.vaultStatus{color:#c9b8ff;font-size:11px;margin:12px 0}.vaultFine{color:#827b94;font-size:10px;line-height:1.7;margin:14px 0 0}
 @media(max-width:600px){.vaultHeader{align-items:flex-start}.qrCard img{width:86px;height:86px}.vaultForm{grid-template-columns:1fr}.vaultForm>.primary{width:100%}.vaultButtons{display:grid;grid-template-columns:1fr}.vaultButtons button{width:100%}}
+
+
+.recoveryNotice,.recoveryBox{margin-top:18px;padding:18px;border:1px solid rgba(115,190,255,.28);border-radius:16px;background:rgba(28,74,112,.16);display:grid;gap:12px}
+.recoveryNotice strong{color:#ffcf78;letter-spacing:.08em;font-size:12px}
+.recoveryNotice p,.recoveryBox p{margin:0;color:rgba(235,244,255,.76);font-size:13px;line-height:1.6}
+.recoveryNotice code{display:block;padding:14px;border-radius:10px;background:rgba(0,0,0,.35);color:#fff;font-size:14px;line-height:1.9;overflow-wrap:anywhere;user-select:all}
+.recoveryBox strong{color:#fff}
+.recoveryBox label{display:grid;gap:8px;color:rgba(235,244,255,.85);font-size:13px}
+.recoveryBox input{width:100%;min-width:0;padding:12px;border-radius:9px;border:1px solid rgba(160,190,220,.3);background:rgba(0,0,0,.24);color:#fff}
