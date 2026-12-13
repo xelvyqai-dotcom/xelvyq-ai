@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Atom, AudioWaveform, Boxes, BrainCircuit, Command, Cpu, Layers3, Orbit, Scan, Sparkles, Workflow, Zap } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Atom, AudioWaveform, BrainCircuit, Layers3, Sparkles, Workflow, Zap } from "lucide-react";
 
 const features = [
   { number: "01", icon: BrainCircuit, title: "Think with intelligence", copy: "Explore ideas, understand complex topics and move from questions to clear next steps." },
