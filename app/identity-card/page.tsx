@@ -44,13 +44,19 @@ export default function IdentityCardPage() {
         body: JSON.stringify({ displayName: initialName }),
       }).then(async response => {
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not issue your card.");
+        if (!response.ok) {
+          if (result.status === "pending_email_verification") {
+            setCardStatus("PENDING VERIFICATION — Check your email and verify your address. Your card will activate after verification.");
+            return;
+          }
+          throw new Error(result.error || "Could not issue your card.");
+        }
         if (!active) return;
         setName(String(result.name).toUpperCase());
         setProfileName(String(result.name));
         setMemberId(result.memberId);
         setCardUrl(result.cardUrl);
-        setCardStatus("Your personal card link and member ID are ready.");
+        setCardStatus("ACTIVE — Your email is verified and your XELVYQ membership card is active.");
       }).catch(reason => {
         if (active) setCardStatus(reason instanceof Error ? reason.message : "Sign in to create your personal card.");
       });
@@ -205,7 +211,7 @@ export default function IdentityCardPage() {
       setName(String(result.name).toUpperCase());
       setMemberId(result.memberId);
       setCardUrl(result.cardUrl);
-      setCardStatus("Your card name has been updated.");
+      setCardStatus("ACTIVE — Your card name has been updated.");
     } catch (reason) {
       setCardStatus(reason instanceof Error ? reason.message : "Could not update your card.");
     }
