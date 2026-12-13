@@ -86,7 +86,6 @@ export default function WorkFromHomePage() {
         <div><span>03</span><div><h3>Do I need to pay to apply?</h3><p>No. Never pay anyone claiming they can guarantee you a job or secure selection with XELVYQ AI.</p></div></div>
       </section>
 
-      <footer className="remote-footer"><a className="remote-brand" href="/"><span className="remote-brand-mark">X</span><span>XELVYQ <i>AI</i></span></a><span>© {new Date().getFullYear()} XELVYQ AI · <a href="/privacy">Privacy</a></span></footer>
     </main>
   );
 }
