@@ -22,6 +22,8 @@ export default function IdentityCardPage() {
   const [recoveryInput, setRecoveryInput] = useState("");
   const [recoveryDisplay, setRecoveryDisplay] = useState("");
   const [recovered, setRecovered] = useState(false);
+  const [vaultMode, setVaultMode] = useState<"pin" | "recovery">("pin");
+  const [vaultKeyBytes, setVaultKeyBytes] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -52,7 +54,42 @@ export default function IdentityCardPage() {
   }
   function toBase64(bytes: Uint8Array) { return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")); }
   function fromBase64(value: string) { return Uint8Array.from(atob(value), char => char.charCodeAt(0)); }
-  function makeRecoveryPhrase() {\n    const words = ["amber","anchor","april","bamboo","beacon","birch","breeze","canyon","cobalt","comet","coral","dawn","delta","ember","falcon","forest","glacier","harbor","ivory","jasmine","lantern","maple","meadow","meteor","nectar","ocean","orbit","pebble","quartz","raven","silver","willow"];\n    const bytes = crypto.getRandomValues(new Uint8Array(12));\n    return Array.from(bytes, value => words[value % words.length]).join(" ");\n  }\n  async function saveVault(entries: string[], pin: string, _recoveryPhrase?: string) {
+  function makeRecoveryPhrase() {
+    const words = ["amber","anchor","april","bamboo","beacon","birch","breeze","canyon","cobalt","comet","coral","dawn","delta","ember","falcon","forest","glacier","harbor","ivory","jasmine","lantern","maple","meadow","meteor","nectar","ocean","orbit","pebble","quartz","raven","silver","willow"];
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    return Array.from(bytes, value => words[value & 31]).join(" ");
+  }
+  async function deriveSecretKey(secret: string, salt: Uint8Array) {
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt as unknown as BufferSource, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function saveVault(entries: string[], pin: string, phrase: string) {
+    const vaultKey = crypto.getRandomValues(new Uint8Array(32));
+    const pinSalt = crypto.getRandomValues(new Uint8Array(16)), recoverySalt = crypto.getRandomValues(new Uint8Array(16));
+    const pinIv = crypto.getRandomValues(new Uint8Array(12)), recoveryIv = crypto.getRandomValues(new Uint8Array(12)), dataIv = crypto.getRandomValues(new Uint8Array(12));
+    const pinKey = await deriveSecretKey(pin, pinSalt), recoveryKey = await deriveSecretKey(phrase, recoverySalt);
+    const pinWrap = await crypto.subtle.encrypt({ name: "AES-GCM", iv: pinIv as unknown as BufferSource }, pinKey, vaultKey as unknown as BufferSource);
+    const recoveryWrap = await crypto.subtle.encrypt({ name: "AES-GCM", iv: recoveryIv as unknown as BufferSource }, recoveryKey, vaultKey as unknown as BufferSource);
+    const dataKey = await crypto.subtle.importKey("raw", vaultKey as unknown as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]);
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: dataIv as unknown as BufferSource }, dataKey, new TextEncoder().encode(JSON.stringify(entries)));
+    localStorage.setItem(vaultStorageKey, JSON.stringify({ version: 2, pinSalt: toBase64(pinSalt), pinIv: toBase64(pinIv), pinWrap: toBase64(new Uint8Array(pinWrap)), recoverySalt: toBase64(recoverySalt), recoveryIv: toBase64(recoveryIv), recoveryWrap: toBase64(new Uint8Array(recoveryWrap)), dataIv: toBase64(dataIv), data: toBase64(new Uint8Array(data)) }));
+    setVaultExists(true); setVaultKeyBytes(toBase64(vaultKey));
+  }
+  async function persistVaultEntries(entries: string[]) {
+    const raw = localStorage.getItem(vaultStorageKey); if (!raw || !vaultKeyBytes) throw new Error("Vault key unavailable");
+    const record = JSON.parse(raw), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await crypto.subtle.importKey("raw", fromBase64(vaultKeyBytes) as unknown as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]);
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as unknown as BufferSource }, key, new TextEncoder().encode(JSON.stringify(entries)));
+    localStorage.setItem(vaultStorageKey, JSON.stringify({ ...record, dataIv: toBase64(iv), data: toBase64(new Uint8Array(data)) }));
+  }
+  async function readVaultEntries(record: any, keyBytes: Uint8Array) {
+    const key = await crypto.subtle.importKey("raw", keyBytes as unknown as BufferSource, { name: "AES-GCM" }, false, ["decrypt"]);
+    const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.dataIv) as unknown as BufferSource }, key, fromBase64(record.data) as unknown as BufferSource);
+    const entries = JSON.parse(new TextDecoder().decode(decrypted));
+    if (!Array.isArray(entries) || !entries.every((entry: unknown) => typeof entry === "string")) throw new Error("Invalid vault data");
+    return entries as string[];
+  }
+  async function saveVault(entries: string[], pin: string, _recoveryPhrase?: string) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const key = await deriveVaultKey(pin, salt);
@@ -67,24 +104,49 @@ export default function IdentityCardPage() {
       const raw = localStorage.getItem(vaultStorageKey);
       if (!raw) {
         if (vaultPin !== vaultConfirm) { setVaultStatus("PINs do not match."); return; }
-        await saveVault([], vaultPin);
-        setVaultEntries([]); setVaultUnlocked(true); setVaultStatus("Private vault created on this device."); return;
+        const phrase = makeRecoveryPhrase();
+        await saveVault([], vaultPin, phrase);
+        setVaultEntries([]); setVaultUnlocked(true); setRecoveryPhrase(phrase); setRecoveryDisplay(phrase);
+        setVaultStatus("Vault created. Write down your recovery phrase before continuing."); return;
       }
       const record = JSON.parse(raw);
-      const key = await deriveVaultKey(vaultPin, fromBase64(record.salt));
-      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) as unknown as ArrayBuffer }, key, fromBase64(record.data) as unknown as BufferSource);
-      const entries = JSON.parse(new TextDecoder().decode(decrypted));
-      if (!Array.isArray(entries) || !entries.every(entry => typeof entry === "string")) throw new Error("Invalid vault data");
-      setVaultEntries(entries); setVaultUnlocked(true); setVaultStatus("Vault unlocked.");
+      if (record.version === 1) {
+        const oldKey = await deriveVaultKey(vaultPin, fromBase64(record.salt));
+        const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) as unknown as BufferSource }, oldKey, fromBase64(record.data) as unknown as BufferSource);
+        const entries = JSON.parse(new TextDecoder().decode(decrypted));
+        if (!Array.isArray(entries) || !entries.every((entry: unknown) => typeof entry === "string")) throw new Error("Invalid vault data");
+        const phrase = makeRecoveryPhrase(); await saveVault(entries, vaultPin, phrase);
+        setVaultEntries(entries); setVaultUnlocked(true); setRecoveryPhrase(phrase); setRecoveryDisplay(phrase);
+        setVaultStatus("Existing vault upgraded. Write down your new recovery phrase."); return;
+      }
+      if (record.version !== 2) throw new Error("Unsupported vault version");
+      const pinKey = await deriveSecretKey(vaultPin, fromBase64(record.pinSalt));
+      const keyBytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.pinIv) as unknown as BufferSource }, pinKey, fromBase64(record.pinWrap) as unknown as BufferSource));
+      const entries = await readVaultEntries(record, keyBytes);
+      setVaultKeyBytes(toBase64(keyBytes)); setVaultEntries(entries); setVaultUnlocked(true); setVaultStatus("Vault unlocked.");
     } catch { setVaultStatus("Could not unlock. Check your PIN. Encrypted data remains unchanged."); }
+  }
+  async function recoverVault() {
+    setVaultStatus("");
+    try {
+      const raw = localStorage.getItem(vaultStorageKey); if (!raw) throw new Error("No vault found");
+      const record = JSON.parse(raw); if (record.version !== 2) throw new Error("Open this older vault with its PIN first to upgrade recovery.");
+      const phrase = recoveryInput.trim().toLowerCase().replace(/\\s+/g, " ");
+      if (phrase.split(" ").length !== 24) throw new Error("Enter all 24 words.");
+      const key = await deriveSecretKey(phrase, fromBase64(record.recoverySalt));
+      const keyBytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.recoveryIv) as unknown as BufferSource }, key, fromBase64(record.recoveryWrap) as unknown as BufferSource));
+      const entries = await readVaultEntries(record, keyBytes);
+      setVaultKeyBytes(toBase64(keyBytes)); setVaultEntries(entries); setVaultUnlocked(true); setRecovered(true); setRecoveryInput(""); setVaultMode("pin");
+      setVaultStatus("Recovery successful. Set a new PIN and write down the replacement phrase.");
+    } catch { setVaultStatus("Recovery failed. Check all 24 words and their order. Your vault is unchanged."); }
   }
   async function addVaultEntry() {
     const value = vaultEntry.trim(); if (!value) return;
     const next = [...vaultEntries, value].slice(-100);
-    try { await saveVault(next, vaultPin); setVaultEntries(next); setVaultEntry(""); setVaultStatus("Saved and encrypted on this device."); }
+    try { await persistVaultEntries(next); setVaultEntries(next); setVaultEntry(""); setVaultStatus("Saved and encrypted on this device."); }
     catch { setVaultStatus("Could not save this entry."); }
   }
-  function lockVault() { setVaultUnlocked(false); setVaultPin(""); setVaultConfirm(""); setVaultEntries([]); setVaultEntry(""); setRecoveryPhrase(""); setRecoveryDisplay(""); setRecoveryInput(""); setRecovered(false); setVaultStatus("Vault locked."); }
+  function lockVault() { setVaultUnlocked(false); setVaultPin(""); setVaultConfirm(""); setVaultEntries([]); setVaultEntry(""); setRecoveryPhrase(""); setRecoveryDisplay(""); setRecoveryInput(""); setVaultKeyBytes(""); setRecovered(false); setVaultMode("pin"); setVaultStatus("Vault locked."); }
   function resetVault() {
     if (!window.confirm("Permanently erase this device's encrypted vault? This cannot be undone.")) return;
     localStorage.removeItem(vaultStorageKey); lockVault(); setVaultExists(false); setVaultStatus("Encrypted vault erased from this device.");
