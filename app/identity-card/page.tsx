@@ -91,7 +91,7 @@ export default function IdentityCardPage() {
   }
   async function unlockVault() {
     setVaultStatus("");
-    if (!/^\\d{6,12}$/.test(vaultPin)) { setVaultStatus("Use a PIN of 6–12 digits."); return; }
+    if (!/^\d{6,12}$/.test(vaultPin)) { setVaultStatus("Use a PIN of 6–12 digits."); return; }
     try {
       const raw = localStorage.getItem(vaultStorageKey);
       if (!raw) {
@@ -123,7 +123,7 @@ export default function IdentityCardPage() {
     try {
       const raw = localStorage.getItem(vaultStorageKey); if (!raw) throw new Error("No vault found");
       const record = JSON.parse(raw); if (record.version !== 2) throw new Error("Open this older vault with its PIN first to upgrade recovery.");
-      const phrase = recoveryInput.trim().toLowerCase().replace(/\\s+/g, " ");
+      const phrase = recoveryInput.trim().toLowerCase().replace(/\s+/g, " ");
       if (phrase.split(" ").length !== 24) throw new Error("Enter all 24 words.");
       const key = await deriveSecretKey(phrase, fromBase64(record.recoverySalt));
       const keyBytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.recoveryIv) as unknown as BufferSource }, key, fromBase64(record.recoveryWrap) as unknown as BufferSource));
