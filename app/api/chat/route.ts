@@ -650,6 +650,7 @@ export async function POST(request: NextRequest) {
       ],
     }));
 
+    const complexRequest = isComplexQuestion(messages[messages.length - 1].content);
     const requestPayload: Record<string, unknown> = {
       system_instruction: {
         parts: [{
@@ -659,9 +660,12 @@ export async function POST(request: NextRequest) {
       contents,
       generationConfig: {
         temperature: 0.5,
-        maxOutputTokens: 4096,
-        // Higher reasoning effort for complex questions; medium for everyday chat.
-        thinkingConfig: { thinkingLevel: isComplexQuestion(messages[messages.length - 1].content) ? "high" : "medium" },
+        // Keep everyday replies quick; reserve the larger response budget for
+        // multi-step, technical, and otherwise complex requests.
+        maxOutputTokens: complexRequest ? 4096 : 2048,
+        // Low thinking is faster for routine chat; complex work retains medium
+        // reasoning without forcing high-latency deliberation on every prompt.
+        thinkingConfig: { thinkingLevel: complexRequest ? "medium" : "low" },
       },
     };
     if (researchMode) requestPayload.tools = [{ googleSearch: {} }];
