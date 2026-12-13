@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Atom, AudioWaveform, BrainCircuit, Layers3, Sparkles, Workflow, Zap } from "lucide-react";
 
 const features = [
-  { number: "01", icon: BrainCircuit, title: "Think with intelligence", copy: "Explore ideas, understand complex topics and move from questions to clear next steps." },
-  { number: "02", icon: Layers3, title: "Create without friction", copy: "Shape writing, concepts and creative work in one focused AI workspace." },
-  { number: "03", icon: Workflow, title: "Turn plans into progress", copy: "Break ambitious goals into structured workflows, with review points along the way." },
+  { number: "01", icon: BrainCircuit, title: "Think with intelligence", copy: "Shape an idea into a concept, script, storyboard and production-ready shot plan with AI Director." },
+  { number: "02", icon: Layers3, title: "Create without friction", copy: "Create images and videos, then bring your scenes together in a complete creative studio." },
+  { number: "03", icon: Workflow, title: "Turn plans into progress", copy: "Edit, refine and assemble your work into a finished film — all inside one connected AI workspace." },
 ];
 
 export default function Home() {
@@ -22,8 +22,8 @@ export default function Home() {
         <div className="future-grid-glow" aria-hidden="true"/>
         <div className="future-hero-copy">
           <div className="future-eyebrow"><span className="future-live-dot"/> AN INTELLIGENT SPACE FOR WHAT'S NEXT</div>
-          <h1>Make room for<br/><span>what’s possible.</span></h1>
-          <p className="future-lede">A new way to think, create and move forward. Meet your AI workspace, designed for ideas that go further.</p>
+          <h1>Think beyond.<br/><span>Build what’s next.</span></h1>
+          <p className="future-lede">More than another AI chatbot. Chat, create images, make videos, edit films and turn your ideas into something real — all in one connected AI platform.</p>
           <div className="future-hero-actions"><Link className="future-primary" href="/workspace">Enter XELVYQ AI <ArrowUpRight size={17}/></Link><a className="future-secondary" href="#platform">Discover the platform <ArrowDown size={15}/></a></div>
           <div className="future-proof"><span><i/> AI workspace</span><span><i/> Creative tools</span><span><i/> Connected workflows</span></div>
         </div>
@@ -40,25 +40,25 @@ export default function Home() {
 
       <section className="future-intro future-reveal" id="platform">
         <div className="future-section-label"><span>01 / THE PLATFORM</span><span>INTELLIGENCE, IN MOTION</span></div>
-        <div className="future-intro-grid"><h2>Not just answers.<br/><em>A better way forward.</em></h2><p>Bring your questions, ambitions and unfinished ideas. XELVYQ AI brings helpful intelligence and creative tools into one space, so you can focus on making progress.</p></div>
+        <div className="future-intro-grid"><h2>Not just answers.<br/><em>A better way forward.</em></h2><p>XELVYQ AI is being built as one connected creative platform: bring an idea, shape it with AI Director, create images and videos, edit your film and bring the finished vision to life — without jumping between five different apps.</p></div>
         <div className="future-statement-line"><span>THINK</span><b>·</b><span>CREATE</span><b>·</b><span>BUILD</span><b>·</b><span>EVOLVE</span></div>
       </section>
 
       <section className="future-capabilities" id="capabilities">
         <div className="future-section-label"><span>02 / CAPABILITIES</span><span>BUILT FOR MOMENTUM</span></div>
-        <div className="future-cap-heading"><h2>One space.<br/><em>More possibilities.</em></h2><p>Move between exploration, creation and execution without losing your flow.</p></div>
+        <div className="future-cap-heading"><h2>One space.<br/><em>More possibilities.</em></h2><p>From your first idea to the final film, the tools work together in one place.</p></div>
         <div className="future-feature-grid">{features.map((feature) => { const Icon = feature.icon; return <article className="future-feature-card future-reveal" key={feature.number}><div className="future-feature-top"><span>{feature.number} / 03</span><Icon size={22}/></div><h3>{feature.title}</h3><p>{feature.copy}</p><span className="future-feature-line"/></article>; })}</div>
       </section>
 
       <section className="future-deep future-reveal">
         <div className="future-deep-art"><div className="deep-ring deep-ring-one"/><div className="deep-ring deep-ring-two"/><div className="deep-ring deep-ring-three"/><div className="deep-chip"><Atom size={31}/><span>EXPLORE THE UNKNOWN</span></div></div>
-        <div className="future-deep-copy"><div className="future-section-label"><span>03 / YOUR NEXT MOVE</span></div><h2>Big ideas deserve<br/><em>space to grow.</em></h2><p>Start with a single prompt. Build toward something bigger. Your next chapter begins with a conversation.</p><Link className="future-primary" href="/workspace">Start exploring <ArrowRight size={17}/></Link></div>
+        <div className="future-deep-copy"><div className="future-section-label"><span>03 / YOUR NEXT MOVE</span></div><h2>Big ideas deserve<br/><em>space to grow.</em></h2><p>Chat, create images, make videos and edit films. XELVYQ AI is designed to help turn your imagination into something real.</p><Link className="future-primary" href="/workspace">Start exploring <ArrowRight size={17}/></Link></div>
       </section>
 
       <section className="future-final future-reveal">
         <div className="future-final-kicker"><Zap size={14}/> THE FUTURE IS A WORK IN PROGRESS</div>
         <h2>Ready when<br/><em>you are.</em></h2>
-        <p>Step into a workspace made for curiosity, clarity and creation.</p>
+        <p>One AI platform for chat, image creation, video generation and film editing. Think beyond. Build what’s next.</p>
         <Link className="future-primary" href="/workspace">Launch XELVYQ AI <ArrowUpRight size={17}/></Link>
         <div className="future-final-orb" aria-hidden="true"><div/><div/><div/></div>
       </section>
