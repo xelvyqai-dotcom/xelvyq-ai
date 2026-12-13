@@ -26,6 +26,26 @@ export default function IdentityCardPage() {
     return () => { active = false; };
   }, []);
 
+  const [nfcStatus, setNfcStatus] = useState("");
+  const cardUrl = "https://xelvyqai.live/identity-card";
+
+  async function writeNfc() {
+    setNfcStatus("");
+    try {
+      if (!("NDEFReader" in window)) {
+        setNfcStatus("This browser cannot write NFC tags. On iPhone, use the NFC Tools app; on Android, open this page in Chrome.");
+        return;
+      }
+      // @ts-expect-error Web NFC is not yet included in every TypeScript DOM library.
+      const ndef = new window.NDEFReader();
+      await ndef.write({ records: [{ recordType: "url", data: cardUrl }] });
+      setNfcStatus("NFC tag programmed. Tap it with a phone to open your XELVYQ identity card.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "NFC write was cancelled or unavailable.";
+      setNfcStatus(message);
+    }
+  }
+
   async function copyId() {
     try {
       await navigator.clipboard.writeText(memberId);
@@ -86,12 +106,27 @@ export default function IdentityCardPage() {
         <p className={styles.hint}>Tap “Flip card” to turn your identity card.</p>
       </section>
 
+      <section className={styles.nfcPanel}>
+        <div className={styles.nfcIcon}><Wifi size={25}/></div>
+        <div className={styles.nfcCopy}>
+          <span className={styles.eyebrow}>TAP-TO-OPEN / NFC</span>
+          <h2>Make it a real tap card.</h2>
+          <p>Write your XELVYQ identity link to a blank NFC card or tag. After programming, a phone tap opens this page.</p>
+          <div className={styles.nfcActions}>
+            <button type="button" className={styles.primary} onClick={writeNfc}><Wifi size={16}/> Write NFC tag</button>
+            <button type="button" className={styles.secondary} onClick={() => { void navigator.clipboard.writeText(cardUrl); setNfcStatus("Identity link copied. Paste it into your NFC writing app."); }}><Copy size={16}/> Copy NFC link</button>
+          </div>
+          {nfcStatus && <p className={styles.nfcStatus} role="status">{nfcStatus}</p>}
+          <p className={styles.nfcNote}>You need a blank NFC NTAG213 / NTAG215 card or sticker. Direct browser writing is supported on compatible Android Chrome devices over HTTPS. On iPhone, use an NFC writing app such as NFC Tools to write this URL as a URL/URI record.</p>
+        </div>
+      </section>
+
       <section className={styles.actions}>
         <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong></div>
         <button type="button" className={styles.secondary} onClick={copyId}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Copied" : "Copy ID"}</button>
         <button type="button" className={styles.primary} onClick={printCard}><Download size={16}/> Save / Print card</button>
       </section>
-      <p className={styles.disclaimer}><ShieldCheck size={14}/> Digital membership concept only. It is not a government ID, payment card, NFC credential, or independently verified identity.</p>
+      <p className={styles.disclaimer}><ShieldCheck size={14}/> Digital membership concept only. It is not a government ID, payment card, access credential, or independently verified identity. NFC only opens the public profile URL; it does not authenticate the holder.</p>
       <footer className={styles.footer}><span>XELVYQ AI</span><span>Think beyond. Build what’s next.</span></footer>
     </main>
   );
