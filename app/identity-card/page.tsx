@@ -8,6 +8,8 @@ import styles from "./identity-card.module.css";
 export default function IdentityCardPage() {
   const [name, setName] = useState("XELVYQ MEMBER");
   const [email, setEmail] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [cardStatus, setCardStatus] = useState("");
   const [memberId, setMemberId] = useState("MEMBER");
   const [flipped, setFlipped] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -32,16 +34,33 @@ export default function IdentityCardPage() {
       if (!active || !data.user) return;
       const user = data.user;
       const label = user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "XELVYQ MEMBER";
-      setName(String(label).toUpperCase());
+      const initialName = String(label).trim().slice(0, 48);
+      setName(initialName.toUpperCase());
+      setProfileName(initialName);
       setEmail(user.email || "");
-      setMemberId(user.id ? "XQ-" + user.id.replace(/-/g, "").slice(0, 10).toUpperCase() : "MEMBER");
+      void fetch("/api/identity-card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: initialName }),
+      }).then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not issue your card.");
+        if (!active) return;
+        setName(String(result.name).toUpperCase());
+        setProfileName(String(result.name));
+        setMemberId(result.memberId);
+        setCardUrl(result.cardUrl);
+        setCardStatus("Your personal card link and member ID are ready.");
+      }).catch(reason => {
+        if (active) setCardStatus(reason instanceof Error ? reason.message : "Sign in to create your personal card.");
+      });
     }).catch(() => {});
     return () => { active = false; };
   }, []);
 
   const [nfcStatus, setNfcStatus] = useState("");
   const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
-  const cardUrl = "https://xelvyqai.live/identity-card";
+  const [cardUrl, setCardUrl] = useState("https://xelvyqai.live/identity-card");
   const vaultStorageKey = "xelvyq_private_vault_v1";
 
   useEffect(() => {
@@ -172,6 +191,26 @@ export default function IdentityCardPage() {
     }
   }
 
+  async function saveCardName() {
+    const nextName = profileName.trim().replace(/\s+/g, " ").slice(0, 48);
+    if (!nextName) { setCardStatus("Enter the name you want displayed on your card."); return; }
+    try {
+      const response = await fetch("/api/identity-card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: nextName }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update your card.");
+      setName(String(result.name).toUpperCase());
+      setMemberId(result.memberId);
+      setCardUrl(result.cardUrl);
+      setCardStatus("Your card name has been updated.");
+    } catch (reason) {
+      setCardStatus(reason instanceof Error ? reason.message : "Could not update your card.");
+    }
+  }
+
   async function copyId() {
     try {
       await navigator.clipboard.writeText(memberId);
@@ -213,7 +252,6 @@ export default function IdentityCardPage() {
                   <small>IDENTITY HOLDER</small><strong className={styles.holder}>{name}</strong>
                   <small>MEMBER REFERENCE</small><strong className={styles.idText}>{memberId}</strong>
                   <small>ACCESS</small><strong> XELVYQ AI MEMBER</strong>
-                  {email && <span className={styles.email}>{email}</span>}
                 </div>
                 <div className={styles.orb}><div className={styles.orbX}>X</div><span>INTELLIGENCE<br/>NETWORK</span></div>
               </div>
@@ -305,6 +343,17 @@ export default function IdentityCardPage() {
         <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong></div>
         <button type="button" className={styles.secondary} onClick={copyId}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Copied" : "Copy ID"}</button>
         <button type="button" className={styles.primary} onClick={printCard}><Download size={16}/> Save / Print card</button>
+      </section>
+      <section className={styles.vaultPanel}>
+        <span className={styles.eyebrow}>APPLICANT PROFILE</span>
+        <h2>Make this card yours.</h2>
+        <p>Enter the name you want shown on your public member card. XELVYQ generates your member reference automatically from your account.</p>
+        <div className={styles.vaultForm}>
+          <label>Cardholder name<input value={profileName} maxLength={48} onChange={event => setProfileName(event.target.value)} placeholder="Your name"/></label>
+          <button type="button" className={styles.primary} onClick={() => { void saveCardName(); }}>Save card name</button>
+        </div>
+        {cardStatus && <p className={styles.vaultStatus} role="status">{cardStatus}</p>}
+        <div className={styles.nfcLink}><span>PERSONAL CARD LINK</span><code>{cardUrl}</code><button type="button" onClick={() => { void navigator.clipboard.writeText(cardUrl).then(() => setCardStatus("Personal card link copied.")); }} aria-label="Copy personal card link"><Copy size={14}/></button></div>
       </section>
       <p className={styles.disclaimer}><ShieldCheck size={14}/> Digital membership concept only. It is not a government ID, payment card, access credential, or independently verified identity. NFC only opens the public profile URL; it does not authenticate the holder.</p>
       <footer className={styles.footer}><span>XELVYQ AI</span><span>Think beyond. Build what’s next.</span></footer>
