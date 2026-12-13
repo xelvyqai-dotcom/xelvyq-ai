@@ -18,6 +18,10 @@ export default function IdentityCardPage() {
   const [vaultExists, setVaultExists] = useState(false);
   const [vaultStatus, setVaultStatus] = useState("");
   const [vaultEntries, setVaultEntries] = useState<string[]>([]);
+  const [recoveryPhrase, setRecoveryPhrase] = useState("");
+  const [recoveryInput, setRecoveryInput] = useState("");
+  const [recoveryDisplay, setRecoveryDisplay] = useState("");
+  const [recovered, setRecovered] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +84,7 @@ export default function IdentityCardPage() {
     try { await saveVault(next, vaultPin); setVaultEntries(next); setVaultEntry(""); setVaultStatus("Saved and encrypted on this device."); }
     catch { setVaultStatus("Could not save this entry."); }
   }
-  function lockVault() { setVaultUnlocked(false); setVaultPin(""); setVaultConfirm(""); setVaultEntries([]); setVaultEntry(""); setVaultStatus("Vault locked."); }
+  function lockVault() { setVaultUnlocked(false); setVaultPin(""); setVaultConfirm(""); setVaultEntries([]); setVaultEntry(""); setRecoveryPhrase(""); setRecoveryDisplay(""); setRecoveryInput(""); setRecovered(false); setVaultStatus("Vault locked."); }
   function resetVault() {
     if (!window.confirm("Permanently erase this device's encrypted vault? This cannot be undone.")) return;
     localStorage.removeItem(vaultStorageKey); lockVault(); setVaultExists(false); setVaultStatus("Encrypted vault erased from this device.");
@@ -209,11 +213,28 @@ export default function IdentityCardPage() {
           <button type="button" className={styles.primary} onClick={() => { void unlockVault(); }}>{vaultExists ? "Unlock vault" : "Create secure vault"}</button>
         </div> : <div className={styles.vaultForm}>
           <label>Private note / personal information<textarea value={vaultEntry} onChange={event => setVaultEntry(event.target.value)} placeholder="Add a private note. Avoid storing passwords, bank details or government ID numbers." rows={3}/></label>
+          {recoveryDisplay && <div className={styles.recoveryNotice}>
+            <strong>IMPORTANT — WRITE THIS DOWN NOW</strong>
+            <p>Your one-time recovery phrase. Store it on paper in a physically secure place. Do not put it in Notes, screenshots, email, cloud storage or messages. XELVYQ cannot retrieve it for you.</p>
+            <code>{recoveryDisplay}</code>
+            <button type="button" className={styles.secondary} onClick={() => { setRecoveryDisplay(""); setVaultStatus("Recovery phrase hidden. Keep your physical copy safe."); }}>I have written it down</button>
+          </div>}
+          {recovered && <div className={styles.recoveryBox}>
+            <strong>Set a new PIN after recovery</strong>
+            <label>New 6–12 digit PIN<input type="password" inputMode="numeric" maxLength={12} value={vaultPin} onChange={event => setVaultPin(event.target.value)} placeholder="New PIN"/></label>
+            <button type="button" className={styles.secondary} onClick={async () => {
+              if (!/^\d{6,12}$/.test(vaultPin)) { setVaultStatus("Choose a new PIN of 6–12 digits."); return; }
+              const phrase = makeRecoveryPhrase();
+              await saveVault(vaultEntries, vaultPin, phrase);
+              setRecoveryPhrase(phrase); setRecoveryDisplay(phrase); setRecovered(false);
+              setVaultStatus("New PIN saved. Write down your new recovery phrase.");
+            }}>Save new PIN</button>
+          </div>}
           <div className={styles.vaultButtons}><button type="button" className={styles.primary} onClick={() => { void addVaultEntry(); }}>Encrypt & save</button><button type="button" className={styles.secondary} onClick={lockVault}>Lock vault</button><button type="button" className={styles.secondary} onClick={resetVault}>Erase vault</button></div>
           <div className={styles.vaultEntries}>{vaultEntries.length ? vaultEntries.map((entry,index) => <p key={index}>{entry}</p>) : <p>Your vault is empty. Add your first private note above.</p>}</div>
         </div>}
         {vaultStatus && <p className={styles.vaultStatus} role="status">{vaultStatus}</p>}
-        <p className={styles.vaultFine}>AES-256-GCM encryption with a PIN-derived key (PBKDF2-SHA-256, 310,000 iterations). Vault data stays in this browser's local storage and is not synced or backed up. Clearing browser data or losing this device can permanently erase it. This is a device-local prototype, not a professionally audited password manager. The QR code contains only your public identity URL—never your PIN or private data.</p>
+        <p className={styles.vaultFine}>AES-256-GCM encryption with PIN- and recovery-phrase-derived keys (PBKDF2-SHA-256, 310,000 iterations). Keep the recovery phrase on paper only. If you forget the PIN and lose the phrase, recovery is impossible. Vault data stays in this browser's local storage and is not synced or backed up. Clearing browser data or losing this device can permanently erase it. This is a device-local prototype, not a professionally audited password manager. The QR code contains only your public identity URL—never your PIN or private data.</p>
       </section>
 
       <section className={styles.actions}>
