@@ -11,6 +11,13 @@ export default function IdentityCardPage() {
   const [memberId, setMemberId] = useState("MEMBER");
   const [flipped, setFlipped] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [vaultPin, setVaultPin] = useState("");
+  const [vaultConfirm, setVaultConfirm] = useState("");
+  const [vaultEntry, setVaultEntry] = useState("");
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [vaultExists, setVaultExists] = useState(false);
+  const [vaultStatus, setVaultStatus] = useState("");
+  const [vaultEntries, setVaultEntries] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +36,55 @@ export default function IdentityCardPage() {
   const [nfcStatus, setNfcStatus] = useState("");
   const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
   const cardUrl = "https://xelvyqai.live/identity-card";
+  const vaultStorageKey = "xelvyq_private_vault_v1";
+
+  useEffect(() => {
+    try { setVaultExists(Boolean(localStorage.getItem(vaultStorageKey))); } catch {}
+  }, []);
+
+  async function deriveVaultKey(pin: string, salt: Uint8Array) {
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  function toBase64(bytes: Uint8Array) { return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")); }
+  function fromBase64(value: string) { return Uint8Array.from(atob(value), char => char.charCodeAt(0)); }
+  async function saveVault(entries: string[], pin: string) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveVaultKey(pin, salt);
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(entries)));
+    localStorage.setItem(vaultStorageKey, JSON.stringify({ version: 1, salt: toBase64(salt), iv: toBase64(iv), data: toBase64(new Uint8Array(encrypted)) }));
+    setVaultExists(true);
+  }
+  async function unlockVault() {
+    setVaultStatus("");
+    if (!/^\\d{6,12}$/.test(vaultPin)) { setVaultStatus("Use a PIN of 6–12 digits."); return; }
+    try {
+      const raw = localStorage.getItem(vaultStorageKey);
+      if (!raw) {
+        if (vaultPin !== vaultConfirm) { setVaultStatus("PINs do not match."); return; }
+        await saveVault([], vaultPin);
+        setVaultEntries([]); setVaultUnlocked(true); setVaultStatus("Private vault created on this device."); return;
+      }
+      const record = JSON.parse(raw);
+      const key = await deriveVaultKey(vaultPin, fromBase64(record.salt));
+      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) }, key, fromBase64(record.data));
+      const entries = JSON.parse(new TextDecoder().decode(decrypted));
+      if (!Array.isArray(entries) || !entries.every(entry => typeof entry === "string")) throw new Error("Invalid vault data");
+      setVaultEntries(entries); setVaultUnlocked(true); setVaultStatus("Vault unlocked.");
+    } catch { setVaultStatus("Could not unlock. Check your PIN. Encrypted data remains unchanged."); }
+  }
+  async function addVaultEntry() {
+    const value = vaultEntry.trim(); if (!value) return;
+    const next = [...vaultEntries, value].slice(-100);
+    try { await saveVault(next, vaultPin); setVaultEntries(next); setVaultEntry(""); setVaultStatus("Saved and encrypted on this device."); }
+    catch { setVaultStatus("Could not save this entry."); }
+  }
+  function lockVault() { setVaultUnlocked(false); setVaultPin(""); setVaultConfirm(""); setVaultEntries([]); setVaultEntry(""); setVaultStatus("Vault locked."); }
+  function resetVault() {
+    if (!window.confirm("Permanently erase this device's encrypted vault? This cannot be undone.")) return;
+    localStorage.removeItem(vaultStorageKey); lockVault(); setVaultExists(false); setVaultStatus("Encrypted vault erased from this device.");
+  }
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
@@ -140,6 +196,24 @@ export default function IdentityCardPage() {
           <div className={styles.nfcLink}><span>IDENTITY URL</span><code>{cardUrl}</code><button type="button" onClick={() => { void copyNfcLink(); }} aria-label="Copy identity URL"><Copy size={14}/></button></div>
           <p className={styles.nfcNote}>Use a blank NFC NTAG213 or NTAG215 card/sticker. The tag stores only a public URL; it does not verify identity, sign users in, or grant secure access.</p>
         </div>
+      </section>
+
+      <section className={styles.vaultPanel}>
+        <div className={styles.vaultHeader}>
+          <div><span className={styles.eyebrow}><ShieldCheck size={14}/> XELVYQ PRIVATE VAULT</span><h2>Your personal space. PIN protected.</h2><p>Save private notes in an encrypted vault on this device. Your PIN is never stored.</p></div>
+          <div className={styles.qrCard}><img src={"https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=8&data=" + encodeURIComponent(cardUrl)} alt="QR code for public XELVYQ identity card"/><small>PUBLIC ID LINK</small></div>
+        </div>
+        {!vaultUnlocked ? <div className={styles.vaultForm}>
+          <label>{vaultExists ? "Enter your 6–12 digit PIN" : "Create a 6–12 digit PIN"}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultPin} onChange={event => setVaultPin(event.target.value)} placeholder="••••••"/></label>
+          {!vaultExists && <label>Confirm PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={vaultConfirm} onChange={event => setVaultConfirm(event.target.value)} placeholder="Repeat your PIN"/></label>}
+          <button type="button" className={styles.primary} onClick={() => { void unlockVault(); }}>{vaultExists ? "Unlock vault" : "Create secure vault"}</button>
+        </div> : <div className={styles.vaultForm}>
+          <label>Private note / personal information<textarea value={vaultEntry} onChange={event => setVaultEntry(event.target.value)} placeholder="Add a private note. Avoid storing passwords, bank details or government ID numbers." rows={3}/></label>
+          <div className={styles.vaultButtons}><button type="button" className={styles.primary} onClick={() => { void addVaultEntry(); }}>Encrypt & save</button><button type="button" className={styles.secondary} onClick={lockVault}>Lock vault</button><button type="button" className={styles.secondary} onClick={resetVault}>Erase vault</button></div>
+          <div className={styles.vaultEntries}>{vaultEntries.length ? vaultEntries.map((entry,index) => <p key={index}>{entry}</p>) : <p>Your vault is empty. Add your first private note above.</p>}</div>
+        </div>}
+        {vaultStatus && <p className={styles.vaultStatus} role="status">{vaultStatus}</p>}
+        <p className={styles.vaultFine}>AES-256-GCM encryption with a PIN-derived key (PBKDF2-SHA-256, 310,000 iterations). Vault data stays in this browser's local storage and is not synced or backed up. Clearing browser data or losing this device can permanently erase it. This is a device-local prototype, not a professionally audited password manager. The QR code contains only your public identity URL—never your PIN or private data.</p>
       </section>
 
       <section className={styles.actions}>
