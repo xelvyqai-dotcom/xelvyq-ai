@@ -777,6 +777,19 @@ export default function Home() {
                 </div>
               </section>
               <div className="welcome-note"><Sparkles size={13} /> Your ideas, accelerated by AI.</div>
+              <section className="core-command-center" aria-label="XELVYQ CORE command centre">
+                <div className="core-command-heading">
+                  <div><span className="core-kicker"><span className={`core-state-dot ${listening || recording ? "active" : busy ? "thinking" : speaking ? "speaking" : ""}`} /> XELVYQ CORE</span><h2>Your command centre.</h2><p>A connected way to think, create and move work forward.</p></div>
+                  <div className={`core-orb ${listening || recording ? "is-listening" : busy ? "is-thinking" : speaking ? "is-speaking" : ""}`} aria-hidden="true"><span /><i /><b /></div>
+                </div>
+                <div className="core-command-grid">
+                  <button type="button" className="core-command-card" onClick={startVoiceInput}><span className="core-command-icon">◉</span><strong>{listening || recording ? "Listening now" : "Talk to CORE"}</strong><small>Speak a request naturally</small><span className="core-command-arrow">↗</span></button>
+                  <button type="button" className="core-command-card" onClick={() => setInput("Help me plan my day. Ask what matters most, then organise my priorities into a realistic schedule.")}><span className="core-command-icon">⌁</span><strong>Plan my day</strong><small>Shape priorities into a clear plan</small><span className="core-command-arrow">↗</span></button>
+                  <button type="button" className="core-command-card" onClick={() => setInput("Help me turn this idea into a complete project plan with milestones, tasks and next actions: ")}><span className="core-command-icon">◇</span><strong>Build an idea</strong><small>Move from concept to next steps</small><span className="core-command-arrow">↗</span></button>
+                  <a className="core-command-card" href="/studio"><span className="core-command-icon">✧</span><strong>Open Creative Studio</strong><small>Continue into the creative workspace</small><span className="core-command-arrow">↗</span></a>
+                </div>
+                <div className="core-command-foot"><span><i /> CONTEXT-AWARE WORKSPACE</span><span>YOU STAY IN CONTROL</span></div>
+              </section>
             </div>
           ) : (
             <div className="messages">
