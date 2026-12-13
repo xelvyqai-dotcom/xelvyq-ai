@@ -19,6 +19,7 @@ const groups = [
       ["XELVYQ AI workspace", "/"],
       ["Explore the platform", "/"],
       ["Plans & pricing", "/pricing"],
+      ["Digital identity card", "/identity-card"],
       ["Meet the founder", "/founder"],
     ],
   },
@@ -92,6 +93,7 @@ export default function SiteFooter() {
           <div>
             <a href="/privacy">Privacy &amp; data policy</a>
             <a href="/founder">Founder</a>
+            <a href="/identity-card">Digital identity card</a>
           </div>
         </div>
       </div>
