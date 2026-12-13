@@ -836,3 +836,33 @@ h1{
 @media(prefers-reduced-motion:reduce){.future-home *{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
 @media(max-width:850px){.future-hero{grid-template-columns:1fr;min-height:auto;padding-top:90px;padding-bottom:95px}.future-hero-copy{max-width:700px}.future-visual{height:420px;margin-top:20px}.future-intro-grid,.future-deep{grid-template-columns:1fr;gap:28px}.future-feature-grid{grid-template-columns:1fr}.future-feature-card{min-height:210px}.future-feature-card h3{margin-top:35px}.future-deep-art{order:2}.future-deep-copy{order:1}.future-cap-heading{align-items:start;flex-direction:column}.future-intro,.future-capabilities,.future-deep{padding-top:85px;padding-bottom:85px}}
 @media(max-width:560px){.future-nav{height:65px;padding:0 15px}.future-nav-links{display:none}.future-nav-actions{gap:13px}.future-signin{font-size:11px}.future-launch{padding:10px 13px;font-size:10px}.future-brand{font-size:12px;letter-spacing:1.3px}.future-brand-mark{width:29px;height:29px}.future-hero{padding:72px 21px 82px}.future-hero h1{font-size:clamp(45px,13vw,66px);letter-spacing:-3px}.future-lede{font-size:13px}.future-hero-actions{gap:17px}.future-proof{gap:12px;font-size:8px;margin-top:35px}.future-visual{height:330px;transform:scale(.82);margin:-2px -35px}.future-core{width:130px;height:130px}.future-core span{font-size:48px}.orbit-a{width:320px;height:145px}.orbit-b{width:280px;height:280px}.orbit-c{width:350px;height:190px}.float-top{right:-2%}.float-bottom{left:-3%}.future-scroll{left:21px;bottom:24px}.future-intro,.future-capabilities,.future-deep{padding:72px 22px}.future-section-label{font-size:8px;letter-spacing:1px}.future-intro-grid{margin-top:37px}.future-intro h2,.future-cap-heading h2,.future-deep-copy h2{font-size:43px;letter-spacing:-2px}.future-intro-grid p,.future-cap-heading p,.future-deep-copy p,.future-final p{font-size:13px}.future-statement-line{gap:10px;font-size:8px;letter-spacing:1px;margin-top:55px}.future-feature-card{padding:21px}.future-deep-art{height:280px;transform:scale(.85)}.future-final{padding-top:85px;min-height:430px}.future-final h2{font-size:56px;letter-spacing:-3px}}
+
+
+/* XELVYQ CORE — original command-centre experience */
+.core-command-center{width:100%;max-width:790px;margin:31px auto 8px;padding:22px;border:1px solid rgba(153,165,255,.2);border-radius:20px;background:linear-gradient(145deg,rgba(19,24,42,.88),rgba(10,14,25,.92));box-shadow:0 22px 65px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045);text-align:left;position:relative;overflow:hidden}
+.core-command-center:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 90% 0,rgba(125,139,255,.14),transparent 38%)}
+.core-command-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative}
+.core-kicker{display:flex;align-items:center;gap:8px;color:#aeb3ff;font:9px 'DM Mono',monospace;letter-spacing:1.7px}
+.core-state-dot{width:6px;height:6px;border-radius:50%;background:#7fe0c7;box-shadow:0 0 12px #7fe0c7}
+.core-state-dot.active{background:#c1a7ff;box-shadow:0 0 14px #c1a7ff;animation:core-blink .8s infinite alternate}
+.core-state-dot.thinking{background:#91a3ff;box-shadow:0 0 14px #91a3ff;animation:core-blink .55s infinite alternate}
+.core-state-dot.speaking{background:#8de4d4;box-shadow:0 0 14px #8de4d4;animation:core-blink 1s infinite alternate}
+.core-command-heading h2{margin:10px 0 5px;color:#f2f4ff;font:650 22px Manrope,sans-serif;letter-spacing:-.8px}
+.core-command-heading p{margin:0;color:#929db5;font-size:11px;line-height:1.65}
+.core-orb{width:54px;height:54px;flex:0 0 54px;border:1px solid rgba(169,174,255,.48);border-radius:18px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 40% 35%,#7276d7,#25274e 58%,#101526);box-shadow:0 0 32px rgba(112,123,255,.2),inset 0 0 18px rgba(210,214,255,.15);transform:rotate(-8deg)}
+.core-orb span{width:17px;height:17px;border:1px solid #dfe2ff;border-radius:6px;transform:rotate(45deg);box-shadow:0 0 14px #c6caff}
+.core-orb i,.core-orb b{position:absolute;inset:-7px;border:1px solid rgba(157,167,255,.25);border-radius:50%;transform:rotateX(65deg)}
+.core-orb b{inset:-11px;transform:rotateY(65deg);border-color:rgba(122,222,208,.2)}
+.core-orb.is-listening,.core-orb.is-thinking,.core-orb.is-speaking{animation:core-react 1.6s ease-in-out infinite}
+.core-command-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:21px;position:relative}
+.core-command-card{min-width:0;min-height:112px;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:13px 11px;text-align:left;text-decoration:none;border:1px solid rgba(155,177,220,.14);border-radius:13px;background:rgba(255,255,255,.025);color:#eef0ff;transition:transform .2s,border-color .2s,background .2s}
+.core-command-card:hover{transform:translateY(-3px);border-color:rgba(160,166,255,.48);background:rgba(130,137,255,.075)}
+.core-command-icon{color:#b9bcff;font-size:18px;line-height:1}
+.core-command-card strong{font-size:10px;font-weight:650;line-height:1.4}
+.core-command-card small{color:#8994ab;font-size:9px;line-height:1.5}
+.core-command-arrow{position:absolute;right:10px;top:11px;color:#737fa0;font-size:11px}
+.core-command-foot{display:flex;justify-content:space-between;gap:12px;margin-top:17px;padding-top:13px;border-top:1px solid rgba(155,177,220,.1);color:#78849e;font:8px 'DM Mono',monospace;letter-spacing:1px}
+.core-command-foot span:first-child{display:flex;align-items:center;gap:7px}.core-command-foot i{width:5px;height:5px;border-radius:50%;background:#78e5d0;box-shadow:0 0 9px #78e5d0}
+@keyframes core-blink{to{opacity:.35;transform:scale(.78)}}@keyframes core-react{0%,100%{box-shadow:0 0 25px rgba(112,123,255,.18)}50%{box-shadow:0 0 42px rgba(112,123,255,.42)}}
+@media(max-width:700px){.core-command-center{margin:24px auto 6px;padding:17px 14px;border-radius:17px}.core-command-heading h2{font-size:19px}.core-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.core-command-card{min-height:102px;padding:12px 10px}.core-command-foot{font-size:7px;letter-spacing:.6px}}
+@media(prefers-reduced-motion:reduce){.core-orb,.core-state-dot{animation:none!important}}
