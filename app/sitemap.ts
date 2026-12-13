@@ -10,6 +10,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: siteUrl + "/work-from-home",
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
       url: siteUrl + "/founder",
       changeFrequency: "monthly",
       priority: 0.8,

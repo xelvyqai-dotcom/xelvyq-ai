@@ -34,6 +34,7 @@ const groups = [
     title: "COMPANY",
     links: [
       ["About XELVYQ AI", "/founder"],
+      ["Work from home", "/work-from-home"],
       ["Founder", "/founder"],
     ],
   },

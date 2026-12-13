@@ -34,7 +34,7 @@ export default function PrivacyPage() {
 
         <section className="privacy-section">
           <h2>4. Hosting and technical data</h2>
-          <p>The app is hosted on Vercel. Hosting infrastructure may process technical information such as IP address, request metadata, security events and service logs to operate and protect the service. The app does not currently provide user accounts, cloud-synced chat history, or a user-facing account deletion system.</p>
+          <p>The app is hosted on Vercel. Hosting infrastructure may process technical information such as IP address, request metadata, security events and service logs to operate and protect the service. Account and project features are in beta and depend on the production configuration; do not assume every account feature is available or fully verified.</p>
         </section>
 
         <section className="privacy-section">
@@ -55,7 +55,13 @@ export default function PrivacyPage() {
         </section>
 
         <section className="privacy-section">
-          <h2>7. Changes and contact</h2>
+          <h2>7. Remote-work interest submissions</h2>
+          <p>If you submit the Work From Home interest form, we collect the name, email address, city and country, work area of interest, experience level, availability and any optional message you choose to provide. We use these details to review your expression of interest and contact you about relevant future opportunities. Submissions are stored in the XELVYQ AI project's database and are not displayed publicly. The form does not ask for a CV, identity document, payment details or other sensitive records.</p>
+          <p>Submitting the form is not a job application to a confirmed vacancy, a job offer or a guarantee of placement. Do not pay anyone claiming to guarantee selection. Do not include sensitive personal information in the optional message.</p>
+        </section>
+
+        <section className="privacy-section">
+          <h2>8. Changes and contact</h2>
           <p>This is an early-stage preview policy and must be updated with the operator's verified business contact details, retention schedule and applicable legal requirements before a public commercial launch. Do not rely on this page as a legal compliance certification.</p>
         </section>
         <p className="privacy-updated">Preview policy · Last updated December 2026</p>
