@@ -27,7 +27,19 @@ export default function IdentityCardPage() {
   }, []);
 
   const [nfcStatus, setNfcStatus] = useState("");
+  const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
   const cardUrl = "https://xelvyqai.live/identity-card";
+
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) setPlatform("ios");
+    else if (/Android/i.test(ua)) setPlatform("android");
+  }, []);
+
+  async function copyNfcLink() {
+    try { await navigator.clipboard.writeText(cardUrl); setNfcStatus("Identity link copied. Paste it into an NFC writing app as a URL/URI record."); }
+    catch { setNfcStatus("Copy is unavailable. Select the identity URL shown below and copy it."); }
+  }
 
   async function writeNfc() {
     setNfcStatus("");
@@ -112,16 +124,21 @@ export default function IdentityCardPage() {
           <span className={styles.eyebrow}>ANDROID + APPLE / NFC</span>
           <h2>One tap. Both platforms.</h2>
           <p>Program a blank NFC card or sticker once. Its standard URL record can open your XELVYQ identity page on compatible Android phones and iPhones.</p>
+          <div className={styles.platformSwitch} role="group" aria-label="Choose your phone">
+            <button type="button" className={platform === "android" ? styles.platformActive : styles.platformButton} onClick={() => setPlatform("android")}>Android</button>
+            <button type="button" className={platform === "ios" ? styles.platformActive : styles.platformButton} onClick={() => setPlatform("ios")}>Apple iPhone</button>
+            <button type="button" className={platform === "other" ? styles.platformActive : styles.platformButton} onClick={() => setPlatform("other")}>Other</button>
+          </div>
           <div className={styles.nfcActions}>
-            <button type="button" className={styles.primary} onClick={writeNfc}><Wifi size={16}/> Write NFC tag</button>
-            <button type="button" className={styles.secondary} onClick={() => { void navigator.clipboard.writeText(cardUrl); setNfcStatus("Identity link copied. iPhone: paste it into NFC Tools → Write → Add a URL/URI record. Android: open this page in Chrome and use Write NFC tag."); }}><Copy size={16}/> Copy NFC link</button>
+            {platform !== "ios" && <button type="button" className={styles.primary} onClick={writeNfc}><Wifi size={16}/> Write NFC tag</button>}
+            <button type="button" className={styles.secondary} onClick={() => { void copyNfcLink(); }}><Copy size={16}/> Copy NFC link</button>
           </div>
           {nfcStatus && <p className={styles.nfcStatus} role="status">{nfcStatus}</p>}
-          <div className={styles.nfcNote}>
-            <p><strong>Android:</strong> Open this page in a compatible, NFC-enabled Android phone using Chrome, then choose “Write NFC tag”.</p>
-            <p><strong>iPhone:</strong> Copy the link, open NFC Tools, choose Write → Add a URL/URI record, paste the link, then write it to the blank tag.</p>
-            <p>Use a blank NFC NTAG213 or NTAG215 card/sticker. NFC writing support varies by device and browser. After programming, NFC reading is supported by most modern NFC-enabled Android phones and iPhones (iPhone XS or later). A QR/link fallback can also be used.</p>
+          <div className={styles.platformGuide}>
+            {platform === "android" ? <div><strong>Android setup</strong><ol><li>Open this page in Chrome on an NFC-enabled Android phone.</li><li>Tap Write NFC tag and hold a blank tag near the phone when prompted.</li><li>After writing, tap the tag with a compatible phone to open your XELVYQ identity page.</li></ol><p>Web NFC requires HTTPS, a supported Chrome version and NFC permission. If unavailable, use an NFC writing app and the copied URL.</p></div> : platform === "ios" ? <div><strong>Apple iPhone setup</strong><ol><li>Copy the XELVYQ identity link.</li><li>Open an NFC writing app such as NFC Tools. Choose Write → Add a URL/URI record.</li><li>Paste the link, tap Write, and hold a blank NFC tag near the iPhone.</li><li>To use it, tap the programmed tag with a compatible iPhone; the notification opens the XELVYQ page.</li></ol><p>iPhone browsers do not support the Web NFC write API, so writing is done through an NFC app. Supported iPhones can read standard URL tags.</p></div> : <div><strong>Universal NFC setup</strong><p>Use an NFC writing app to save the identity link below as a standard URL/URI record. Most modern NFC-enabled Android phones and supported iPhones can tap the tag to open the page.</p></div>}
           </div>
+          <div className={styles.nfcLink}><span>IDENTITY URL</span><code>{cardUrl}</code><button type="button" onClick={() => { void copyNfcLink(); }} aria-label="Copy identity URL"><Copy size={14}/></button></div>
+          <p className={styles.nfcNote}>Use a blank NFC NTAG213 or NTAG215 card/sticker. The tag stores only a public URL; it does not verify identity, sign users in, or grant secure access.</p>
         </div>
       </section>
 
