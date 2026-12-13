@@ -37,6 +37,10 @@ export async function POST(request: NextRequest) {
       if (profileError) return NextResponse.json({ error: "Could not save your card name." }, { status: 400 });
     }
 
+    if (!user.email_confirmed_at) {
+      return NextResponse.json({ status: "pending_email_verification", error: "Verify your email address before activating your XELVYQ membership card." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+
     const admin = adminClient();
     const { data: latest } = await admin.auth.admin.getUserById(user.id);
     const account = latest.user || user;
@@ -47,12 +51,16 @@ export async function POST(request: NextRequest) {
       token = await encryptUserId(user.id, secret);
       memberId = "XQ-" + randomBytes(5).toString("hex").toUpperCase();
       const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
-        app_metadata: { ...account.app_metadata, public_identity_card_token: token, public_identity_member_id: memberId },
+        app_metadata: { ...account.app_metadata, public_identity_card_token: token, public_identity_member_id: memberId, public_identity_card_status: "active" },
       });
       if (updateError) throw updateError;
     }
+    if (account.app_metadata?.public_identity_card_status !== "active") {
+      const { error: statusError } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...account.app_metadata, public_identity_card_token: token, public_identity_member_id: memberId, public_identity_card_status: "active" } });
+      if (statusError) throw statusError;
+    }
     const name = displayName || String(account.user_metadata?.display_name || account.user_metadata?.full_name || account.user_metadata?.name || account.email?.split("@")[0] || "XELVYQ MEMBER");
-    return NextResponse.json({ ok: true, name, memberId, cardUrl: siteUrl + "/identity-card/" + token }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: true, status: "active", name, memberId, cardUrl: siteUrl + "/identity-card/" + token }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not create your digital card." }, { status: 500 });
   }
