@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
+import { createClient } from "../../../lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+const siteUrl = "https://xelvyqai.live";
+
+function adminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Identity card service is not configured.");
+  return createAdminClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
+async function encryptUserId(userId: string, secret: string) {
+  const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + "|xelvyqai-public-card-v1"));
+  const key = await crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt"]);
+  const iv = randomBytes(12);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(userId));
+  return Buffer.concat([iv, Buffer.from(encrypted)]).toString("base64url");
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) return NextResponse.json({ error: "Sign in to create your personal XELVYQ card." }, { status: 401 });
+
+    let displayName = "";
+    try {
+      const body = await request.json();
+      if (typeof body.displayName === "string") displayName = body.displayName.trim().replace(/\s+/g, " ").slice(0, 48);
+    } catch {}
+    if (displayName) {
+      const { error: profileError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
+      if (profileError) return NextResponse.json({ error: "Could not save your card name." }, { status: 400 });
+    }
+
+    const admin = adminClient();
+    const { data: latest } = await admin.auth.admin.getUserById(user.id);
+    const account = latest.user || user;
+    const secret = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    let token = typeof account.app_metadata?.public_identity_card_token === "string" ? account.app_metadata.public_identity_card_token : "";
+    let memberId = typeof account.app_metadata?.public_identity_member_id === "string" ? account.app_metadata.public_identity_member_id : "";
+    if (!token || !memberId) {
+      token = await encryptUserId(user.id, secret);
+      memberId = "XQ-" + randomBytes(5).toString("hex").toUpperCase();
+      const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
+        app_metadata: { ...account.app_metadata, public_identity_card_token: token, public_identity_member_id: memberId },
+      });
+      if (updateError) throw updateError;
+    }
+    const name = displayName || String(account.user_metadata?.display_name || account.user_metadata?.full_name || account.user_metadata?.name || account.email?.split("@")[0] || "XELVYQ MEMBER");
+    return NextResponse.json({ ok: true, name, memberId, cardUrl: siteUrl + "/identity-card/" + token }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not create your digital card." }, { status: 500 });
+  }
+}
