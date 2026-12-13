@@ -14,7 +14,6 @@ export default function LoginPage() {
   const [verificationCode, setVerificationCode] = useState("");
   const [awaitingCode, setAwaitingCode] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [canResend, setCanResend] = useState(false);
   const [message, setMessage] = useState("");
@@ -75,25 +74,6 @@ export default function LoginPage() {
     finally { setBusy(false); }
   }
 
-  async function signInWithGoogle() {
-    setGoogleBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const supabase = createClient();
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin + "/auth/callback?next=/projects",
-        },
-      });
-      if (oauthError) throw oauthError;
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Google sign-in could not be started. Please try again.");
-      setGoogleBusy(false);
-    }
-  }
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -138,33 +118,7 @@ export default function LoginPage() {
         <Link href="/" className="studio-brand" style={{ paddingBottom: 20 }}><span className="studio-mark">X</span><span>XELVYQ <b>AI</b></span></Link>
         <h1 style={{ fontFamily: "Manrope", fontSize: 27, margin: "12px 0" }}>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
         <p style={{ color: "#9298a5", fontSize: 12, lineHeight: 1.6 }}>Sign in to save your creative projects and access them across devices.</p>
-        <button
-          type="button"
-          onClick={() => void signInWithGoogle()}
-          disabled={googleBusy || busy}
-          aria-label="Continue with Google"
-          style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 12,
-            margin: "22px 0 18px",
-            padding: "13px 16px",
-            border: "1px solid rgba(255,255,255,.18)",
-            borderRadius: 10,
-            background: "#fff",
-            color: "#202124",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: googleBusy || busy ? "wait" : "pointer",
-            opacity: googleBusy || busy ? .7 : 1,
-          }}
-        >
-          <span aria-hidden="true" style={{ fontSize: 18, fontWeight: 800, color: "#4285F4" }}>G</span>
-          {googleBusy ? "Connecting to Google…" : "Continue with Google"}
-        </button>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 18px", color: "#9298a5", fontSize: 10, letterSpacing: 1 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "22px 0 18px", color: "#9298a5", fontSize: 10, letterSpacing: 1 }}>
           <span style={{ height: 1, flex: 1, background: "rgba(255,255,255,.12)" }} />
           OR CONTINUE WITH EMAIL
           <span style={{ height: 1, flex: 1, background: "rgba(255,255,255,.12)" }} />
