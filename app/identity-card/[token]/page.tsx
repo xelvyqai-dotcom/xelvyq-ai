@@ -15,6 +15,7 @@ export default function PublicIdentityCardPage() {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
+    setPageUrl(window.location.href);
     fetch("/api/identity-card/" + encodeURIComponent(token), { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
