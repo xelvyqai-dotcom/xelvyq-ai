@@ -11,6 +11,7 @@ export default function PublicIdentityCardPage() {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const [profile, setProfile] = useState<CardProfile | null>(null);
+  const [pageUrl, setPageUrl] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -24,7 +25,7 @@ export default function PublicIdentityCardPage() {
     return () => { active = false; };
   }, [token]);
 
-  const cardUrl = typeof window !== "undefined" ? window.location.href : "";
+  const cardUrl = pageUrl;
   const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=" + encodeURIComponent(cardUrl);
 
   return <main className={styles.page}>
