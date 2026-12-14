@@ -8,14 +8,22 @@ function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return fail("Sign in to view your saved projects.", 401);
-    const { data, error } = await supabase.from("projects")
+    const id = request.nextUrl.searchParams.get("id");
+    const baseQuery = supabase.from("projects")
       .select("id,title,kind,content,created_at,updated_at")
-      .eq("user_id", user.id).order("updated_at", { ascending: false }).limit(100);
+      .eq("user_id", user.id);
+    if (id) {
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("A valid project ID is required.", 400);
+      const { data, error } = await baseQuery.eq("id", id).single();
+      if (error || !data) return fail("This saved project could not be found.", 404);
+      return NextResponse.json({ project: data }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const { data, error } = await baseQuery.order("updated_at", { ascending: false }).limit(100);
     if (error) return fail("Project library is not ready. Apply the XELVYQ project migration in Supabase.", 503);
     return NextResponse.json({ projects: data }, { headers: { "Cache-Control": "no-store" } });
   } catch { return fail("Project library is temporarily unavailable.", 503); }
