@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
 
     const state = typeof statusData.status === "string" ? statusData.status : "IN_PROGRESS";
     if (state === "FAILED" || state === "CANCELLED") {
-      return error("The video provider could not complete this render. Please revise the prompt and try again.", 502);
+      return NextResponse.json({ status: "FAILED", error: "The video provider could not complete this render. Please revise the prompt and try again." }, { headers: { "Cache-Control": "no-store" } });
     }
     if (state !== "COMPLETED") {
       return NextResponse.json({
