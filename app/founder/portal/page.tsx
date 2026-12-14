@@ -19,7 +19,8 @@ export default async function FounderPortalPage() {
   const allowedEmails = (process.env.XELVYQ_ADMIN_EMAILS || "")
     .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   const verified = Boolean(user.email_confirmed_at);
-  const normalizedEmail = user.email?.trim().toLowerCase() || "";\n  const isFounder = verified && allowedEmails.includes(normalizedEmail);
+  const normalizedEmail = user.email?.trim().toLowerCase() || "";
+  const isFounder = verified && allowedEmails.includes(normalizedEmail);
   if (!isFounder) {
     return (
       <main style={{ minHeight: "100vh", background: "#080910", color: "#f7f7fb", display: "grid", placeItems: "center", padding: 24 }}>
