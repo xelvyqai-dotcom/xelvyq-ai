@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Clapperboard, Download, Copy, LoaderCircle, Plus, Trash2, LockKeyhole, Film, Sparkles, CheckCircle2 } from "lucide-react";
 import SaveProjectButton from "./save-project-button";
 
@@ -9,7 +9,7 @@ type FilmPlan = { title: string; logline: string; continuityBible: string; shots
 const looks = ["Cinematic realism", "Luxury commercial", "Sci-fi realism", "Documentary", "Anime-inspired"];
 const ratios = ["16:9", "9:16", "1:1"];
 
-export default function AIDirectorMultishot() {
+type SavedDirectorProject = { brief?: string; style?: string; ratio?: string; seconds?: string; continuity?: string; references?: string; plan?: FilmPlan };\n\nexport default function AIDirectorMultishot({ initialProject = null }: { initialProject?: SavedDirectorProject | null }) {
   const [brief, setBrief] = useState("");
   const [style, setStyle] = useState(looks[0]);
   const [ratio, setRatio] = useState("16:9");
@@ -21,6 +21,17 @@ export default function AIDirectorMultishot() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!initialProject) return;
+    setBrief(typeof initialProject.brief === "string" ? initialProject.brief : "");
+    if (typeof initialProject.style === "string" && looks.includes(initialProject.style)) setStyle(initialProject.style);
+    if (typeof initialProject.ratio === "string" && ratios.includes(initialProject.ratio)) setRatio(initialProject.ratio);
+    if (typeof initialProject.seconds === "string" && ["15", "30", "45", "60", "90"].includes(initialProject.seconds)) setSeconds(initialProject.seconds);
+    if (typeof initialProject.continuity === "string") setContinuity(initialProject.continuity);
+    if (typeof initialProject.references === "string") setReferences(initialProject.references);
+    if (initialProject.plan && Array.isArray(initialProject.plan.shots)) setPlan(initialProject.plan);
+  }, [initialProject]);
 
   const totalSeconds = Number(seconds);
 
