@@ -138,6 +138,7 @@ export default function ProjectsPage() {
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#948ba4", fontSize: 11, marginTop: 18 }}><Clock3 size={12}/> Updated {new Date(project.updated_at).toLocaleString()}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
               <button className="studio-download" onClick={() => setSelected(project)}>View details</button>
+              {project.kind === "director" && <Link className="studio-download" href={"/studio?restore=" + encodeURIComponent(project.id)}>Continue in Director ↗</Link>}
               <button className="studio-download" onClick={() => exportProject(project)} aria-label={"Export " + project.title}><Download size={13}/> Export</button>
               <button className="studio-download" onClick={() => void remove(project.id)} disabled={deleting === project.id} aria-label={"Delete " + project.title}>{deleting === project.id ? <LoaderCircle className="studio-spin" size={13}/> : <Trash2 size={13}/>} Delete</button>
             </div>
