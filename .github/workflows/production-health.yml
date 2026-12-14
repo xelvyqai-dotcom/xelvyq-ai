@@ -18,36 +18,44 @@ jobs:
   production-smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 7
+    env:
+      BASE_URL: https://www.xelvyqai.live
     steps:
       - name: Check production homepage
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/)"
+          code="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' "$BASE_URL/")"
+          echo "Homepage final HTTP status: $code"
           test "$code" = "200"
       - name: Check public sign-in page
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/login)"
+          code="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' "$BASE_URL/login")"
+          echo "Sign-in final HTTP status: $code"
           test "$code" = "200"
       - name: Check privacy page
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/privacy)"
+          code="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' "$BASE_URL/privacy")"
+          echo "Privacy final HTTP status: $code"
           test "$code" = "200"
       - name: Check chat API route is deployed
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' https://xelvyqai.live/api/chat)"
+          code="$(curl --silent --show-error --location --max-time 30 --output /dev/null --write-out '%{http_code}' "$BASE_URL/api/chat")"
+          echo "Chat API GET status (405 expected): $code"
           test "$code" = "405"
       - name: Check AI server configuration
         run: |
           set -euo pipefail
-          body="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --fail https://xelvyqai.live/api/health)"
+          body="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --fail "$BASE_URL/api/health")"
           printf '%s' "$body" | grep -q '"status":"ok"'
+          echo "AI health endpoint reports status ok."
       - name: Check production security headers
         run: |
           set -euo pipefail
-          headers="$(curl --silent --show-error --location --retry 12 --retry-delay 10 --retry-all-errors --dump-header - --output /dev/null https://xelvyqai.live/)"
-          printf '%s\\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
-          printf '%s\\n' "$headers" | grep -Eiq '^x-frame-options: DENY'
-          printf '%s\\n' "$headers" | grep -Eiq '^strict-transport-security:'
+          headers="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --dump-header - --output /dev/null "$BASE_URL/")"
+          printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
+          printf '%s\n' "$headers" | grep -Eiq '^x-frame-options: DENY'
+          printf '%s\n' "$headers" | grep -Eiq '^strict-transport-security:'
+          echo "Required security headers are present."
