@@ -323,6 +323,136 @@ async function getLiveWeatherContext(prompt: string) {
     "\nUse these values as the source of truth and state the local data time. Units are Celsius, km/h, millimetres, centimetres and metres. Official severe-weather alerts are not included in this global forecast feed; do not invent alerts. Attribution: Open-Meteo, https://open-meteo.com/]";
 }
 
+
+function extractPlaceSearchQuery(prompt: string): string | null {
+  const text = prompt.trim();
+  if (!text || text.length > 180) return null;
+  if (/\b(?:near me|nearby|closest to me|around me)\b/i.test(text)) return null;
+  const explicit = text.match(/\b(?:where is|where's|location of|address of|directions to|find|look up|search for|tell me about)\s+(.+?)(?:[?.!,]|$)/i);
+  const candidate = (explicit?.[1] || text).trim()
+    .replace(/\b(?:located|location|address|directions|on the map)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const looksLikePlace =
+    /\b(cafe|café|restaurant|bakery|hotel|hospital|clinic|school|college|university|shop|store|mall|market|airport|station|museum|park|library|bank|pharmacy|salon|gym|office|company|business)\b/i.test(candidate) ||
+    Boolean(explicit);
+  return looksLikePlace && candidate.length >= 3 ? candidate.slice(0, 120) : null;
+}
+
+type OSMPlace = {
+  place_id: number;
+  osm_type: string;
+  osm_id: number;
+  name?: string;
+  display_name: string;
+  lat: string;
+  lon: string;
+  type?: string;
+  category?: string;
+  address?: Record<string, string>;
+};
+
+const globalForOSM = globalThis as typeof globalThis & {
+  xelvyqOsmCache?: Map<string, { expiresAt: number; results: OSMPlace[] }>;
+  xelvyqOsmLastRequestAt?: number;
+};
+const osmCache = globalForOSM.xelvyqOsmCache ??= new Map();
+
+async function getPlaceVerificationContext(prompt: string): Promise<string> {
+  const query = extractPlaceSearchQuery(prompt);
+  if (!query) {
+    if (/\b(?:near me|nearby|closest to me|around me)\b/i.test(prompt)) {
+      return "\n\n[PLACE LOOKUP: The user asked for nearby places, but no location coordinates were supplied. Ask them to share a city or enable location access. Do not guess their location.]";
+    }
+    return "";
+  }
+
+  const cacheKey = query.toLowerCase();
+  const cached = osmCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return formatOSMPlaceContext(query, cached.results);
+  }
+
+  // Public Nominatim is a low-volume fallback, not a high-traffic production geocoder.
+  // Keep requests server-side, identify this application, cache results, and space
+  // requests per warm instance. A shared Redis throttle is used when configured.
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (redisUrl && redisToken) {
+    const deadline = Date.now() + 3500;
+    let acquired = false;
+    while (Date.now() < deadline && !acquired) {
+      const response = await fetch(redisUrl, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
+        body: JSON.stringify(["SET", "xelvyq:nominatim:last-request", String(Date.now()), "NX", "PX", "1100"]),
+        cache: "no-store",
+        signal: AbortSignal.timeout(1800),
+      });
+      if (!response.ok) break;
+      const payload = await response.json() as { result?: string | null };
+      acquired = payload.result === "OK";
+      if (!acquired) await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    if (!acquired) {
+      return "\n\n[PLACE LOOKUP: The free map service is busy. Tell the user the location could not be verified right now; do not guess.]";
+    }
+  } else {
+    const now = Date.now();
+    const wait = Math.max(0, 1100 - (now - (globalForOSM.xelvyqOsmLastRequestAt || 0)));
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    globalForOSM.xelvyqOsmLastRequestAt = Date.now();
+  }
+
+  const params = new URLSearchParams({
+    q: query,
+    format: "jsonv2",
+    addressdetails: "1",
+    limit: "5",
+  });
+  const response = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString(), {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "XELVYQ-AI/1.0 (https://xelvyqai.live)",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error("OpenStreetMap place search unavailable.");
+  const results = await response.json() as OSMPlace[];
+  const safeResults = Array.isArray(results) ? results.slice(0, 5) : [];
+  osmCache.set(cacheKey, { expiresAt: Date.now() + 6 * 60 * 60 * 1000, results: safeResults });
+  if (osmCache.size > 500) {
+    for (const [key, entry] of osmCache) {
+      if (entry.expiresAt <= Date.now()) osmCache.delete(key);
+    }
+  }
+  return formatOSMPlaceContext(query, safeResults);
+}
+
+function formatOSMPlaceContext(query: string, results: OSMPlace[]): string {
+  if (!results.length) {
+    return "\n\n[OPENSTREETMAP PLACE VERIFICATION: No matching place was found for \"" + query +
+      "\". Say it could not be verified from OpenStreetMap data. Ask for a city or more specific name; do not invent an address, rating, opening hours, or phone number.]";
+  }
+  const records = results.map((place) => {
+    const name = place.name || place.display_name.split(",")[0];
+    const mapUrl = "https://www.openstreetmap.org/" + encodeURIComponent(place.osm_type.toLowerCase()) +
+      "/" + encodeURIComponent(String(place.osm_id));
+    return JSON.stringify({
+      name,
+      address: place.display_name,
+      category: place.category || null,
+      type: place.type || null,
+      mapUrl,
+      coordinates: { latitude: Number(place.lat), longitude: Number(place.lon) },
+    });
+  });
+  return "\n\n[VERIFIED PLACE SEARCH — OpenStreetMap / Nominatim. Query: \"" + query +
+    "\". Candidate records from map data (not Google Maps). Use only these fields; distinguish similarly named places and ask for the city if ambiguous. Do not infer ratings, opening hours, phone numbers, current operating status, or directions from this data. If a result is relevant, show its address and its OpenStreetMap link. If none clearly matches the user's intended place, state that verification is inconclusive. Data may be incomplete or outdated. Attribute OpenStreetMap contributors: https://www.openstreetmap.org/copyright. Records:\n" +
+    records.join("\n") + "]";
+}
+
 function isComplexQuestion(prompt: string) {
   const text = prompt.trim();
   if (text.length > 900) return true;
@@ -750,10 +880,13 @@ export async function POST(request: NextRequest) {
       return { inlineData: { mimeType, data: bytes.toString("base64") } };
     }));
 
-    const liveWeatherContext = await getLiveWeatherContext(messages[messages.length - 1].content).catch((error) => {
+    const latestPrompt = messages[messages.length - 1].content;
+    const liveWeatherContext = (await getLiveWeatherContext(latestPrompt).catch((error) => {
       if (error instanceof Error && error.name === "TimeoutError") return "\n\n[Live weather lookup timed out. Tell the user live weather is temporarily unavailable; do not guess.]";
       return "\n\n[Live weather lookup failed. Tell the user live weather is temporarily unavailable; do not guess.]";
-    });
+    })) + (await getPlaceVerificationContext(latestPrompt).catch(() =>
+      "\n\n[PLACE LOOKUP: The free OpenStreetMap lookup failed or timed out. Tell the user the location could not be verified right now; do not guess.]"
+    ));
 
     const complexRequest = isComplexQuestion(messages[messages.length - 1].content);
     let upstream: Response | undefined;
