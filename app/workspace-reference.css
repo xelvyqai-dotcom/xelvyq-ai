@@ -1,0 +1,152 @@
+/* XELVYQ AI — screenshot-matched violet workspace */
+.shell{
+  background:
+    radial-gradient(ellipse at 50% 35%,rgba(83,39,168,.20),transparent 46%),
+    radial-gradient(ellipse at 0% 0%,rgba(113,61,255,.18),transparent 28%),
+    radial-gradient(ellipse at 100% 100%,rgba(96,49,255,.16),transparent 30%),
+    #05040d;
+}
+.main-panel{background:transparent}
+.topbar{
+  height:78px;padding:0 clamp(14px,3vw,34px);
+  border-bottom:1px solid rgba(151,104,255,.42);
+  box-shadow:0 5px 28px rgba(104,45,255,.12);
+  background:rgba(5,4,13,.88);backdrop-filter:blur(24px);
+}
+.top-left,.top-right{gap:clamp(8px,1.4vw,16px)}
+.model-picker{
+  min-height:46px;padding:9px 17px;border-radius:999px;
+  border:1px solid rgba(174,116,255,.55);
+  background:linear-gradient(120deg,rgba(84,45,151,.56),rgba(17,12,35,.92));
+  box-shadow:0 0 22px rgba(144,78,255,.25),inset 0 1px rgba(255,255,255,.12);
+  color:#f4edff;font-size:13px;
+}
+.model-spark{color:#d9a7ff}
+.top-right{letter-spacing:0}
+.top-right .status-dot,.top-right>span:not(.status-dot){display:none}
+.top-right>a:not([href="/notifications"]):not([href="/flow"]),
+.top-right>button{display:none}
+.top-right .share-button{
+  min-height:42px;margin:0;padding:9px 15px;border-radius:999px;
+  border:1px solid rgba(172,126,255,.3);
+  background:rgba(13,10,27,.84);color:#eee5ff;font-size:12px;
+  box-shadow:inset 0 1px rgba(255,255,255,.06);
+}
+.top-right .share-button svg{color:#d2a0ff}
+.conversation{
+  position:relative;isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(65,28,133,.17),transparent 48%),
+    radial-gradient(ellipse at 0% 60%,rgba(112,56,255,.12),transparent 30%),
+    radial-gradient(ellipse at 100% 72%,rgba(112,56,255,.12),transparent 30%);
+}
+.conversation:before,.conversation:after{
+  content:"";position:fixed;z-index:-1;pointer-events:none;
+  width:260px;height:260px;border:1px solid rgba(142,83,255,.45);
+  border-radius:46%;filter:drop-shadow(0 0 16px rgba(128,65,255,.55));
+}
+.conversation:before{left:-220px;top:22%;transform:rotate(28deg) skew(12deg)}
+.conversation:after{right:-220px;bottom:12%;transform:rotate(-32deg) skew(-12deg)}
+.welcome{max-width:860px;padding:38px 0 24px;justify-content:flex-start}
+.eyebrow{
+  gap:17px;color:#d0a7ff;letter-spacing:4px;font-size:10px;
+  text-shadow:0 0 16px rgba(185,113,255,.45);
+}
+.eyebrow-line{width:54px;background:linear-gradient(90deg,transparent,#b36bff)}
+.hero-symbol{width:168px;height:150px;margin:27px 0 13px}
+.symbol-core{
+  width:88px;height:88px;border-radius:25px;font-size:49px;
+  border:1px solid rgba(197,148,255,.9);
+  background:linear-gradient(145deg,#342064,#110a27 72%);
+  box-shadow:0 0 35px rgba(154,83,255,.58),0 0 90px rgba(113,53,255,.25),inset 0 0 24px rgba(207,163,255,.2);
+}
+.symbol-orbit{border-color:rgba(147,83,255,.78);box-shadow:0 0 13px rgba(137,74,255,.24)}
+.orbit-one{width:190px;height:75px;transform:rotate(-24deg)}
+.orbit-two{width:155px;height:115px;transform:rotate(34deg)}
+.star-one,.star-two{color:#e3b0ff;text-shadow:0 0 14px #b36bff}
+h1{
+  margin:3px 0 0;font-size:clamp(43px,6vw,66px);font-weight:800;
+  letter-spacing:-3.2px;color:#fff;
+  background:none;-webkit-text-fill-color:initial;
+  text-shadow:0 4px 26px rgba(134,76,255,.16);
+}
+h1 span{
+  color:#c58aff;
+  background:linear-gradient(100deg,#e2a7ff,#8c82ff,#78d9ff);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-subtitle{
+  max-width:700px;margin:16px 0 42px;color:#c6bddc;
+  font-size:clamp(14px,2vw,18px);line-height:1.7;
+}
+.prompt-grid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.prompt-card{
+  min-height:126px;position:relative;overflow:hidden;
+  grid-template-columns:44px minmax(0,1fr);column-gap:16px;row-gap:8px;
+  padding:22px 46px 20px 20px;border-radius:23px;
+  border:1px solid rgba(180,135,255,.55);
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(150,83,255,.22),transparent 55%),
+    linear-gradient(145deg,rgba(31,20,56,.96),rgba(9,8,22,.96));
+  box-shadow:0 8px 28px rgba(0,0,0,.24),0 0 22px rgba(124,66,255,.11),inset 0 1px rgba(255,255,255,.09);
+  transition:transform .22s,border-color .22s,box-shadow .22s;
+}
+.prompt-card:after{
+  background:linear-gradient(135deg,rgba(190,143,255,.08),transparent 52%);
+}
+.prompt-card:before{
+  content:"→";position:absolute;right:17px;bottom:18px;
+  width:30px;height:30px;border:1px solid rgba(173,106,255,.8);
+  border-radius:50%;display:grid;place-items:center;color:#d5a2ff;
+  font-size:18px;line-height:1;text-shadow:0 0 12px #b46cff;
+  box-shadow:0 0 14px rgba(146,69,255,.3);
+}
+.prompt-card:hover{
+  transform:translateY(-4px);border-color:#d5a5ff;
+  box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 30px rgba(142,73,255,.28);
+}
+.prompt-icon{
+  grid-row:1/3;align-self:center;color:#d09aff;font-size:29px;
+  text-shadow:0 0 17px rgba(174,100,255,.8);
+}
+.prompt-card strong{font-size:16px;font-weight:700;color:#fff;line-height:1.35}
+.prompt-card>span:last-child{font-size:13px;line-height:1.55;color:#c2b5dc}
+.challenge-card,.welcome-note,.core-command-center,.core-personal-dashboard{width:100%}
+.composer-area{max-width:930px}
+.composer{
+  border:1px solid rgba(177,128,255,.45);
+  background:rgba(14,10,28,.94);
+  box-shadow:0 0 28px rgba(126,63,255,.15),0 18px 60px rgba(0,0,0,.4);
+}
+.composer:focus-within{border-color:#c18cff;box-shadow:0 0 0 4px rgba(161,93,255,.12),0 18px 60px rgba(0,0,0,.4)}
+.send-button{background:linear-gradient(135deg,#e2b5ff,#a879ff);color:#160b27}
+@media(max-width:700px){
+  .topbar{height:68px;padding:0 13px}
+  .model-picker{min-height:43px;padding:8px 12px;font-size:12px}
+  .top-right{gap:7px}
+  .top-right .share-button{min-height:40px;padding:8px 10px;font-size:11px;white-space:nowrap}
+  .conversation{padding:0 16px}
+  .welcome{padding:32px 0 18px;min-height:100%}
+  .eyebrow{font-size:9px;letter-spacing:3px;gap:11px}
+  .eyebrow-line{width:35px}
+  .hero-symbol{width:142px;height:130px;margin:24px 0 10px}
+  .symbol-core{width:76px;height:76px;font-size:42px}
+  .orbit-one{width:165px;height:65px}.orbit-two{width:135px;height:100px}
+  h1{font-size:clamp(42px,11vw,58px);letter-spacing:-2.5px}
+  .hero-subtitle{font-size:14px;margin:13px 0 34px}
+  .prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .prompt-card{min-height:112px;padding:16px 34px 15px 13px;grid-template-columns:29px minmax(0,1fr);column-gap:9px;border-radius:19px}
+  .prompt-icon{font-size:23px}
+  .prompt-card strong{font-size:13px}
+  .prompt-card>span:last-child{font-size:11px;line-height:1.5}
+  .prompt-card:before{right:9px;bottom:10px;width:23px;height:23px;font-size:14px}
+  .composer-area{padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+}
+@media(max-width:390px){
+  .top-right .share-button{padding:7px 8px;font-size:10px}
+  .model-picker{padding:7px 9px;font-size:11px}
+  .prompt-card{grid-template-columns:25px minmax(0,1fr);padding-left:10px}
+  .prompt-card strong{font-size:12px}
+  .prompt-card>span:last-child{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.prompt-card{transition:none}}
