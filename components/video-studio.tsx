@@ -6,9 +6,9 @@ import { CheckCircle2, ChevronDown, Clock3, Download, ExternalLink, Film, Loader
 
 type RenderState = "idle" | "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
 
-export default function VideoStudio() {
-  const [prompt, setPrompt] = useState("");
-  const [aspectRatio, setAspectRatio] = useState("16:9");
+export default function VideoStudio({ initialPrompt = "", initialAspectRatio = "16:9" }: { initialPrompt?: string; initialAspectRatio?: string }) {
+  const [prompt, setPrompt] = useState(initialPrompt);
+  const [aspectRatio, setAspectRatio] = useState(["16:9", "9:16", "1:1"].includes(initialAspectRatio) ? initialAspectRatio : "16:9");
   const [duration, setDuration] = useState("5");
   const [resolution, setResolution] = useState("720p");
   const [status, setStatus] = useState<RenderState>("idle");
