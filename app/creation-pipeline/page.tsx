@@ -14,7 +14,7 @@ export default function CreationPipelinePage() {
   return <main className="pipeline-page">
     <header className="pipeline-nav">
       <Link href="/" className="pipeline-brand"><span className="pipeline-mark">X</span> XELVYQ <i>AI</i></Link>
-      <Link href="/studio" className="pipeline-back"><ArrowLeft size={15}/> Creative Studio</Link>
+      <div className="pipeline-nav-actions"><Link href="/universe">Universe</Link><Link href="/studio" className="pipeline-back"><ArrowLeft size={15}/> Creative Studio</Link></div>
     </header>
     <section className="pipeline-hero">
       <div className="pipeline-orb" aria-hidden="true"><div/><div/><div/></div>
