@@ -19,7 +19,7 @@ export default async function FounderPortalPage() {
   const allowedEmails = (process.env.XELVYQ_ADMIN_EMAILS || "")
     .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   const verified = Boolean(user.email_confirmed_at);
-  const isFounder = verified && Boolean(user.email) && allowedEmails.includes(user.email.toLowerCase());
+  const normalizedEmail = user.email?.trim().toLowerCase() || "";\n  const isFounder = verified && allowedEmails.includes(normalizedEmail);
   if (!isFounder) {
     return (
       <main style={{ minHeight: "100vh", background: "#080910", color: "#f7f7fb", display: "grid", placeItems: "center", padding: 24 }}>
@@ -43,8 +43,8 @@ export default async function FounderPortalPage() {
   const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const users = (data?.users || []).slice().sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   const now = Date.now();
-  const active30d = users.filter((item) => item.last_sign_in_at && now - new Date(item.last_sign_in_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
-  const new30d = users.filter((item) => item.created_at && now - new Date(item.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
+  const active30d = users.filter((item) => item.last_sign_in_at && now - new Date(item.last_sign_in_at).getTime() >= 0 && now - new Date(item.last_sign_in_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
+  const new30d = users.filter((item) => item.created_at && now - new Date(item.created_at).getTime() >= 0 && now - new Date(item.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
 
   const cardStyle = { background: "#11121d", border: "1px solid #292a3a", borderRadius: 16, padding: 20 } as const;
   return (
