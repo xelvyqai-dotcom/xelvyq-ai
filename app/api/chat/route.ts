@@ -6,12 +6,10 @@ export const maxDuration = 60;
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-// General-purpose text/chat models only. Image, audio, embedding and video models
-// use different capabilities/endpoints and must not be sent to generateContent.
+// General-purpose text/chat models only. Keep fallbacks on currently supported
+// Gemini Developer API models; avoid restricted 3.6 and deprecated 3.5 Flash.
 const GEMINI_CHAT_FALLBACK_MODELS = [
   "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
 ];
@@ -718,12 +716,12 @@ export async function POST(request: NextRequest) {
       ? [
           { model: MODELS[0], useSearch: researchMode },
           ...(researchMode ? [{ model: MODELS[0], useSearch: false }] : []),
-          ...MODELS.slice(1, 3).map((model) => ({ model, useSearch: false })),
+          ...MODELS.slice(1).map((model) => ({ model, useSearch: false })),
         ].filter((attempt): attempt is { model: string; useSearch: boolean } => Boolean(attempt.model))
       : [];
 
-    // Four bounded attempts leave room for the optional 10-second weather
-    // lookup within Vercel's 60-second function execution window.
+    // Keep each provider attempt bounded so weather lookup plus model failover
+    // stays within the function's 60-second execution budget.
     for (const attempt of modelAttempts) {
       const modelPayload = { ...requestPayload };
       if (!attempt.useSearch) delete modelPayload.tools;
@@ -738,22 +736,28 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(modelPayload),
             cache: "no-store",
-            signal: AbortSignal.timeout(12_000),
+            signal: AbortSignal.timeout(8_000),
           }
         );
 
         if (response.ok) {
           upstream = response;
+          console.info("[chat] Gemini provider connected.", { model: attempt.model, search: attempt.useSearch });
           break;
         }
 
         lastStatus = response.status;
+        console.warn("[chat] Gemini model attempt failed.", { model: attempt.model, status: response.status });
         // Credentials and account permissions are shared by every model.
         if (response.status === 401 || response.status === 403) break;
         // Model-not-found, request incompatibility, rate limits and transient
-        // failures should move to the next supported Gemini chat model.
-      } catch {
+        // failures move to the next supported Gemini chat model.
+      } catch (error) {
         lastStatus = 503;
+        console.warn("[chat] Gemini model attempt timed out or failed.", {
+          model: attempt.model,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        });
       }
     }
 
