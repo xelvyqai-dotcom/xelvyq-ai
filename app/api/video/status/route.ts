@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
-const MODEL_QUEUE = "fal-ai/wan";
+// Keep status/result requests on the exact model route used by video generation.\nconst MODEL_QUEUE = "fal-ai/wan/v2.7/text-to-video";
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, {
