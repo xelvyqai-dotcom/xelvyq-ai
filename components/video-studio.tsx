@@ -21,7 +21,7 @@ export default function VideoStudio({ initialPrompt = "", initialAspectRatio = "
     const response = await fetch("/api/video/status?requestId=" + encodeURIComponent(id), { cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not check render progress.");
-    setStatus(data.status === "COMPLETED" ? "COMPLETED" : data.status === "IN_QUEUE" ? "IN_QUEUE" : "IN_PROGRESS");
+    setStatus(data.status === "COMPLETED" ? "COMPLETED" : data.status === "IN_QUEUE" ? "IN_QUEUE" : data.status === "FAILED" ? "FAILED" : "IN_PROGRESS");
     setQueuePosition(typeof data.queuePosition === "number" ? data.queuePosition : null);
     if (data.status === "COMPLETED" && data.video?.url) setVideoUrl(data.video.url);
     if (data.status === "FAILED") throw new Error(data.error || "The provider could not complete this render.");
