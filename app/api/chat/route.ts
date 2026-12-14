@@ -457,17 +457,14 @@ async function createOpenAIResponseStream(
         }
       }
     }
-    return {
-      role: message.role,
-      content: message.role === "assistant" ? message.content : content,
-    };
+    return { role: message.role, content };
   });
 
   const requestBody: Record<string, unknown> = {
-    model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
+    model: process.env.OPENAI_MODEL || "gpt-4.1",
     instructions: systemPrompt,
     input,
-    stream: true,
+    stream: false,
     store: false,
     reasoning: { effort: complexRequest ? "medium" : "low" },
     max_output_tokens: complexRequest ? 4096 : 2048,
@@ -479,65 +476,31 @@ async function createOpenAIResponseStream(
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify(requestBody),
     cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(12_000),
   });
-  if (!upstream.ok || !upstream.body) return new Response(null, { status: upstream.status || 502 });
+  if (!upstream.ok) return new Response(null, { status: upstream.status || 502 });
+  const result = await upstream.json() as {
+    output_text?: string;
+    output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+  };
+  const text = typeof result.output_text === "string"
+    ? result.output_text
+    : (result.output || []).flatMap((item) => item.content || [])
+        .filter((part) => part.type === "output_text" && typeof part.text === "string")
+        .map((part) => part.text as string).join("");
+  if (!text.trim()) return new Response(null, { status: 502 });
 
-  const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const reader = upstream.body!.getReader();
-      let buffer = "";
-      const emit = (payload: unknown) => controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n"));
-      const handleEvent = (rawEvent: string) => {
-        const dataLine = rawEvent.split("\n").find((line) => line.startsWith("data:"));
-        const raw = dataLine?.slice(5).trim();
-        if (!raw || raw === "[DONE]") return;
-        try {
-          const event = JSON.parse(raw);
-          if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-            emit({ candidates: [{ content: { parts: [{ text: event.delta }] } }] });
-          }
-          if (event.type === "response.output_item.done" && event.item?.type === "web_search_call") {
-            const sources = event.item.action?.sources;
-            const groundingChunks = Array.isArray(sources)
-              ? sources.filter((item: { url?: string }) => typeof item?.url === "string" && item.url.startsWith("https://"))
-                  .map((item: { title?: string; url: string }) => ({ web: { uri: item.url, title: item.title || item.url } }))
-              : [];
-            if (groundingChunks.length) emit({ candidates: [{ groundingMetadata: { groundingChunks } }] });
-          }
-          if (event.type === "response.failed" || event.type === "error") {
-            controller.error(new Error("OpenAI response stream failed."));
-          }
-        } catch { /* Ignore incomplete event data and keepalives. */ }
-      };
-      try {
-        while (true) {
-          const part = await reader.read();
-          if (part.done) break;
-          buffer += decoder.decode(part.value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-          const events = buffer.split("\n\n");
-          buffer = events.pop() || "";
-          for (const event of events) handleEvent(event);
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) handleEvent(buffer);
-        controller.close();
-      } catch {
-        controller.error(new Error("OpenAI response stream interrupted."));
-      } finally {
-        reader.releaseLock();
-      }
-    },
-  });
-  return new Response(stream, {
+  // Convert the completed provider response into the app's existing SSE format.
+  // Buffering the upstream response ensures a provider-side stream interruption
+  // cannot leave customers with a half-open chat and bypass Gemini/Claude failover.
+  const payload = { candidates: [{ content: { parts: [{ text }] } }] };
+  return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
     status: 200,
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-store, no-transform",
       "X-Accel-Buffering": "no",
-      "X-XELVYQ-Provider": "openai",
+      "X-XELVYQ-Provider": "openai-primary",
     },
   });
 }
