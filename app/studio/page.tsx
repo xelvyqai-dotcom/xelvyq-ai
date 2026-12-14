@@ -29,7 +29,7 @@ export default function CreativeStudioPage() {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("director");
+  const [activeTab, setActiveTab] = useState("director");\n  const [videoPrompt, setVideoPrompt] = useState("");\n  const [videoRatio, setVideoRatio] = useState("16:9");
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("challenge")) setActiveTab("challenges");
@@ -115,7 +115,7 @@ export default function CreativeStudioPage() {
             <p>Turn a single idea into a complete video blueprint — script, storyboard, shot prompts and sound direction.</p>
           </div>
 
-          {activeTab === "video" ? <VideoStudio /> : activeTab === "image" ? <ImageStudio /> : activeTab === "3d" ? <ThreeDStudio /> : activeTab === "suite" ? <CreativeSuite /> : activeTab === "director2" ? <AIDirectorMultishot /> : activeTab === "filmEditor" ? <AIFilmEditor /> : activeTab === "challenges" ? <ViralChallengeStudio /> : null}
+          {activeTab === "video" ? <VideoStudio initialPrompt={videoPrompt} initialAspectRatio={videoRatio} /> : activeTab === "image" ? <ImageStudio /> : activeTab === "3d" ? <ThreeDStudio /> : activeTab === "suite" ? <CreativeSuite /> : activeTab === "director2" ? <AIDirectorMultishot /> : activeTab === "filmEditor" ? <AIFilmEditor /> : activeTab === "challenges" ? <ViralChallengeStudio /> : null}
 
           <div className="studio-workgrid" style={{ display: activeTab === "director" ? "grid" : "none" }}>
             <section className="studio-form-panel">
