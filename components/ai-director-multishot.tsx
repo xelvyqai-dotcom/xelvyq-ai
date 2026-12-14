@@ -9,7 +9,7 @@ type FilmPlan = { title: string; logline: string; continuityBible: string; shots
 const looks = ["Cinematic realism", "Luxury commercial", "Sci-fi realism", "Documentary", "Anime-inspired"];
 const ratios = ["16:9", "9:16", "1:1"];
 
-type SavedDirectorProject = { brief?: string; style?: string; ratio?: string; seconds?: string; continuity?: string; references?: string; plan?: FilmPlan };\n\nexport default function AIDirectorMultishot({ initialProject = null }: { initialProject?: SavedDirectorProject | null }) {
+export type SavedDirectorProject = { brief?: string; style?: string; ratio?: string; seconds?: string; continuity?: string; references?: string; plan?: FilmPlan };\n\nexport default function AIDirectorMultishot({ initialProject = null }: { initialProject?: SavedDirectorProject | null }) {
   const [brief, setBrief] = useState("");
   const [style, setStyle] = useState(looks[0]);
   const [ratio, setRatio] = useState("16:9");
