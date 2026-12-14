@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
-// Keep status/result requests on the exact model route used by video generation.\nconst MODEL_QUEUE = "fal-ai/wan/v2.7/text-to-video";
+// Keep status/result requests on the exact model route used by video generation.
+const MODEL_QUEUE = "fal-ai/wan/v2.7/text-to-video";
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, {
@@ -42,6 +43,9 @@ export async function GET(request: NextRequest) {
     if (!statusResponse.ok) return error("Could not retrieve this render status.", statusResponse.status >= 500 ? 502 : statusResponse.status);
 
     const state = typeof statusData.status === "string" ? statusData.status : "IN_PROGRESS";
+    if (state === "FAILED" || state === "CANCELLED") {
+      return error("The video provider could not complete this render. Please revise the prompt and try again.", 502);
+    }
     if (state !== "COMPLETED") {
       return NextResponse.json({
         status: state,
