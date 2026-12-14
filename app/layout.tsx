@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import "./workspace-polish.css";
 import SiteFooter from "../components/site-footer";
 
 const siteUrl = "https://xelvyqai.live";
