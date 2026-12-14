@@ -364,7 +364,10 @@ async function createOpenAIResponseStream(
         }
       }
     }
-    return { role: message.role, content };
+    return {
+      role: message.role,
+      content: message.role === "assistant" ? message.content : content,
+    };
   });
 
   const requestBody: Record<string, unknown> = {
