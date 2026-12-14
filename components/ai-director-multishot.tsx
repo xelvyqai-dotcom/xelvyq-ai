@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Clapperboard, Download, Copy, LoaderCircle, Plus, Trash2, LockKeyhole, Film, Sparkles, CheckCircle2 } from "lucide-react";
 import SaveProjectButton from "./save-project-button";
 
@@ -9,7 +9,9 @@ type FilmPlan = { title: string; logline: string; continuityBible: string; shots
 const looks = ["Cinematic realism", "Luxury commercial", "Sci-fi realism", "Documentary", "Anime-inspired"];
 const ratios = ["16:9", "9:16", "1:1"];
 
-export default function AIDirectorMultishot() {
+export type SavedDirectorProject = { brief?: string; style?: string; ratio?: string; seconds?: string; continuity?: string; references?: string; plan?: FilmPlan };
+
+export default function AIDirectorMultishot({ initialProject = null }: { initialProject?: SavedDirectorProject | null }) {
   const [brief, setBrief] = useState("");
   const [style, setStyle] = useState(looks[0]);
   const [ratio, setRatio] = useState("16:9");
@@ -21,6 +23,17 @@ export default function AIDirectorMultishot() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!initialProject) return;
+    setBrief(typeof initialProject.brief === "string" ? initialProject.brief : "");
+    if (typeof initialProject.style === "string" && looks.includes(initialProject.style)) setStyle(initialProject.style);
+    if (typeof initialProject.ratio === "string" && ratios.includes(initialProject.ratio)) setRatio(initialProject.ratio);
+    if (typeof initialProject.seconds === "string" && ["15", "30", "45", "60", "90"].includes(initialProject.seconds)) setSeconds(initialProject.seconds);
+    if (typeof initialProject.continuity === "string") setContinuity(initialProject.continuity);
+    if (typeof initialProject.references === "string") setReferences(initialProject.references);
+    if (initialProject.plan && Array.isArray(initialProject.plan.shots)) setPlan(initialProject.plan);
+  }, [initialProject]);
 
   const totalSeconds = Number(seconds);
 
@@ -103,7 +116,7 @@ Return practical, production-ready detail.`;
         <h2 style={{color:"#f4efff",fontSize:20,margin:"16px 0 6px"}}>{plan.title}</h2><p style={{color:"#a6a0b6",fontSize:12}}>{plan.logline}</p>
         <div style={{border:"1px solid #393047",background:"#171321",padding:12,borderRadius:9,margin:"14px 0"}}><b style={{fontSize:11,color:"#d8c9ff"}}><LockKeyhole size={13} style={{display:"inline",verticalAlign:"middle"}}/> CONTINUITY BIBLE</b><p style={{fontSize:11,lineHeight:1.6,color:"#c4bfd0"}}>{plan.continuityBible}</p></div>
         {plan.shots.map((shot,i)=><article key={i} style={{border:"1px solid #303541",background:"#10121a",borderRadius:10,padding:12,margin:"10px 0"}}>
-          <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",marginBottom:10}}><b style={{fontSize:12,color:"#eee8fa"}}>SHOT {String(i+1).padStart(2,"0")} · {shot.timecode}</b><button className="studio-download" onClick={()=>copy(shot.prompt)}><Copy size={12}/> Copy prompt</button></div>
+          <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",marginBottom:10}}><b style={{fontSize:12,color:"#eee8fa"}}>SHOT {String(i+1).padStart(2,"0")} · {shot.timecode}</b><div style={{display:"flex",gap:7,flexWrap:"wrap"}}><button className="studio-download" onClick={()=>copy(shot.prompt)}><Copy size={12}/> Copy prompt</button><button className="studio-download" onClick={()=>window.location.assign("/studio?tab=video&ratio="+encodeURIComponent(ratio)+"&prompt="+encodeURIComponent(shot.prompt))}><Film size={12}/> Generate this shot</button></div></div>
           <input aria-label={"Shot "+(i+1)+" title"} className="studio-input" value={shot.title} onChange={e=>updateShot(i,"title",e.target.value)}/>
           <p style={{fontSize:11,color:"#c4bdd2",lineHeight:1.5}}>{shot.duration} · {shot.action}</p>
           <details style={{fontSize:11,color:"#aaa3b8"}}><summary style={{cursor:"pointer",padding:"7px 0"}}>Camera, lighting & audio direction</summary><p><b>Camera:</b> {shot.camera}</p><p><b>Lighting:</b> {shot.lighting}</p><p><b>Audio:</b> {shot.audio}</p></details>
