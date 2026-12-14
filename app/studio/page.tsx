@@ -6,7 +6,7 @@ import Link from "next/link";
 import VideoStudio from "../../components/video-studio";
 import ImageStudio from "../../components/image-studio";
 import CreativeSuite from "../../components/creative-suite";
-import AIDirectorMultishot from "../../components/ai-director-multishot";
+import AIDirectorMultishot, { type SavedDirectorProject } from "../../components/ai-director-multishot";
 import AIFilmEditor from "../../components/ai-film-editor";
 import ViralChallengeStudio from "../../components/viral-challenge-studio";
 import ThreeDStudio from "../../components/3d-studio";
@@ -29,10 +29,56 @@ export default function CreativeStudioPage() {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("director");\n  const [videoPrompt, setVideoPrompt] = useState("");\n  const [videoRatio, setVideoRatio] = useState("16:9");
+  const [activeTab, setActiveTab] = useState("director");
+  const [videoPrompt, setVideoPrompt] = useState("");
+  const [videoRatio, setVideoRatio] = useState("16:9");
+  const [directorProject, setDirectorProject] = useState<SavedDirectorProject | null>(null);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("challenge")) setActiveTab("challenges");
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    const allowedTabs = ["director", "director2", "video", "image", "3d", "suite", "filmEditor", "challenges"];
+    if (tab && allowedTabs.includes(tab)) setActiveTab(tab);
+    if (params.has("challenge")) setActiveTab("challenges");
+    const prompt = params.get("prompt");
+    if (prompt) setVideoPrompt(prompt.slice(0, 5000));
+    const ratioParam = params.get("ratio");
+    if (ratioParam && ["16:9", "9:16", "1:1"].includes(ratioParam)) setVideoRatio(ratioParam);
+
+    const restoreId = params.get("restore");
+    if (!restoreId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/projects?id=" + encodeURIComponent(restoreId), { cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) { window.location.assign("/login?next=%2Fprojects"); return; }
+        if (!response.ok || !data.project) throw new Error(data.error || "This saved project could not be opened.");
+        if (!active) return;
+        if (data.project.kind !== "director" || !data.project.content || typeof data.project.content !== "object") {
+          throw new Error("This project type cannot be reopened in AI Director.");
+        }
+        const saved = data.project.content as Record<string, unknown>;
+        if (saved.plan && typeof saved.plan === "object") {
+          setDirectorProject(saved as SavedDirectorProject);
+          setActiveTab("director2");
+        } else if (typeof saved.productionPack === "string") {
+          setIdea(typeof saved.brief === "string" ? saved.brief : "");
+          setFormat(typeof saved.visualDirection === "string" ? saved.visualDirection : "Luxury commercial");
+          setRatio(typeof saved.aspectRatio === "string" ? saved.aspectRatio : "9:16 Vertical");
+          setDuration(typeof saved.duration === "string" ? saved.duration : "30 seconds");
+          setAudience(typeof saved.audience === "string" ? saved.audience : "");
+          setVoice(typeof saved.voice === "string" ? saved.voice : "Confident, cinematic");
+          setResult(saved.productionPack);
+          setActiveTab("director");
+        } else {
+          throw new Error("This saved Director project has an unsupported format.");
+        }
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "Could not restore this project.");
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const sections = useMemo(() => result.split(/\n(?=#{1,3} )/g).filter(Boolean), [result]);
