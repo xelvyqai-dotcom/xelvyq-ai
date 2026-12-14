@@ -6,9 +6,9 @@ import { CheckCircle2, ChevronDown, Clock3, Download, ExternalLink, Film, Loader
 
 type RenderState = "idle" | "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
 
-export default function VideoStudio() {
-  const [prompt, setPrompt] = useState("");
-  const [aspectRatio, setAspectRatio] = useState("16:9");
+export default function VideoStudio({ initialPrompt = "", initialAspectRatio = "16:9" }: { initialPrompt?: string; initialAspectRatio?: string }) {
+  const [prompt, setPrompt] = useState(initialPrompt);
+  const [aspectRatio, setAspectRatio] = useState(["16:9", "9:16", "1:1"].includes(initialAspectRatio) ? initialAspectRatio : "16:9");
   const [duration, setDuration] = useState("5");
   const [resolution, setResolution] = useState("720p");
   const [status, setStatus] = useState<RenderState>("idle");
@@ -21,7 +21,7 @@ export default function VideoStudio() {
     const response = await fetch("/api/video/status?requestId=" + encodeURIComponent(id), { cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not check render progress.");
-    setStatus(data.status === "COMPLETED" ? "COMPLETED" : data.status === "IN_QUEUE" ? "IN_QUEUE" : "IN_PROGRESS");
+    setStatus(data.status === "COMPLETED" ? "COMPLETED" : data.status === "IN_QUEUE" ? "IN_QUEUE" : data.status === "FAILED" ? "FAILED" : "IN_PROGRESS");
     setQueuePosition(typeof data.queuePosition === "number" ? data.queuePosition : null);
     if (data.status === "COMPLETED" && data.video?.url) setVideoUrl(data.video.url);
     if (data.status === "FAILED") throw new Error(data.error || "The provider could not complete this render.");
