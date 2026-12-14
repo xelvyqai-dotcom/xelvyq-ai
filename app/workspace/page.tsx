@@ -10,11 +10,11 @@ type Chat = { id: string; title: string; messages: Message[] };
 // Hide raw Markdown syntax if a model accidentally includes it in a reply.
 function presentAssistantText(content: string) {
   return content
-    .replace(/\\*/g, "")
-    .replace(/^\\s{0,3}#{1,6}\\s+/gm, "")
-    .replace(/^\\s*[-+]\\s+/gm, "")
-    .replace(/^\\s*\\d+[.)]\\s+/gm, "")
-    .replace(/\\n{3,}/g, "\\n\\n");
+    .replace(/\*/g, "")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/^\s*[-+]\s+/gm, "")
+    .replace(/^\s*\d+[.)]\s+/gm, "")
+    .replace(/\n{3,}/g, "\n\n");
 }
 type SpeechResultLike = { 0: { transcript: string }; isFinal: boolean };
 type SpeechEventLike = { results: ArrayLike<SpeechResultLike> };
