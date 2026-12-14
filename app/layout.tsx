@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import "./future-mode.css";
 import "./workspace-polish.css";
 import "./workspace-reference.css";
 import SiteFooter from "../components/site-footer";
