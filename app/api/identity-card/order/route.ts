@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { CARD_PRICE_PAISE, getActiveCardOwner, getRazorpayCredentials, isValidIndianPhone } from "../../../../lib/identity-card-orders";
+import { CARD_PRICE_PAISE, CARD_PRODUCT_NAME, getActiveCardOwner, getRazorpayCredentials, isValidIndianPhone } from "../../../../lib/identity-card-orders";
 
 export const runtime = "nodejs";
 
@@ -26,7 +26,8 @@ export async function POST(request: NextRequest) {
     const { keyId, keySecret } = getRazorpayCredentials();
     const receipt = "xqcard-" + randomUUID().replace(/-/g, "").slice(0, 20);
     const notes = {
-      product: "XELVYQ AI Physical NFC Identity Card",
+      product: CARD_PRODUCT_NAME,
+      owner_user_id: owner.userId,
       member_reference: owner.memberId,
       customer_name: name,
       customer_email: email,
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
       pincode,
       country: "India",
       delivery: "Included - India",
+      order_created_at: new Date().toISOString(),
     };
     const response = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
