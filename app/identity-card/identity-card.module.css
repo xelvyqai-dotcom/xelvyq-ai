@@ -60,3 +60,11 @@
 .xMark{width:clamp(54px,8vw,76px);height:clamp(42px,6vw,58px)}
 .orbX{width:clamp(52px,8vw,82px);height:clamp(52px,8vw,82px)}
 @media(max-width:600px){.brandMark{width:30px;height:30px}.xMark{width:46px;height:36px}.orbX{width:46px;height:46px}}
+
+
+/* Center the brand emblem and visually blend away the source image's black square. */
+.brandMark,.xMark,.orbX{object-fit:contain;object-position:center;mix-blend-mode:screen;background:transparent!important;}
+.brandMark{margin-left:0;}
+.xMark{align-self:center;}
+.orb{align-items:center;justify-content:center;}
+.orbX{align-self:center;margin:0 auto;}
