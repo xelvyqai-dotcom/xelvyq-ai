@@ -32,28 +32,35 @@ export async function GET(request: NextRequest) {
     },
   });
 
+  const requestedNext = safeNext(url.searchParams.get("next"));
+  const isRecovery = requestedNext === "/reset-password";
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const rawType = url.searchParams.get("type");
-  let error: { message: string } | null = null;
+  const providerError = url.searchParams.get("error_description") || url.searchParams.get("error");
+  let error: { message: string } | null = providerError ? { message: providerError } : null;
 
-  if (code) {
+  if (!error && code) {
     const result = await supabase.auth.exchangeCodeForSession(code);
     error = result.error;
-  } else if (tokenHash && rawType && ["signup", "email", "magiclink", "recovery", "invite", "email_change"].includes(rawType)) {
+  } else if (!error && tokenHash && rawType && ["signup", "email", "magiclink", "recovery", "invite", "email_change"].includes(rawType)) {
     const result = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
       type: rawType as EmailOtpType,
     });
     error = result.error;
-  } else {
+  } else if (!error) {
     error = { message: "The verification link is incomplete or expired." };
   }
 
   if (error) {
-    const failed = new URL("/login", url.origin);
-    failed.searchParams.set("auth", "failed");
-    failed.searchParams.set("next", safeNext(url.searchParams.get("next")));
+    const failed = new URL(isRecovery ? "/reset-password" : "/login", url.origin);
+    if (isRecovery) {
+      failed.searchParams.set("error", "expired");
+    } else {
+      failed.searchParams.set("auth", "failed");
+      failed.searchParams.set("next", requestedNext);
+    }
     return NextResponse.redirect(failed);
   }
 
