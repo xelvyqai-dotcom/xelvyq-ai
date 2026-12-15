@@ -401,3 +401,35 @@
 .referenceChipColumn .chip{flex-shrink:0}
 .referenceTap{width:100%;text-align:center;border-bottom:1px solid rgba(160,91,255,.62);padding-bottom:8px}
 @media(max-width:600px){.referenceChipRow{gap:5px}.referenceChipColumn .referenceWaves{width:19px;height:19px}.referenceTap{padding-bottom:4px}}
+
+
+/* SUPER PLATINUM VIP edition — deep obsidian, platinum foil, restrained violet edge light. */
+.front{
+  background:
+    radial-gradient(ellipse at 88% 8%,rgba(153,111,255,.15),transparent 32%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
+    linear-gradient(132deg,#202127 0%,#050507 42%,#12121a 100%) !important;
+  border:1px solid rgba(242,239,248,.92)!important;
+  box-shadow:0 34px 100px rgba(0,0,0,.72),0 0 34px rgba(150,110,255,.22),
+    inset 0 1px 0 rgba(255,255,255,.48),inset 0 0 0 2px rgba(255,255,255,.055)!important;
+}
+.front:after{border:1px solid rgba(235,231,244,.18)!important;inset:8px!important}
+.referenceBrand strong{background:linear-gradient(180deg,#fff 0%,#e8e6ee 42%,#aaa7b4 100%);background-clip:text;-webkit-background-clip:text;color:transparent!important;text-shadow:0 0 18px rgba(255,255,255,.12)}
+.referenceBrand strong b{background:linear-gradient(180deg,#e6d9ff,#a77bff 55%,#7651b9);background-clip:text;-webkit-background-clip:text;color:transparent!important}
+.referenceBrand small{color:#e9e6ef!important;letter-spacing:.38em!important}
+.referenceMotto{color:#d8d5df!important}
+.referenceRule{height:1px;background:linear-gradient(90deg,transparent,#aaa8b3 18%,#fff 48%,#a985ed 82%,transparent)!important;box-shadow:0 0 12px rgba(205,187,255,.55)!important}
+.referenceChipColumn{border-right-color:rgba(212,207,224,.55)!important}
+.referenceDetails{border-right-color:rgba(212,207,224,.5)!important}
+.referenceDetails small{color:#bcb8c5!important}
+.referenceDetails strong,.referenceDetails .referenceName{color:#fff!important;text-shadow:0 0 12px rgba(255,255,255,.1)}
+.referenceDetails .referenceId{color:#e2d5ff!important}
+.referenceChipColumn .chip{border-color:#fff0b8!important;background:linear-gradient(135deg,#fff8d9 0%,#c9a95d 24%,#f8e6a9 48%,#9a783b 74%,#ead18b 100%)!important;box-shadow:inset 0 1px 5px #fff,0 5px 18px #000b!important}
+.referenceWaves{color:#f2eff8!important;filter:drop-shadow(0 0 9px rgba(220,210,255,.4))}
+.referenceTap{color:#eee9f6!important;border-bottom-color:rgba(224,207,255,.65)!important;letter-spacing:.3em!important}
+.referenceQr img{border-color:#f0e9ff!important;box-shadow:0 0 0 2px rgba(213,195,255,.58),0 0 26px rgba(163,124,255,.38)!important}
+.referenceQr span{color:#f0ebf7!important}
+.referenceBottom{border-top-color:rgba(231,226,240,.42)!important;color:#e8e5ed!important}
+.referenceBottom strong{color:#f2eff8!important}
+.referenceBottom i{background:linear-gradient(90deg,#d9d4e2,#a77bff,transparent)!important}
+@media(max-width:600px){.front:after{inset:5px!important}}
