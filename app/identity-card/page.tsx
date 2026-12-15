@@ -326,15 +326,14 @@ export default function IdentityCardPage() {
               <div className={styles.referenceRule} />
               <div className={styles.referenceBody}>
                 <div className={styles.referenceChipColumn}>
-                  <div className={styles.chip} aria-label="NFC chip"><i/><i/><i/><i/><i/><i/></div>
-                  <Wifi className={styles.referenceWaves} size={44} aria-hidden="true" />
+                  <div className={styles.referenceChipRow}><div className={styles.chip} aria-label="NFC chip"><i/><i/><i/><i/><i/><i/></div><Wifi className={styles.referenceWaves} size={44} aria-hidden="true" /></div>
                   <span className={styles.referenceTap}>TAP TO OPEN</span>
                 </div>
                 <div className={styles.referenceDetails}>
                   <small>MEMBER NAME</small><strong className={styles.referenceName}>{name}</strong>
                   <small>MEMBER ID</small><strong className={styles.referenceId}>{memberId}</strong>
-                  <small>ROLE</small><strong> XELVYQ AI MEMBER</strong>
-                  <small>VALIDITY</small><strong>ACCOUNT ACTIVE</strong>
+                  <small>ROLE</small><strong>FOUNDER &amp; CEO</strong>
+                  <small>VALID UNTIL</small><strong>LIFETIME</strong>
                 </div>
                 <div className={styles.referenceQr}><img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(cardUrl)}`} alt="Scan to open XELVYQ identity card" /><span>SCAN TO VERIFY</span></div>
               </div>
