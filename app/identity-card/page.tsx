@@ -314,6 +314,8 @@ export default function IdentityCardPage() {
         <p>Your personal XELVYQ AI member card. Flip it to explore the secure-design reverse.</p>
       </section>
 
+      <div style={{ maxWidth: 920, margin: "0 auto 18px", textAlign: "right" }}><a href="/identity-card/orders" style={{ color: "#c4afff", textDecoration: "none", fontSize: 13 }}>View physical card orders →</a></div>
+
       <section className={styles.cardStage} aria-label="Interactive XELVYQ identity card">
         <button type="button" className={styles.flipButton} onClick={() => setFlipped(!flipped)}><RotateCw size={15} /> {flipped ? "Show front" : "Flip card"}</button>
         <div className={styles.perspective}>
