@@ -596,15 +596,20 @@ async function createOpenAIResponseStream(
     return { role: message.role, content };
   });
 
+  const openAIModel = process.env.OPENAI_MODEL || "gpt-4.1";
   const requestBody: Record<string, unknown> = {
-    model: process.env.OPENAI_MODEL || "gpt-4.1",
+    model: openAIModel,
     instructions: systemPrompt,
     input,
     stream: false,
     store: false,
-    reasoning: { effort: complexRequest ? "medium" : "low" },
     max_output_tokens: complexRequest ? 4096 : 2048,
   };
+  // GPT-4.1 is a non-reasoning model and rejects the Responses API `reasoning`
+  // parameter. Add it only for model families that support reasoning controls.
+  if (/^(?:gpt-(?:5|6)|o[1-9])/i.test(openAIModel)) {
+    requestBody.reasoning = { effort: complexRequest ? "medium" : "low" };
+  }
   if (researchMode) requestBody.tools = [{ type: "web_search" }];
 
   const upstream = await fetch("https://api.openai.com/v1/responses", {
@@ -911,7 +916,7 @@ export async function POST(request: NextRequest) {
           complexRequest
         );
         if (openaiResponse.ok) {
-          console.info("[chat] OpenAI primary provider connected.", { model: process.env.OPENAI_MODEL || "gpt-6.2-sol" });
+          console.info("[chat] OpenAI primary provider connected.", { model: process.env.OPENAI_MODEL || "gpt-4.1" });
           return openaiResponse;
         }
         lastStatus = openaiResponse.status || 502;
