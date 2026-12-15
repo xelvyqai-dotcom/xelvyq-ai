@@ -319,20 +319,26 @@ export default function IdentityCardPage() {
         <div className={styles.perspective}>
           <div className={`${styles.card} ${flipped ? styles.flipped : ""}`}>
             <article className={`${styles.face} ${styles.front}`}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardBrand}><div><strong>XELVYQ AI</strong><small>Think beyond. Build what’s next.</small></div></div>
-                <span className={styles.global}>DIGITAL<br />MEMBER</span>
+              <div className={styles.referenceCardTop}>
+                <div className={styles.referenceBrand}><img src="/icon.svg" alt="" /><div><strong>XELVYQ <b>AI</b></strong><small>IDENTITY CARD</small></div></div>
+                <div className={styles.referenceMotto}>CREATE <i>•</i> INNOVATE <i>•</i> INSPIRE</div>
               </div>
-              <div className={styles.cardBody}>
-                <div className={styles.chipArea} aria-label="NFC chip area"><div className={styles.chipUnit}><div className={styles.chip} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div><small className={styles.tapLabel}>TAP TO OPEN</small></div><Wifi size={25} className={styles.contactless} aria-hidden="true"/></div>
-                <div className={styles.memberData}>
-                  <small>IDENTITY HOLDER</small><strong className={styles.holder}>{name}</strong>
-                  <small>MEMBER REFERENCE</small><strong className={styles.idText}>{memberId}</strong>
-                  <small>MEMBERSHIP</small><strong> XELVYQ AI MEMBER</strong>
+              <div className={styles.referenceRule} />
+              <div className={styles.referenceBody}>
+                <div className={styles.referenceChipColumn}>
+                  <div className={styles.chip} aria-label="NFC chip"><i/><i/><i/><i/><i/><i/></div>
+                  <Wifi className={styles.referenceWaves} size={44} aria-hidden="true" />
+                  <span className={styles.referenceTap}>TAP TO OPEN</span>
                 </div>
-                <div className={styles.orb}><span>INTELLIGENCE<br/>NETWORK</span></div>
+                <div className={styles.referenceDetails}>
+                  <small>MEMBER NAME</small><strong className={styles.referenceName}>{name}</strong>
+                  <small>MEMBER ID</small><strong className={styles.referenceId}>{memberId}</strong>
+                  <small>ROLE</small><strong> XELVYQ AI MEMBER</strong>
+                  <small>VALIDITY</small><strong>ACCOUNT ACTIVE</strong>
+                </div>
+                <div className={styles.referenceQr}><img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(cardUrl)}`} alt="Scan to open XELVYQ identity card" /><span>SCAN TO VERIFY</span></div>
               </div>
-              <div className={styles.cardBottom}><span>✦ XELVYQ AI / DIGITAL MEMBER ID</span><strong>∞ <small>LIMITLESS<br/>POSSIBILITIES</small></strong></div>
+              <div className={styles.referenceBottom}><span>POWERED BY XELVYQ AI</span><i /><strong>A GLOBAL AI<br/>ECOSYSTEM</strong></div>
             </article>
             <article className={`${styles.face} ${styles.back}`}>
               <div className={styles.magstripe}/>
