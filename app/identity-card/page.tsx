@@ -324,7 +324,7 @@ export default function IdentityCardPage() {
                 <span className={styles.global}>DIGITAL<br />MEMBER</span>
               </div>
               <div className={styles.cardBody}>
-                <div className={styles.chipArea} aria-label="Contactless NFC chip"><div className={styles.chip} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div><Wifi size={25} className={styles.contactless} aria-hidden="true"/></div>
+                <div className={styles.chipArea} aria-label="NFC chip area"><div className={styles.chipUnit}><div className={styles.chip} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div><small className={styles.tapLabel}>TAP TO OPEN</small></div><Wifi size={25} className={styles.contactless} aria-hidden="true"/></div>
                 <div className={styles.memberData}>
                   <small>IDENTITY HOLDER</small><strong className={styles.holder}>{name}</strong>
                   <small>MEMBER REFERENCE</small><strong className={styles.idText}>{memberId}</strong>
