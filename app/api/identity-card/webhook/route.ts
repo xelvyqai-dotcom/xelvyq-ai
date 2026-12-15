@@ -15,7 +15,7 @@ function adminClient() {
 
 export async function POST(request: NextRequest) {
   try {
-    const webhookSecret = process.env.RAZORPAY_CARD_WEBHOOK_SECRET;
+    const webhookSecret = process.env.RAZORPAY_CARD_WEBHOOK_SECRET || process.env.RAZORPAY_WEBHOOK_SECRET;
     if (!webhookSecret) return NextResponse.json({ error: "Card payment webhook is not configured." }, { status: 503 });
     const rawBody = await request.text();
     const signature = request.headers.get("x-razorpay-signature") || "";
