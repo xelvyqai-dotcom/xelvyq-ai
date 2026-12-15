@@ -10,6 +10,11 @@ type Plan = { title: string; outcome: string; steps: Omit<Step, "status">[]; ris
 const examples = ["Research a market and create a launch strategy", "Build a complete brand identity and content calendar", "Analyze a business idea and produce an investor-ready plan", "Plan and write a high-converting product campaign"];
 
 async function askAI(prompt: string) {
+  // The chat API enforces an 8,000-character limit per message. Keep a margin
+  // so serialization and metadata cannot push a step over that limit.
+  if (prompt.length > 7800) {
+    throw new Error("This workflow step is too large to send safely. Reduce its instructions or context and try again.");
+  }
   const body = new FormData();
   body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
   body.append("research", "false");
@@ -49,9 +54,15 @@ function parsePlan(raw: string): Plan {
   if (start < 0 || end < start) throw new Error("The workflow plan was not returned in the expected format. Try again.");
   const value = JSON.parse(cleaned.slice(start, end + 1)) as Plan;
   if (typeof value.title !== "string" || !value.title.trim() || typeof value.outcome !== "string" || !value.outcome.trim() || !Array.isArray(value.steps) || value.steps.length < 2) throw new Error("The AI returned an incomplete workflow. Please regenerate it.");
-  const steps = value.steps.slice(0, 10).map(step => ({ title: String(step.title || "").trim(), purpose: String(step.purpose || "").trim(), instruction: String(step.instruction || "").trim(), approvalRequired: Boolean(step.approvalRequired) }));
+  const steps = value.steps.slice(0, 8).map(step => ({
+    title: String(step.title || "").trim().slice(0, 120),
+    purpose: String(step.purpose || "").trim().slice(0, 500),
+    instruction: String(step.instruction || "").trim().slice(0, 1800),
+    approvalRequired: Boolean(step.approvalRequired),
+  }));
   if (steps.some(step => !step.title || !step.instruction)) throw new Error("The AI returned a workflow step without a title or instruction. Please regenerate it.");
-  return { ...value, steps };
+  const risks = Array.isArray(value.risks) ? value.risks.slice(0, 8).map(item => String(item).trim().slice(0, 400)).filter(Boolean) : [];
+  return { title: value.title.trim().slice(0, 120), outcome: value.outcome.trim().slice(0, 800), steps, risks };
 }
 
 export default function FlowPage() {
@@ -68,6 +79,8 @@ export default function FlowPage() {
 
   async function createPlan() {
     if (!goal.trim() || busy) return;
+    if (goal.trim().length > 1200) { setError("Please keep the goal under 1,200 characters."); return; }
+    if (context.trim().length > 2000) { setError("Please keep project context under 2,000 characters."); return; }
     setBusy(true); setError(""); setPlan(null); setSteps([]); setActive(-1); setCompleted(false); setPaused(false);
     try {
       const raw = await askAI(`You are XELVYQ FLOW, a meticulous multi-step AI workflow planner. Turn the user's goal into a practical execution plan. Return ONLY valid JSON with this exact shape: {"title":"short workflow name","outcome":"specific final deliverable","steps":[{"title":"action title","purpose":"why this step matters","instruction":"detailed self-contained instruction for the execution agent","approvalRequired":false}],"risks":["risk and mitigation"]}. Create 4 to 8 sequential steps. Each step must produce a concrete output that the next step can use. Include research, planning, creation, quality review and final packaging when relevant. Mark approvalRequired true only for actions that would send, publish, spend money, modify an external account, or disclose private data; never perform those actions automatically. Do not invent tool access, facts, live research or completed external actions. If tools are unavailable, produce a research or execution brief and clearly label assumptions. Goal: ${goal.trim()}\nAdditional context: ${context.trim() || "None provided"}`);
@@ -93,8 +106,11 @@ export default function FlowPage() {
           break;
         }
         nextSteps[i] = { ...nextSteps[i], status: "running" }; setSteps([...nextSteps]);
-        const prior = nextSteps.slice(0, i).filter(s => s.status === "done").map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT:\n${s.output}`).join("\n\n");
-        const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Do not claim to have used external tools or changed external systems. State assumptions and limitations honestly.\nOVERALL GOAL: ${goal}\nFINAL OUTCOME: ${plan.outcome}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose}\nINSTRUCTIONS: ${nextSteps[i].instruction}\nPRIOR STEP OUTPUTS:\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
+        // Carry only compact excerpts of the three most recent completed steps.
+        // This prevents accumulated outputs from exceeding the chat API's 8,000-char limit.
+        const prior = nextSteps.slice(0, i).filter(s => s.status === "done").slice(-3)
+          .map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT EXCERPT:\n${(s.output || "").slice(0, 900)}`).join("\n\n");
+        const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Do not claim to have used external tools or changed external systems. State assumptions and limitations honestly.\nOVERALL GOAL: ${goal.slice(0, 1200)}\nFINAL OUTCOME: ${plan.outcome.slice(0, 800)}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose.slice(0, 500)}\nINSTRUCTIONS: ${nextSteps[i].instruction.slice(0, 1800)}\nPRIOR STEP OUTPUT EXCERPTS (most recent first):\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
         if (!output.trim()) throw new Error(`Step "${nextSteps[i].title}" returned an empty result. Retry this step.`);
         nextSteps[i] = { ...nextSteps[i], status: "done", output };
         setSteps([...nextSteps]);
@@ -127,9 +143,9 @@ export default function FlowPage() {
         <section style={card}>
           <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>01 / DEFINE THE OUTCOME</div>
           <label htmlFor="flow-goal" style={{ display: "block", fontWeight: 700, marginBottom: 9 }}>What should XELVYQ accomplish?</label>
-          <textarea id="flow-goal" value={goal} onChange={e => setGoal(e.target.value)} placeholder="Example: Research the market, position my product, create a launch strategy and prepare a 30-day content plan..." rows={5} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6, outlineColor: "#8aaeff" }}/>
+          <textarea id="flow-goal" maxLength={1200} value={goal} onChange={e => setGoal(e.target.value)} placeholder="Example: Research the market, position my product, create a launch strategy and prepare a 30-day content plan..." rows={5} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6, outlineColor: "#8aaeff" }}/>
           <label htmlFor="flow-context" style={{ display: "block", fontWeight: 700, margin: "18px 0 9px" }}>Project context <span style={muted}>(optional)</span></label>
-          <textarea id="flow-context" value={context} onChange={e => setContext(e.target.value)} placeholder="Audience, constraints, brand details, deadline, preferred format..." rows={3} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6 }}/>
+          <textarea id="flow-context" maxLength={2000} value={context} onChange={e => setContext(e.target.value)} placeholder="Audience, constraints, brand details, deadline, preferred format..." rows={3} style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 12, border: "1px solid #34415a", background: "#0b1220", color: "white", padding: 15, font: "inherit", lineHeight: 1.6 }}/>
           <button onClick={() => void createPlan()} disabled={busy || !goal.trim()} style={{ marginTop: 16, width: "100%", border: 0, borderRadius: 12, padding: "15px 18px", color: "#07101f", background: busy ? "#7887a4" : "linear-gradient(100deg,#b8d1ff,#8caeff)", fontWeight: 800, fontSize: 15, cursor: busy ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 9 }}>{busy ? <LoaderCircle size={17} className="animate-spin"/> : <Sparkles size={17}/>} {busy ? "Designing your workflow…" : "Build my workflow"} <ArrowRight size={16}/></button>
           <div style={{ ...muted, fontSize: 12, marginTop: 12 }}>Uses your existing XELVYQ AI chat connection. No paid GPU service required for workflow planning.</div>
         </section>
