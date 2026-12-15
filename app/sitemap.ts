@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/founder", "monthly", 0.8],
     ["/pricing", "weekly", 0.8],
     ["/studio", "weekly", 0.8],
+    ["/flow", "weekly", 0.7],
     ["/creation-pipeline", "weekly", 0.7],
     ["/universe", "weekly", 0.7],
     ["/work-from-home", "monthly", 0.6],
