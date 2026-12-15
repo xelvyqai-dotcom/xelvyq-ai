@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { CARD_PRICE_PAISE, getActiveCardOwner, getRazorpayCredentials } from "../../../../lib/identity-card-orders";
+import { CARD_PRICE_PAISE, getActiveCardOwner, getRazorpayCredentials, recordCardOrder } from "../../../../lib/identity-card-orders";
 
 export const runtime = "nodejs";
 
@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
     if (!orderResponse.ok || order.amount !== CARD_PRICE_PAISE || order.currency !== "INR" || order.status !== "paid" || order.notes?.member_reference !== owner.memberId) {
       return NextResponse.json({ error: "Order details did not match this membership card." }, { status: 409 });
     }
+    await recordCardOrder(owner.userId, { orderId, paymentId, amount: CARD_PRICE_PAISE, currency: "INR", status: "paid" });
     return NextResponse.json({
       ok: true,
       status: "paid",
