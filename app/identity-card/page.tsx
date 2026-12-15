@@ -332,8 +332,8 @@ export default function IdentityCardPage() {
                 <div className={styles.referenceDetails}>
                   <small>MEMBER NAME</small><strong className={styles.referenceName}>{name}</strong>
                   <small>MEMBER ID</small><strong className={styles.referenceId}>{memberId}</strong>
-                  <small>ROLE</small><strong>FOUNDER &amp; CEO</strong>
-                  <small>VALID UNTIL</small><strong>LIFETIME</strong>
+                  <small>MEMBERSHIP</small><strong>XELVYQ AI MEMBER</strong>
+                  <small>CARD EDITION</small><strong>SUPER PLATINUM</strong>
                 </div>
                 <div className={styles.referenceQr}><img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(cardUrl)}`} alt="Scan to open XELVYQ identity card" /><span>SCAN TO VERIFY</span></div>
               </div>
