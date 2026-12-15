@@ -57,7 +57,7 @@ export default async function FounderPortalPage() {
           <div style={{ border: "1px solid #39394d", borderRadius: 999, padding: "9px 14px", color: "#c6c5d8", fontSize: 12 }}> <span style={{ color: "#78d6ad" }}>●</span> Verified founder session</div>
         </header>
 
-        <FounderVipCard name={String(user.user_metadata?.display_name || user.user_metadata?.full_name || "Mohammed Rehan")} destination="https://founder.xelvyqai.live/" />
+        <FounderVipCard name={String(user.user_metadata?.display_name || user.user_metadata?.full_name || "Mohammed Rehan")} destination="https://xelvyqai.live/founder/portal" />
 
         <section style={{ border: "1px solid #3c3a60", background: "linear-gradient(120deg,#17172b,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
           <h2 style={{ marginTop: 0 }}>Privacy boundary is active</h2>
