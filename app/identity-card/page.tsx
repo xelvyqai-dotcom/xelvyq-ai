@@ -11,6 +11,7 @@ export default function IdentityCardPage() {
   const [profileName, setProfileName] = useState("");
   const [cardStatus, setCardStatus] = useState("");
   const [cardBusy, setCardBusy] = useState(false);
+  const [authState, setAuthState] = useState<"checking" | "signed_out" | "signed_in">("checking");
   const [memberId, setMemberId] = useState("MEMBER");
   const [flipped, setFlipped] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -30,27 +31,44 @@ export default function IdentityCardPage() {
 
   useEffect(() => {
     let active = true;
+    let loadedUserId = "";
     const supabase = createClient();
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!active || !data.user) return;
-      const user = data.user;
+
+    async function loadMember(user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null) {
+      if (!active) return;
+      if (!user) {
+        loadedUserId = "";
+        setAuthState("signed_out");
+        setName("XELVYQ MEMBER");
+        setProfileName("");
+        setEmail("");
+        setMemberId("MEMBER");
+        setCardUrl("https://xelvyqai.live/identity-card");
+        setCardStatus("SIGN IN REQUIRED — Sign in to your XELVYQ account to load or activate your personal membership card.");
+        return;
+      }
+      if (loadedUserId === user.id) return;
+      loadedUserId = user.id;
+      setAuthState("signed_in");
       const label = user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "XELVYQ MEMBER";
       const initialName = String(label).trim().slice(0, 48);
       setName(initialName.toUpperCase());
       setProfileName(initialName);
       setEmail(user.email || "");
-      void fetch("/api/identity-card", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: initialName }),
-      }).then(async response => {
+      setCardStatus("CHECKING — Loading your account-linked membership card…");
+      try {
+        const response = await fetch("/api/identity-card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ displayName: initialName }),
+        });
         const result = await response.json();
         if (!response.ok) {
           if (result.status === "pending_email_verification") {
-            setCardStatus("PENDING VERIFICATION — Check your email and verify your address. Your card will activate after verification.");
+            setCardStatus("PENDING VERIFICATION — Check your email and verify your address. Your card can activate after verification.");
             return;
           }
-          throw new Error(result.error || "Could not issue your card.");
+          throw new Error(result.error || "Could not load your card. Please sign in again.");
         }
         if (!active) return;
         setName(String(result.name).toUpperCase());
@@ -58,11 +76,35 @@ export default function IdentityCardPage() {
         setMemberId(result.memberId);
         setCardUrl(result.cardUrl);
         setCardStatus("ACTIVE — Your email is verified and your XELVYQ membership card is active.");
-      }).catch(reason => {
-        if (active) setCardStatus(reason instanceof Error ? reason.message : "Sign in to create your personal card.");
-      });
-    }).catch(() => {});
-    return () => { active = false; };
+      } catch (reason) {
+        if (active) setCardStatus(reason instanceof Error ? reason.message : "Could not load your membership card.");
+      }
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") void loadMember(null);
+      else if (event === "SIGNED_IN" && session?.user) void loadMember(session.user);
+    });
+
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthState("signed_out");
+        setCardStatus("SESSION CHECK FAILED — Please sign in again to load your membership card.");
+        return;
+      }
+      void loadMember(data.user);
+    }).catch(() => {
+      if (active) {
+        setAuthState("signed_out");
+        setCardStatus("SESSION CHECK FAILED — Please sign in again to load your membership card.");
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const [nfcStatus, setNfcStatus] = useState("");
@@ -377,7 +419,7 @@ export default function IdentityCardPage() {
       <section className={styles.actions}>
         <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong>{cardStatus && <small className={styles.vaultStatus} role="status">{cardStatus}</small>}</div>
         <button type="button" className={styles.secondary} onClick={copyId}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Copied" : "Copy ID"}</button>
-        {cardStatus.includes("ACTIVE") ? <button type="button" className={styles.secondary} disabled={cardBusy} onClick={() => { void changeCardStatus("revoke"); }}>{cardBusy ? "Updating…" : "Revoke card"}</button> : <button type="button" className={styles.primary} disabled={cardBusy} onClick={() => { void changeCardStatus("activate"); }}>{cardBusy ? "Updating…" : cardStatus.includes("REVOKED") ? "Reactivate card" : "Activate card"}</button>}
+        {authState === "signed_out" ? <a className={styles.primary} href="/login?next=%2Fidentity-card">Sign in to activate</a> : authState === "checking" ? <button type="button" className={styles.secondary} disabled>Checking account…</button> : cardStatus.includes("ACTIVE") ? <button type="button" className={styles.secondary} disabled={cardBusy} onClick={() => { void changeCardStatus("revoke"); }}>{cardBusy ? "Updating…" : "Revoke card"}</button> : <button type="button" className={styles.primary} disabled={cardBusy} onClick={() => { void changeCardStatus("activate"); }}>{cardBusy ? "Updating…" : cardStatus.includes("REVOKED") ? "Reactivate card" : "Activate card"}</button>}
         <button type="button" className={styles.primary} onClick={printCard}><Download size={16}/> Save / Print card</button>
       </section>
       <section className={styles.vaultPanel}>
