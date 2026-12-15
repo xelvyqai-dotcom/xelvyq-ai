@@ -894,7 +894,6 @@ export async function POST(request: NextRequest) {
       "\n\n[PLACE LOOKUP: The free OpenStreetMap lookup failed or timed out. Tell the user the location could not be verified right now; do not guess.]"
     ));
 
-    const latestPrompt = messages[messages.length - 1].content;
     const codeRequest = isCodeGenerationRequest(latestPrompt);
     const complexRequest = isComplexQuestion(latestPrompt) || codeRequest;
     let upstream: Response | undefined;
