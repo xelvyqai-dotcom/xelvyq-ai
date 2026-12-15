@@ -1,5 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Atom, AudioWaveform, BrainCircuit, Layers3, Sparkles, Workflow, Zap } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "XELVYQ AI | AI Chat, Creative Studio & Video Tools",
+  description: "Explore ideas, research, write, create images and videos, and edit films in one connected AI workspace. Start with XELVYQ AI.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "XELVYQ AI | AI Chat, Creative Studio & Video Tools",
+    description: "Explore ideas, research, write, create images and videos, and edit films in one connected AI workspace.",
+    url: "https://www.xelvyqai.live/",
+    type: "website",
+  },
+};
 
 const features = [
   { number: "01", icon: BrainCircuit, title: "Think with intelligence", copy: "Shape an idea into a concept, script, storyboard and production-ready shot plan with AI Director." },
