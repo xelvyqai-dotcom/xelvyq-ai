@@ -6,7 +6,7 @@ import "./workspace-polish.css";
 import "./workspace-reference.css";
 import SiteFooter from "../components/site-footer";
 
-const siteUrl = "https://xelvyqai.live";
+const siteUrl = "https://www.xelvyqai.live";
 const founderName = "Mohammed Rehan";
 const brandDescription =
   "XELVYQ AI is an AI-powered workspace for ideas, research, writing and building, founded by Mohammed Rehan.";
@@ -37,7 +37,6 @@ export const metadata: Metadata = {
     "AI writing assistant",
     "AI project planning",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: siteUrl,
