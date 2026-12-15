@@ -72,5 +72,5 @@ export async function recordCardOrder(userId: string, order: {
 }
 
 export function isValidIndianPhone(phone: string) {
-  return /^[6-9]\\d{9}$/.test(phone.replace(/\\D/g, ""));
+  return /^[6-9]\d{9}$/.test(phone.replace(/\D/g, ""));
 }
