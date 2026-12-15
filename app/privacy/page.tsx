@@ -2,7 +2,14 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Privacy & Data Policy — XELVYQ AI",
-  description: "How XELVYQ AI handles conversations, uploaded files and personal data.",
+  description: "Read how XELVYQ AI processes conversations, uploaded files, account data and privacy choices, including the safeguards and limits of this preview.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy & Data Policy | XELVYQ AI",
+    description: "How XELVYQ AI processes conversations, uploaded files and personal data.",
+    url: "https://www.xelvyqai.live/privacy",
+    type: "article",
+  },
 };
 
 export default function PrivacyPage() {
