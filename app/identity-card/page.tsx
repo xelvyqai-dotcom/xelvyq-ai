@@ -320,7 +320,7 @@ export default function IdentityCardPage() {
           <div className={`${styles.card} ${flipped ? styles.flipped : ""}`}>
             <article className={`${styles.face} ${styles.front}`}>
               <div className={styles.referenceCardTop}>
-                <div className={styles.referenceBrand}><img src="/icon.svg" alt="" /><div><strong>XELVYQ <b>AI</b></strong><small>IDENTITY CARD</small></div></div>
+                <div className={styles.referenceBrand}><div><strong>XELVYQ <b>AI</b></strong><small>IDENTITY CARD</small></div></div>
                 <div className={styles.referenceMotto}>CREATE <i>•</i> INNOVATE <i>•</i> INSPIRE</div>
               </div>
               <div className={styles.referenceRule} />
