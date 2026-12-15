@@ -377,7 +377,7 @@ export default function IdentityCardPage() {
       <section className={styles.actions}>
         <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong>{cardStatus && <small className={styles.vaultStatus} role="status">{cardStatus}</small>}</div>
         <button type="button" className={styles.secondary} onClick={copyId}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Copied" : "Copy ID"}</button>
-        {cardStatus.includes("REVOKED") ? <button type="button" className={styles.primary} disabled={cardBusy} onClick={() => { void changeCardStatus("activate"); }}>{cardBusy ? "Updating…" : "Reactivate card"}</button> : <button type="button" className={styles.secondary} disabled={cardBusy || !cardStatus.includes("ACTIVE")} onClick={() => { void changeCardStatus("revoke"); }}>{cardBusy ? "Updating…" : "Revoke card"}</button>}
+        {cardStatus.includes("ACTIVE") ? <button type="button" className={styles.secondary} disabled={cardBusy} onClick={() => { void changeCardStatus("revoke"); }}>{cardBusy ? "Updating…" : "Revoke card"}</button> : <button type="button" className={styles.primary} disabled={cardBusy} onClick={() => { void changeCardStatus("activate"); }}>{cardBusy ? "Updating…" : cardStatus.includes("REVOKED") ? "Reactivate card" : "Activate card"}</button>}
         <button type="button" className={styles.primary} onClick={printCard}><Download size={16}/> Save / Print card</button>
       </section>
       <section className={styles.vaultPanel}>
