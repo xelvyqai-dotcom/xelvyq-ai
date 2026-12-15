@@ -1,6 +1,7 @@
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
+import FounderVipCard from "./founder-vip-card";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -55,6 +56,8 @@ export default async function FounderPortalPage() {
           <div><p style={{ color: "#aaa7ff", letterSpacing: ".18em", fontSize: 11, fontWeight: 700 }}>PRIVATE FOUNDER ACCESS</p><h1 style={{ fontSize: "clamp(32px,5vw,48px)", margin: "8px 0" }}>XELVYQ <span style={{ color: "#aaa7ff" }}>Control</span></h1><p style={{ color: "#a7a8ba", margin: 0 }}>Customer operations · Founder only</p></div>
           <div style={{ border: "1px solid #39394d", borderRadius: 999, padding: "9px 14px", color: "#c6c5d8", fontSize: 12 }}> <span style={{ color: "#78d6ad" }}>●</span> Verified founder session</div>
         </header>
+
+        <FounderVipCard name={String(user.user_metadata?.display_name || user.user_metadata?.full_name || "Mohammed Rehan")} destination="https://founder.xelvyqai.live/" />
 
         <section style={{ border: "1px solid #3c3a60", background: "linear-gradient(120deg,#17172b,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
           <h2 style={{ marginTop: 0 }}>Privacy boundary is active</h2>
