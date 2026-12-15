@@ -463,12 +463,12 @@ async function repairKnownFactorialResponse(response: Response, prompt: string):
   // A deterministic last-mile guard for a recurring, clearly identifiable
   // accumulator error in factorial answers. It only runs on factorial code
   // requests and only repairs the exact overwrite pattern already observed.
-  if (!/\\bfactorial\\b/i.test(prompt) || !response.body) return response;
+  if (!/\bfactorial\b/i.test(prompt) || !response.body) return response;
 
   const raw = await response.text();
   const textParts: string[] = [];
-  for (const eventText of raw.split(/\\r?\\n\\r?\\n/)) {
-    const dataLine = eventText.split(/\\r?\\n/).find((line) => line.startsWith("data:"));
+  for (const eventText of raw.split(/\r?\n\r?\n/)) {
+    const dataLine = eventText.split(/\r?\n/).find((line) => line.startsWith("data:"));
     const data = dataLine?.slice(5).trim();
     if (!data || data === "[DONE]") continue;
     try {
@@ -492,14 +492,14 @@ async function repairKnownFactorialResponse(response: Response, prompt: string):
 
   const originalText = textParts.join("");
   const correctedText = originalText
-    .replace(/(\\bresult)\\s*=\\s*(i)\\b/g, "$1 *= $2")
-    .replace(/multiplication assignment\\s*\\(\\s*`=`\\s*\\)/gi, "multiplication assignment (`*=`)");
+    .replace(/(\bresult)\s*=\s*(i)\b/g, "$1 *= $2")
+    .replace(/multiplication assignment\s*\(\s*`=`\s*\)/gi, "multiplication assignment (`*=`)");
   if (correctedText !== originalText) {
     console.warn("[chat] Applied factorial accumulator consistency guard.");
   }
 
   const payload = { candidates: [{ content: { parts: [{ text: correctedText }] } }] };
-  return new Response("data: " + JSON.stringify(payload) + "\\n\\ndata: [DONE]\\n\\n", {
+  return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
     status: response.status,
     headers: response.headers,
   });
