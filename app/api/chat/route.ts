@@ -463,12 +463,12 @@ async function repairKnownFactorialResponse(response: Response, prompt: string):
   // A deterministic last-mile guard for the recurring factorial accumulator
   // overwrite. Operate on the raw SSE body so provider-specific event framing
   // cannot prevent the known defect from being corrected.
-  if (!/\\bfactorial\\b/i.test(prompt) || !response.body) return response;
+  if (!/\bfactorial\b/i.test(prompt) || !response.body) return response;
 
   const raw = await response.text();
   const corrected = raw
-    .replace(/result\\s*=\\s*i\\b/g, "result *= i")
-    .replace(/multiplication assignment\\s*\\(\\s*`=`\\s*\\)/gi, "multiplication assignment (`*=`)");
+    .replace(/result\s*=\s*i\b/g, "result *= i")
+    .replace(/multiplication assignment\s*\(\s*`=`\s*\)/gi, "multiplication assignment (`*=`)");
 
   if (corrected !== raw) {
     console.warn("[chat] Applied factorial accumulator consistency guard.");
