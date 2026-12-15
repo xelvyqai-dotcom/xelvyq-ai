@@ -32,7 +32,13 @@ export async function POST(request: NextRequest) {
     try {
       const body = await request.json();
       if (typeof body.displayName === "string") displayName = body.displayName.trim().replace(/\s+/g, " ").slice(0, 48);
-    } catch {}
+      if (typeof body.action === "string") action = body.action;
+    } catch {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    if (action && action !== "activate" && action !== "revoke") {
+      return NextResponse.json({ error: "Unsupported identity card action." }, { status: 400 });
+    }
     if (displayName) {
       const { error: profileError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
       if (profileError) return NextResponse.json({ error: "Could not save your card name." }, { status: 400 });

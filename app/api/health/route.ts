@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 // model identifiers, or internal configuration details.
 export async function GET() {
   const aiConfigured = Boolean(
-    process.env.GEMINI_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim()
+    process.env.OPENAI_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.ANTHROPIC_API_KEY?.trim()
   );
 
   return NextResponse.json(
