@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     let action = "";
     try {
       const body = await request.json();
-      if (typeof body.displayName === "string") displayName = body.displayName.trim().replace(/\\s+/g, " ").slice(0, 48);
+      if (typeof body.displayName === "string") displayName = body.displayName.trim().replace(/\s+/g, " ").slice(0, 48);
       if (typeof body.action === "string") action = body.action;
     } catch {
       return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
