@@ -1,28 +1,23 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl = "https://xelvyqai.live";
+const siteUrl = "https://www.xelvyqai.live";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: siteUrl,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: siteUrl + "/work-from-home",
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: siteUrl + "/founder",
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: siteUrl + "/privacy",
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
+  const pages: Array<[string, MetadataRoute.Sitemap[number]["changeFrequency"], number]> = [
+    ["/", "weekly", 1],
+    ["/about", "monthly", 0.8],
+    ["/founder", "monthly", 0.8],
+    ["/pricing", "weekly", 0.8],
+    ["/studio", "weekly", 0.8],
+    ["/creation-pipeline", "weekly", 0.7],
+    ["/universe", "weekly", 0.7],
+    ["/work-from-home", "monthly", 0.6],
+    ["/identity-card", "monthly", 0.5],
+    ["/privacy", "yearly", 0.3],
   ];
+  return pages.map(([path, changeFrequency, priority]) => ({
+    url: siteUrl + path,
+    changeFrequency,
+    priority,
+  }));
 }
