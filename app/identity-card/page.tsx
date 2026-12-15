@@ -10,6 +10,7 @@ export default function IdentityCardPage() {
   const [email, setEmail] = useState("");
   const [profileName, setProfileName] = useState("");
   const [cardStatus, setCardStatus] = useState("");
+  const [cardBusy, setCardBusy] = useState(false);
   const [memberId, setMemberId] = useState("MEMBER");
   const [flipped, setFlipped] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -225,6 +226,34 @@ export default function IdentityCardPage() {
     } catch {}
   }
 
+  async function changeCardStatus(action: "activate" | "revoke") {
+    if (cardBusy) return;
+    if (action === "revoke" && !window.confirm("Revoke your XELVYQ membership card? Its public link will stop working.")) return;
+    setCardBusy(true);
+    try {
+      const response = await fetch("/api/identity-card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update your card status.");
+      if (action === "revoke") {
+        setCardStatus("REVOKED — Your public card link is no longer active.");
+      } else {
+        setMemberId(result.memberId);
+        setCardUrl(result.cardUrl);
+        setName(String(result.name || name).toUpperCase());
+        setProfileName(String(result.name || profileName));
+        setCardStatus("ACTIVE — Your email is verified and your XELVYQ membership card is active.");
+      }
+    } catch (reason) {
+      setCardStatus(reason instanceof Error ? reason.message : "Could not update your card status.");
+    } finally {
+      setCardBusy(false);
+    }
+  }
+
   function printCard() {
     window.print();
   }
@@ -250,14 +279,14 @@ export default function IdentityCardPage() {
             <article className={`${styles.face} ${styles.front}`}>
               <div className={styles.cardTop}>
                 <div className={styles.cardBrand}><span className={styles.xMark}>X</span><div><strong>XELVYQ AI</strong><small>Think beyond. Build what’s next.</small></div></div>
-                <span className={styles.global}>GLOBAL<br />IDENTITY</span>
+                <span className={styles.global}>DIGITAL<br />MEMBER</span>
               </div>
               <div className={styles.cardBody}>
-                <div className={styles.chipArea}><div className={styles.chip}><i/><i/><i/><i/><i/><i/></div><Wifi size={29} className={styles.contactless}/></div>
+                <div className={styles.chipArea}><ShieldCheck size={27} className={styles.contactless}/></div>
                 <div className={styles.memberData}>
                   <small>IDENTITY HOLDER</small><strong className={styles.holder}>{name}</strong>
                   <small>MEMBER REFERENCE</small><strong className={styles.idText}>{memberId}</strong>
-                  <small>ACCESS</small><strong> XELVYQ AI MEMBER</strong>
+                  <small>MEMBERSHIP</small><strong> XELVYQ AI MEMBER</strong>
                 </div>
                 <div className={styles.orb}><div className={styles.orbX}>X</div><span>INTELLIGENCE<br/>NETWORK</span></div>
               </div>
@@ -266,8 +295,8 @@ export default function IdentityCardPage() {
             <article className={`${styles.face} ${styles.back}`}>
               <div className={styles.magstripe}/>
               <div className={styles.backContent}>
-                <div><span className={styles.eyebrow}>XELVYQ AI / MEMBER NETWORK</span><h2>Identity built<br/>for what’s next.</h2><p>This is a digital membership concept for your XELVYQ AI account.</p></div>
-                <div className={styles.qrMock}><div className={styles.qrGrid}>▦</div><small>ACCOUNT ID<br/>NOT A PAYMENT TOKEN</small></div>
+                <div><span className={styles.eyebrow}>XELVYQ AI / MEMBER NETWORK</span><h2>Identity built<br/>for what’s next.</h2><p>A membership card linked to your XELVYQ AI account. The public profile shows only your chosen display name and member reference.</p></div>
+                <div className={styles.qrMock}><div className={styles.qrGrid}>XQ</div><small>PUBLIC PROFILE<br/>QR CODE BELOW</small></div>
               </div>
               <div className={styles.backFooter}><span><ShieldCheck size={15}/> ACCOUNT-BASED ID</span><span><Globe2 size={15}/> DIGITAL MEMBER</span></div>
             </article>
@@ -346,8 +375,9 @@ export default function IdentityCardPage() {
       </section>
 
       <section className={styles.actions}>
-        <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong></div>
+        <div className={styles.memberRef}><span>YOUR MEMBER REFERENCE</span><strong>{memberId}</strong>{cardStatus && <small className={styles.vaultStatus} role="status">{cardStatus}</small>}</div>
         <button type="button" className={styles.secondary} onClick={copyId}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Copied" : "Copy ID"}</button>
+        {cardStatus.includes("ACTIVE") ? <button type="button" className={styles.secondary} disabled={cardBusy} onClick={() => { void changeCardStatus("revoke"); }}>{cardBusy ? "Updating…" : "Revoke card"}</button> : <button type="button" className={styles.primary} disabled={cardBusy} onClick={() => { void changeCardStatus("activate"); }}>{cardBusy ? "Updating…" : cardStatus.includes("REVOKED") ? "Reactivate card" : "Activate card"}</button>}
         <button type="button" className={styles.primary} onClick={printCard}><Download size={16}/> Save / Print card</button>
       </section>
       <section className={styles.vaultPanel}>
