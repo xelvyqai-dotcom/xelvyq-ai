@@ -164,3 +164,84 @@
   .hint{font-size:10px}
   .actions{margin-top:22px}
 }
+
+
+/* Signature luxury finish: satin graphite, precision foil and restrained violet light. */
+.face{
+  position:absolute;
+  isolation:isolate;
+  border:1px solid rgba(225,214,255,.72);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.17),transparent 34%),
+    radial-gradient(ellipse at 90% 100%,rgba(120,94,210,.22),transparent 42%),
+    repeating-linear-gradient(112deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+    linear-gradient(132deg,#292a35 0%,#11131d 34%,#20212d 62%,#0a0b13 100%);
+  box-shadow:
+    0 34px 100px rgba(0,0,0,.48),
+    0 10px 35px rgba(104,76,190,.16),
+    inset 0 1px 0 rgba(255,255,255,.32),
+    inset 0 -1px 0 rgba(0,0,0,.75),
+    inset 0 0 0 1px rgba(255,255,255,.055);
+}
+.face:before{
+  z-index:0;
+  opacity:.82;
+  background:
+    linear-gradient(118deg,transparent 8%,rgba(255,255,255,.11) 19%,transparent 31% 66%,rgba(190,167,255,.08) 78%,transparent 90%),
+    radial-gradient(ellipse at 50% -30%,rgba(255,255,255,.16),transparent 55%);
+}
+.face:after{
+  content:"";
+  position:absolute;
+  inset:8px;
+  z-index:0;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:16px;
+  pointer-events:none;
+}
+.card{filter:drop-shadow(0 34px 55px rgba(0,0,0,.46))}
+.cardBrand strong{color:#f7f3ff;text-shadow:0 1px 14px rgba(255,255,255,.12);letter-spacing:.23em}
+.cardBrand small{color:#c2bdcc}
+.global{padding:7px 10px;border:1px solid rgba(208,190,255,.32);border-radius:5px;background:rgba(7,8,17,.28);color:#e1d5ff}
+.chipArea{
+  border:1px solid rgba(229,211,165,.38);
+  border-radius:11px;
+  background:linear-gradient(145deg,rgba(238,220,175,.12),rgba(22,20,30,.18));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 4px 18px rgba(0,0,0,.2);
+  min-height:58px;
+}
+.contactless{color:#e4d8ff;filter:drop-shadow(0 0 10px rgba(194,164,255,.55))}
+.memberData small{color:#b8aecb}
+.memberData strong{color:#fff}
+.memberData .holder{letter-spacing:.11em;text-shadow:0 1px 12px rgba(255,255,255,.1)}
+.idText{color:#ddceff!important}
+.orb{
+  border:1px solid rgba(224,210,255,.72);
+  background:
+    radial-gradient(circle at 35% 25%,rgba(255,255,255,.17),transparent 28%),
+    radial-gradient(circle,rgba(112,89,191,.38),rgba(12,13,25,.32) 72%);
+  box-shadow:0 0 0 5px rgba(255,255,255,.025),0 0 42px rgba(130,104,224,.27),inset 0 1px 12px rgba(255,255,255,.14),inset 0 -12px 30px rgba(0,0,0,.28);
+}
+.orb span{color:#eee7ff;text-shadow:0 1px 12px rgba(195,172,255,.25)}
+.cardBottom{border-top-color:rgba(231,220,255,.25);color:#e4dced}
+.cardBottom strong{color:#e0ceff;text-shadow:0 0 18px rgba(174,143,255,.35)}
+.back{
+  background:
+    radial-gradient(ellipse at 85% 15%,rgba(120,96,196,.2),transparent 40%),
+    repeating-linear-gradient(112deg,rgba(255,255,255,.015) 0 1px,transparent 1px 4px),
+    linear-gradient(135deg,#252631,#0c0e17 58%,#191624);
+}
+.magstripe{background:linear-gradient(90deg,#07080e,#44414c 48%,#11121b);box-shadow:inset 0 1px rgba(255,255,255,.18),inset 0 -1px rgba(0,0,0,.5)}
+.qrMock{border-color:rgba(221,205,255,.5);box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.14)}
+.flipButton{background:linear-gradient(135deg,rgba(208,191,255,.14),rgba(75,62,112,.2));border-color:rgba(222,207,255,.42);color:#f1eaff;box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.14)}
+.primary{background:linear-gradient(115deg,#9a7ae8,#6259b8 55%,#4d78b9);border-color:rgba(230,216,255,.62);box-shadow:0 9px 28px rgba(89,67,168,.28),inset 0 1px rgba(255,255,255,.24)}
+.secondary{border-color:rgba(220,208,245,.3);background:linear-gradient(135deg,#22232d,#11131c);box-shadow:inset 0 1px rgba(255,255,255,.08)}
+@media(max-width:600px){
+  .face:after{inset:5px;border-radius:12px}
+  .chipArea{min-height:34px}
+  .global{padding:5px 7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .card{transition:transform .9s cubic-bezier(.16,.8,.22,1),filter .35s ease}
+  .cardStage:hover .card:not(.flipped){filter:drop-shadow(0 40px 65px rgba(0,0,0,.52))}
+}
