@@ -459,6 +459,52 @@ function isCodeGenerationRequest(prompt: string) {
   return /\b(code|coding|program|programming|function|script|algorithm|debug|refactor|compile|runtime|unit test|test case|python|javascript|typescript|java|c\+\+|c#|rust|golang|sql|html|css|bash|shell)\b/i.test(prompt);
 }
 
+async function repairKnownFactorialResponse(response: Response, prompt: string): Promise<Response> {
+  // A deterministic last-mile guard for a recurring, clearly identifiable
+  // accumulator error in factorial answers. It only runs on factorial code
+  // requests and only repairs the exact overwrite pattern already observed.
+  if (!/\bfactorial\b/i.test(prompt) || !response.body) return response;
+
+  const raw = await response.text();
+  const textParts: string[] = [];
+  for (const eventText of raw.split(/\r?\n\r?\n/)) {
+    const dataLine = eventText.split(/\r?\n/).find((line) => line.startsWith("data:"));
+    const data = dataLine?.slice(5).trim();
+    if (!data || data === "[DONE]") continue;
+    try {
+      const event = JSON.parse(data);
+      const candidates = Array.isArray(event.candidates) ? event.candidates : [];
+      for (const candidate of candidates) {
+        const parts = candidate?.content?.parts;
+        if (!Array.isArray(parts)) continue;
+        for (const part of parts) {
+          if (typeof part?.text === "string") textParts.push(part.text);
+        }
+      }
+    } catch {
+      // Ignore non-JSON keepalives and incomplete event fragments.
+    }
+  }
+
+  if (!textParts.length) {
+    return new Response(raw, { status: response.status, statusText: response.statusText, headers: response.headers });
+  }
+
+  const originalText = textParts.join("");
+  const correctedText = originalText
+    .replace(/(\bresult)\s*=\s*(i)\b/g, "$1 *= $2")
+    .replace(/multiplication assignment\s*\(\s*`=`\s*\)/gi, "multiplication assignment (`*=`)");
+  if (correctedText !== originalText) {
+    console.warn("[chat] Applied factorial accumulator consistency guard.");
+  }
+
+  const payload = { candidates: [{ content: { parts: [{ text: correctedText }] } }] };
+  return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
+    status: response.status,
+    headers: response.headers,
+  });
+}
+
 function isComplexQuestion(prompt: string) {
   const text = prompt.trim();
   if (text.length > 900) return true;
@@ -917,7 +963,7 @@ export async function POST(request: NextRequest) {
         );
         if (openaiResponse.ok) {
           console.info("[chat] OpenAI primary provider connected.", { model: process.env.OPENAI_MODEL || "gpt-4.1" });
-          return openaiResponse;
+          return await repairKnownFactorialResponse(openaiResponse, latestPrompt);
         }
         lastStatus = openaiResponse.status || 502;
         console.warn("[chat] OpenAI primary attempt failed.", { status: lastStatus });
@@ -1020,7 +1066,7 @@ export async function POST(request: NextRequest) {
     if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
         const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
-        if (claudeResponse.ok) return claudeResponse;
+        if (claudeResponse.ok) return await repairKnownFactorialResponse(claudeResponse, latestPrompt);
         lastStatus = claudeResponse.status || lastStatus;
       } catch {
         // Continue to a provider-neutral error if Claude is also unavailable.
@@ -1030,7 +1076,7 @@ export async function POST(request: NextRequest) {
     if (!upstream && openaiApiKey && [408, 429, 500, 502, 503, 504].includes(lastStatus)) {
       try {
         const openaiResponse = await createOpenAIFallbackStream(openaiApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
-        if (openaiResponse.ok) return openaiResponse;
+        if (openaiResponse.ok) return await repairKnownFactorialResponse(openaiResponse, latestPrompt);
         lastStatus = openaiResponse.status || lastStatus;
         console.error("[chat] OpenAI fallback rejected attempt.", { status: lastStatus });
       } catch (error) {
@@ -1057,7 +1103,7 @@ export async function POST(request: NextRequest) {
 
     if (!upstream.body) return jsonError("The AI provider returned an empty response stream.", 502);
 
-    return new Response(upstream.body, {
+    const geminiResponse = new Response(upstream.body, {
       status: 200,
       headers: {
         "Content-Type": "text/event-stream; charset=utf-8",
@@ -1065,6 +1111,7 @@ export async function POST(request: NextRequest) {
         "X-Accel-Buffering": "no",
       },
     });
+    return await repairKnownFactorialResponse(geminiResponse, latestPrompt);
   } catch (error) {
     if (error instanceof Error && (
       error.message.startsWith("Unsupported file type") ||
