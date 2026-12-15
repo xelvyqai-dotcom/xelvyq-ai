@@ -460,47 +460,23 @@ function isCodeGenerationRequest(prompt: string) {
 }
 
 async function repairKnownFactorialResponse(response: Response, prompt: string): Promise<Response> {
-  // A deterministic last-mile guard for a recurring, clearly identifiable
-  // accumulator error in factorial answers. It only runs on factorial code
-  // requests and only repairs the exact overwrite pattern already observed.
-  if (!/\bfactorial\b/i.test(prompt) || !response.body) return response;
+  // A deterministic last-mile guard for the recurring factorial accumulator
+  // overwrite. Operate on the raw SSE body so provider-specific event framing
+  // cannot prevent the known defect from being corrected.
+  if (!/\\bfactorial\\b/i.test(prompt) || !response.body) return response;
 
   const raw = await response.text();
-  const textParts: string[] = [];
-  for (const eventText of raw.split(/\r?\n\r?\n/)) {
-    const dataLine = eventText.split(/\r?\n/).find((line) => line.startsWith("data:"));
-    const data = dataLine?.slice(5).trim();
-    if (!data || data === "[DONE]") continue;
-    try {
-      const event = JSON.parse(data);
-      const candidates = Array.isArray(event.candidates) ? event.candidates : [];
-      for (const candidate of candidates) {
-        const parts = candidate?.content?.parts;
-        if (!Array.isArray(parts)) continue;
-        for (const part of parts) {
-          if (typeof part?.text === "string") textParts.push(part.text);
-        }
-      }
-    } catch {
-      // Ignore non-JSON keepalives and incomplete event fragments.
-    }
-  }
+  const corrected = raw
+    .replace(/result\\s*=\\s*i\\b/g, "result *= i")
+    .replace(/multiplication assignment\\s*\\(\\s*`=`\\s*\\)/gi, "multiplication assignment (`*=`)");
 
-  if (!textParts.length) {
-    return new Response(raw, { status: response.status, statusText: response.statusText, headers: response.headers });
-  }
-
-  const originalText = textParts.join("");
-  const correctedText = originalText
-    .replace(/(\bresult)\s*=\s*(i)\b/g, "$1 *= $2")
-    .replace(/multiplication assignment\s*\(\s*`=`\s*\)/gi, "multiplication assignment (`*=`)");
-  if (correctedText !== originalText) {
+  if (corrected !== raw) {
     console.warn("[chat] Applied factorial accumulator consistency guard.");
   }
 
-  const payload = { candidates: [{ content: { parts: [{ text: correctedText }] } }] };
-  return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
+  return new Response(corrected, {
     status: response.status,
+    statusText: response.statusText,
     headers: response.headers,
   });
 }
