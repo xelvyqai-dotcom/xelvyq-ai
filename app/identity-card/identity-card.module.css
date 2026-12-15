@@ -433,3 +433,45 @@
 .referenceBottom strong{color:#f2eff8!important}
 .referenceBottom i{background:linear-gradient(90deg,#d9d4e2,#a77bff,transparent)!important}
 @media(max-width:600px){.front:after{inset:5px!important}}
+
+
+/* Final Super Platinum VIP refinement — visual edition only; NFC programming flow remains intact. */
+.front{
+  background:
+    radial-gradient(ellipse at 50% -28%,rgba(255,255,255,.19),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,rgba(128,87,210,.16),transparent 36%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.026) 0 1px,transparent 1px 3px),
+    linear-gradient(132deg,#292a30 0%,#09090c 28%,#030304 58%,#17151d 100%) !important;
+  border:1px solid rgba(247,244,251,.96)!important;
+  box-shadow:0 38px 105px rgba(0,0,0,.76),0 0 0 1px rgba(177,164,198,.22),0 0 38px rgba(147,105,222,.2),inset 0 1px 0 rgba(255,255,255,.58),inset 0 -2px 0 rgba(0,0,0,.9)!important;
+}
+.front:after{inset:9px!important;border:1px solid rgba(234,229,243,.22)!important;border-radius:15px!important}
+.referenceCardTop{min-height:76px}
+.referenceBrand img{filter:grayscale(1) brightness(1.8) drop-shadow(0 0 9px rgba(210,193,244,.4))!important}
+.referenceBrand strong{letter-spacing:.16em!important}
+.referenceMotto{letter-spacing:.24em!important;color:#d8d5df!important}
+.referenceRule{margin-top:10px!important;margin-bottom:18px!important;background:linear-gradient(90deg,transparent,#8d8998 16%,#fff 48%,#b8a3dc 82%,transparent)!important;box-shadow:0 0 14px rgba(222,213,239,.38)!important}
+.referenceChipColumn{border-right:1px solid rgba(221,215,229,.58)!important}
+.referenceChipColumn .chip{width:clamp(76px,10vw,100px)!important;height:clamp(61px,8vw,78px)!important;border:1px solid #fff1bf!important;background:linear-gradient(140deg,#fffbe8 0%,#e4d19a 17%,#a98238 36%,#f7e7ad 54%,#987333 76%,#e8d69d 100%)!important;box-shadow:inset 0 2px 4px rgba(255,255,255,.9),inset 0 -2px 4px rgba(82,57,17,.42),0 7px 20px rgba(0,0,0,.65),0 0 16px rgba(239,218,163,.12)!important}
+.referenceChipColumn .chip i{border-color:rgba(78,55,19,.84)!important}
+.referenceChipColumn .referenceWaves{color:#f5f1fa!important;filter:drop-shadow(0 0 7px rgba(226,216,245,.58))!important}
+.referenceTap{font-weight:700!important;letter-spacing:.32em!important;color:#f2edf8!important;text-shadow:0 0 12px rgba(189,160,238,.45)!important;border-bottom-color:rgba(227,217,241,.56)!important}
+.referenceDetails small{letter-spacing:.23em!important;color:#c2bdc9!important}
+.referenceDetails strong{font-weight:650!important;letter-spacing:.045em!important}
+.referenceDetails .referenceName{font-size:clamp(15px,2.25vw,24px)!important;letter-spacing:.025em!important}
+.referenceDetails .referenceId{font-variant-numeric:tabular-nums;letter-spacing:.075em!important}
+.referenceQr img{padding:6px!important;border:1px solid #f7f4fb!important;box-shadow:0 0 0 2px rgba(213,202,228,.42),0 0 24px rgba(165,130,219,.24)!important}
+.referenceQr span{letter-spacing:.24em!important;color:#eeeaf3!important}
+.referenceBottom{border-top-color:rgba(226,220,234,.34)!important}
+.referenceBottom span,.referenceBottom strong{letter-spacing:.22em!important}
+.referenceBottom i{background:linear-gradient(90deg,#ded9e6,#a88ad3,transparent)!important}
+@media(max-width:600px){
+ .front{padding:12px!important}
+ .front:after{inset:5px!important}
+ .referenceCardTop{min-height:43px}
+ .referenceChipColumn .chip{width:37px!important;height:30px!important}
+ .referenceTap{letter-spacing:.14em!important}
+ .referenceDetails small{letter-spacing:.1em!important}
+ .referenceDetails .referenceName{font-size:9px!important}
+ .referenceDetails .referenceId{font-size:7px!important}
+}
