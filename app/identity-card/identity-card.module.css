@@ -68,3 +68,99 @@
 .xMark{align-self:center;}
 .orb{align-items:center;justify-content:center;}
 .orbX{align-self:center;margin:0 auto;}
+
+
+/* Premium identity-card finish — refined metal, clearer hierarchy, and mobile balance. */
+.page{
+  background:
+    radial-gradient(ellipse at 50% 42%,rgba(103,75,194,.19),transparent 42%),
+    radial-gradient(ellipse at 50% 100%,rgba(37,75,145,.12),transparent 48%),
+    #070811;
+}
+.topbar{max-width:1120px;height:78px;border-bottom-color:rgba(208,195,255,.12)}
+.brand{font-size:15px;letter-spacing:.22em}
+.topTag{font-size:9px;letter-spacing:.2em}
+.intro{padding:clamp(54px,7vw,82px) 16px 34px}
+.eyebrow{font-size:10px;letter-spacing:.22em}
+.intro h1{font-size:clamp(40px,6.5vw,72px);line-height:1.01;letter-spacing:-.065em;margin:22px 0 17px}
+.intro h1 em{background:linear-gradient(105deg,#eee9ff 2%,#bca5ff 46%,#79cfff 100%);background-clip:text}
+.intro p{max-width:540px;margin:0 auto;color:#aaa5ba;line-height:1.75;font-size:14px}
+.cardStage{max-width:790px}
+.flipButton{margin-bottom:22px;padding:12px 20px;border-color:rgba(193,170,255,.38);background:linear-gradient(135deg,rgba(128,91,215,.2),rgba(41,37,75,.35));box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 30px rgba(0,0,0,.2);font-size:12px;letter-spacing:.02em;transition:transform .2s,border-color .2s,background .2s}
+.flipButton:hover{transform:translateY(-2px);border-color:rgba(211,194,255,.75);background:rgba(128,91,215,.25)}
+.card{aspect-ratio:1.62;max-height:490px;filter:drop-shadow(0 28px 45px rgba(0,0,0,.32))}
+.face{
+  border-radius:23px;
+  border:1px solid rgba(203,184,255,.76);
+  background:
+    radial-gradient(ellipse at 82% 48%,rgba(85,108,220,.2),transparent 38%),
+    linear-gradient(128deg,#1a1930 0%,#0d1020 48%,#19152b 100%);
+  box-shadow:0 26px 90px rgba(63,39,135,.24),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.035);
+  padding:clamp(20px,3.5vw,36px);
+}
+.face:before{
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.075),transparent 20% 65%,rgba(180,151,255,.09)),
+    radial-gradient(circle at 14% 0%,rgba(255,255,255,.09),transparent 35%),
+    radial-gradient(circle at 82% 52%,rgba(91,113,255,.24),transparent 34%);
+}
+.cardTop{align-items:flex-start}
+.cardBrand strong{font-size:clamp(16px,2.4vw,24px);letter-spacing:.19em}
+.cardBrand small{font-size:clamp(8px,1vw,10px);color:#aaa6bb;letter-spacing:.045em}
+.global{font-size:9px;letter-spacing:.19em;color:#c9b9ff}
+.cardBody{gap:clamp(12px,2vw,22px);align-items:center}
+.chipArea{width:clamp(34px,6vw,58px);justify-content:center}
+.contactless{color:#d5c8ff;filter:drop-shadow(0 0 8px rgba(172,146,255,.35))}
+.memberData{gap:5px}
+.memberData small{font-size:8px;letter-spacing:.19em;color:#a69bbd;margin-top:9px}
+.memberData strong{font-size:clamp(10px,1.55vw,14px);letter-spacing:.07em;color:#f1edff}
+.memberData .holder{font-size:clamp(13px,2vw,19px)!important;letter-spacing:.08em}
+.idText{color:#cdbdff!important;font-size:clamp(10px,1.5vw,13px)!important}
+.orb{width:clamp(100px,16vw,158px);height:clamp(100px,16vw,158px);border-color:rgba(174,151,255,.82);box-shadow:0 0 42px rgba(105,87,222,.22),inset 0 0 35px rgba(91,110,255,.17);background:radial-gradient(circle,rgba(95,81,186,.28),rgba(8,9,24,.14) 72%)}
+.orb span{font-size:7px;letter-spacing:.2em;color:#d6ccf5;line-height:1.7}
+.cardBottom{border-top-color:rgba(203,184,255,.25);padding-top:15px;color:#c9c0df;font-size:9px;letter-spacing:.18em}
+.cardBottom strong{color:#c4adff;font-size:30px}
+.cardBottom small{font-size:8px;letter-spacing:.16em;color:#e0d9f1}
+.back{background:linear-gradient(135deg,#19172c,#090c19 60%,#15132a)}
+.magstripe{height:16%;margin:0 calc(clamp(20px,3.5vw,36px) * -1);background:linear-gradient(90deg,#07070d,#29263a 48%,#090a12);border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.1)}
+.backContent h2{font-size:clamp(25px,4vw,44px);line-height:1.04}
+.backContent p{line-height:1.8}
+.qrMock{border-radius:14px;border-color:rgba(194,170,255,.45);background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.015));box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.hint{font-size:11px;letter-spacing:.025em;color:#89839b;margin-top:18px}
+.actions{max-width:790px;margin-top:28px}
+.secondary,.primary{border-radius:12px;min-height:43px;padding:12px 16px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.secondary{background:linear-gradient(135deg,#171626,#10111d);border-color:rgba(194,177,231,.24);color:#e4def2}
+.primary{background:linear-gradient(110deg,#7650d6,#4c68c6);border-color:rgba(203,181,255,.58);box-shadow:0 8px 24px rgba(93,65,190,.18)}
+.primary:hover,.secondary:hover{transform:translateY(-1px);box-shadow:0 10px 25px rgba(0,0,0,.22)}
+.nfcPanel,.vaultPanel{border-color:rgba(194,170,255,.22);background:linear-gradient(135deg,rgba(37,31,65,.78),rgba(10,12,25,.96));box-shadow:0 24px 80px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045)}
+.disclaimer{line-height:1.7}
+@media(max-width:600px){
+  .page{padding:0 16px 28px}
+  .topbar{height:62px}
+  .intro{padding:48px 2px 27px}
+  .intro h1{font-size:clamp(37px,10vw,48px);margin:19px 0 14px}
+  .intro p{font-size:12px;line-height:1.7;max-width:330px}
+  .cardStage{width:100%}
+  .card{aspect-ratio:1.48;min-height:0;max-height:none}
+  .face{padding:15px;border-radius:17px}
+  .cardTop{align-items:flex-start}
+  .cardBrand strong{font-size:13px;letter-spacing:.16em}
+  .cardBrand small{font-size:7px}
+  .global{font-size:7px}
+  .cardBody{gap:8px}
+  .chipArea{width:23px}
+  .contactless{width:22px;height:22px}
+  .memberData{gap:3px}
+  .memberData small{font-size:6px;letter-spacing:.14em;margin-top:5px}
+  .memberData strong{font-size:8px}
+  .memberData .holder{font-size:10px!important}
+  .idText{font-size:8px!important}
+  .orb{width:68px;height:68px;flex-shrink:0}
+  .orb span{font-size:4.5px;letter-spacing:.13em}
+  .cardBottom{padding-top:9px;font-size:6px;letter-spacing:.11em}
+  .cardBottom strong{font-size:20px;gap:5px}
+  .cardBottom small{font-size:5.5px;letter-spacing:.1em}
+  .flipButton{margin-bottom:16px}
+  .hint{font-size:10px}
+  .actions{margin-top:22px}
+}
