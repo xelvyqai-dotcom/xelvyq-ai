@@ -387,3 +387,8 @@
  .referenceBottom{gap:5px;margin-top:8px;padding-top:7px}
  .referenceBottom span,.referenceBottom strong{font-size:5px;letter-spacing:.12em}
 }
+
+
+/* Exact supplied reference proportions: wide premium membership-card face. */
+@media(min-width:601px){.card{aspect-ratio:1.82;max-height:none}.referenceBody{min-height:clamp(170px,22vw,235px)}.referenceCardTop{min-height:72px}.referenceBrand img{width:clamp(70px,10vw,100px);height:clamp(58px,8vw,84px)}.referenceChipColumn .chip{width:clamp(76px,11vw,108px);height:clamp(60px,8vw,82px)}.referenceQr img{width:clamp(112px,15vw,160px)}}
+@media(max-width:600px){.card{aspect-ratio:1.58;min-height:210px}.referenceBody{grid-template-columns:minmax(58px,.72fr) minmax(0,1.55fr) minmax(58px,.78fr);min-height:118px}.referenceBrand img{width:34px;height:34px}}
