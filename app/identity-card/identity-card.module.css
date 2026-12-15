@@ -245,3 +245,34 @@
   .card{transition:transform .9s cubic-bezier(.16,.8,.22,1),filter .35s ease}
   .cardStage:hover .card:not(.flipped){filter:drop-shadow(0 40px 65px rgba(0,0,0,.52))}
 }
+
+
+/* Visible contactless chip module on the physical-card face. */
+.chipArea{
+  width:auto;
+  min-width:82px;
+  min-height:52px;
+  padding:7px 9px;
+  gap:7px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.chipArea .chip{
+  width:40px;
+  height:31px;
+  min-width:40px;
+  padding:3px;
+  flex-shrink:0;
+}
+.chipArea .contactless{
+  width:21px;
+  height:21px;
+  flex-shrink:0;
+}
+@media(max-width:600px){
+  .chipArea{min-width:62px;min-height:39px;padding:4px 5px;gap:3px}
+  .chipArea .chip{width:30px;height:25px;min-width:30px;padding:2px}
+  .chipArea .contactless{width:17px;height:17px}
+}
