@@ -48,8 +48,10 @@ function parsePlan(raw: string): Plan {
   const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("The workflow plan was not returned in the expected format. Try again.");
   const value = JSON.parse(cleaned.slice(start, end + 1)) as Plan;
-  if (!value.title || !Array.isArray(value.steps) || value.steps.length < 2) throw new Error("The AI returned an incomplete workflow. Please regenerate it.");
-  return { ...value, steps: value.steps.slice(0, 10).map(step => ({ title: String(step.title || "Untitled step"), purpose: String(step.purpose || ""), instruction: String(step.instruction || ""), approvalRequired: Boolean(step.approvalRequired) })) };
+  if (typeof value.title !== "string" || !value.title.trim() || typeof value.outcome !== "string" || !value.outcome.trim() || !Array.isArray(value.steps) || value.steps.length < 2) throw new Error("The AI returned an incomplete workflow. Please regenerate it.");
+  const steps = value.steps.slice(0, 10).map(step => ({ title: String(step.title || "").trim(), purpose: String(step.purpose || "").trim(), instruction: String(step.instruction || "").trim(), approvalRequired: Boolean(step.approvalRequired) }));
+  if (steps.some(step => !step.title || !step.instruction)) throw new Error("The AI returned a workflow step without a title or instruction. Please regenerate it.");
+  return { ...value, steps };
 }
 
 export default function FlowPage() {
@@ -76,21 +78,24 @@ export default function FlowPage() {
     finally { setBusy(false); }
   }
 
-  async function runWorkflow() {
+  async function runWorkflow(approvedIndex?: number) {
     if (!plan || busy) return;
     setPaused(false); setBusy(true); setError(""); setCompleted(false);
     const nextSteps = [...steps];
+    if (approvedIndex !== undefined && nextSteps[approvedIndex]) nextSteps[approvedIndex] = { ...nextSteps[approvedIndex], approvalRequired: false };
     try {
       for (let i = 0; i < nextSteps.length; i++) {
+        if (nextSteps[i].status === "done") continue;
+        setActive(i);
         if (nextSteps[i].approvalRequired) {
           setPaused(true);
-          setError("This workflow reached an approval checkpoint. Review the step before continuing. No external action will be taken automatically.");
+          setError("Review this step. Approving it allows XELVYQ FLOW to generate its written deliverable; it does not authorize an external action.");
           break;
         }
-        setActive(i);
         nextSteps[i] = { ...nextSteps[i], status: "running" }; setSteps([...nextSteps]);
         const prior = nextSteps.slice(0, i).filter(s => s.status === "done").map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT:\n${s.output}`).join("\n\n");
         const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Do not claim to have used external tools or changed external systems. State assumptions and limitations honestly.\nOVERALL GOAL: ${goal}\nFINAL OUTCOME: ${plan.outcome}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose}\nINSTRUCTIONS: ${nextSteps[i].instruction}\nPRIOR STEP OUTPUTS:\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
+        if (!output.trim()) throw new Error(`Step "${nextSteps[i].title}" returned an empty result. Retry this step.`);
         nextSteps[i] = { ...nextSteps[i], status: "done", output };
         setSteps([...nextSteps]);
       }
@@ -157,7 +162,8 @@ export default function FlowPage() {
         </div>
         {plan.risks?.length ? <div style={{ marginTop: 16, ...muted, fontSize: 13, lineHeight: 1.6 }}><b style={{ color: "#e8edf8" }}>Risks and assumptions:</b> {plan.risks.join(" · ")}</div> : null}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20 }}>
-          <button onClick={() => void runWorkflow()} disabled={busy || completed || steps.every(s => s.status === "done")} style={{ border: 0, borderRadius: 10, padding: "12px 16px", background: "#b5ceff", color: "#081222", fontWeight: 800, cursor: "pointer", display: "inline-flex", gap: 8, alignItems: "center", opacity: busy || completed ? .5 : 1 }}>{busy ? <LoaderCircle size={16} className="animate-spin"/> : <Play size={16}/>} {busy ? "Running workflow…" : "Run workflow"}</button>
+          {paused && active >= 0 && <button onClick={() => void runWorkflow(active)} disabled={busy} style={{ border: "1px solid #9b784d", borderRadius: 10, padding: "12px 16px", background: "#332719", color: "#ffe0b5", fontWeight: 800, cursor: "pointer" }}>Approve step & continue</button>}
+          <button onClick={() => void runWorkflow()} disabled={busy || paused || completed || steps.every(s => s.status === "done")} style={{ border: 0, borderRadius: 10, padding: "12px 16px", background: "#b5ceff", color: "#081222", fontWeight: 800, cursor: "pointer", display: "inline-flex", gap: 8, alignItems: "center", opacity: busy || completed ? .5 : 1 }}>{busy ? <LoaderCircle size={16} className="animate-spin"/> : <Play size={16}/>} {busy ? "Running workflow…" : "Run workflow"}</button>
           <button onClick={() => { setPlan(null); setSteps([]); setError(""); setCompleted(false); }} disabled={busy} style={{ border: "1px solid #43516b", color: "#e5edff", background: "transparent", borderRadius: 10, padding: "12px 15px", cursor: "pointer", display: "inline-flex", gap: 8, alignItems: "center" }}><RefreshCw size={15}/> New workflow</button>
           {completed && <span style={{ color: "#9be3b7", display: "inline-flex", alignItems: "center", gap: 7, fontWeight: 700 }}><Check size={17}/> Workflow completed</span>}
         </div>
