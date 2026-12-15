@@ -304,7 +304,7 @@ export default function IdentityCardPage() {
     <main className={styles.page}>
       <header className={styles.topbar}>
         <a href="/workspace" className={styles.back}><ArrowLeft size={17} /> Workspace</a>
-        <div className={styles.brand}><span className={styles.brandMark}>X</span> XELVYQ <b>AI</b></div>
+        <div className={styles.brand}><img className={styles.brandMark} src="/xelvyq-official-logo.svg" alt="XELVYQ AI logo" /> XELVYQ <b>AI</b></div>
         <span className={styles.topTag}><span /> DIGITAL ID</span>
       </header>
 
@@ -320,7 +320,7 @@ export default function IdentityCardPage() {
           <div className={`${styles.card} ${flipped ? styles.flipped : ""}`}>
             <article className={`${styles.face} ${styles.front}`}>
               <div className={styles.cardTop}>
-                <div className={styles.cardBrand}><span className={styles.xMark}>X</span><div><strong>XELVYQ AI</strong><small>Think beyond. Build what’s next.</small></div></div>
+                <div className={styles.cardBrand}><img className={styles.xMark} src="/xelvyq-official-logo.svg" alt="XELVYQ AI logo" /><div><strong>XELVYQ AI</strong><small>Think beyond. Build what’s next.</small></div></div>
                 <span className={styles.global}>DIGITAL<br />MEMBER</span>
               </div>
               <div className={styles.cardBody}>
@@ -330,7 +330,7 @@ export default function IdentityCardPage() {
                   <small>MEMBER REFERENCE</small><strong className={styles.idText}>{memberId}</strong>
                   <small>MEMBERSHIP</small><strong> XELVYQ AI MEMBER</strong>
                 </div>
-                <div className={styles.orb}><div className={styles.orbX}>X</div><span>INTELLIGENCE<br/>NETWORK</span></div>
+                <div className={styles.orb}><img className={styles.orbX} src="/xelvyq-official-logo.svg" alt="XELVYQ AI logo" /><span>INTELLIGENCE<br/>NETWORK</span></div>
               </div>
               <div className={styles.cardBottom}><span>✦ XELVYQ AI / DIGITAL MEMBER ID</span><strong>∞ <small>LIMITLESS<br/>POSSIBILITIES</small></strong></div>
             </article>
