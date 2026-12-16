@@ -36,7 +36,7 @@ export default function LoginPage() {
     }
   }, []);
 
-  async function signInWithGoogle() {
+  async function signInWithProvider(provider: "google" | "apple") {
     setBusy(true);
     setError("");
     setMessage("");
@@ -45,12 +45,12 @@ export default function LoginPage() {
       const next = new URLSearchParams(window.location.search).get("next");
       const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/projects";
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) },
       });
       if (oauthError) throw oauthError;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Google sign-in could not be started. Please try again.");
+      setError(reason instanceof Error ? reason.message : `${provider === "apple" ? "Apple" : "Google"} sign-in could not be started. Please try again.`);
       setBusy(false);
     }
   }
@@ -165,9 +165,14 @@ export default function LoginPage() {
           OR CONTINUE WITH EMAIL
           <span style={{ height: 1, flex: 1, background: "rgba(255,255,255,.12)" }} />
         </div>
-        {!showForgotPassword && !awaitingCode && <button type="button" onClick={() => void signInWithGoogle()} disabled={busy} style={{ width: "100%", padding: "13px 16px", border: "1px solid rgba(255,255,255,.18)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "#f4f2f8", fontWeight: 600, cursor: busy ? "wait" : "pointer", marginBottom: 16 }}>
-          {busy ? "Connecting…" : "Continue with Google"}
-        </button>}
+        {!showForgotPassword && !awaitingCode && <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+          <button type="button" onClick={() => void signInWithProvider("google")} disabled={busy} style={{ width: "100%", padding: "13px 16px", border: "1px solid rgba(255,255,255,.18)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "#f4f2f8", fontWeight: 600, cursor: busy ? "wait" : "pointer" }}>
+            {busy ? "Connecting…" : "Continue with Google"}
+          </button>
+          <button type="button" onClick={() => void signInWithProvider("apple")} disabled={busy} style={{ width: "100%", padding: "13px 16px", border: "1px solid rgba(255,255,255,.18)", borderRadius: 10, background: "#f5f5f7", color: "#111", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>
+            {busy ? "Connecting…" : "Continue with Apple"}
+          </button>
+        </div>}
         {showForgotPassword ? <form onSubmit={event => { event.preventDefault(); void sendPasswordReset(); }}>
           <label className="studio-label" htmlFor="recovery-email">ACCOUNT EMAIL</label>
           <input id="recovery-email" className="studio-input" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Enter your account email" />
