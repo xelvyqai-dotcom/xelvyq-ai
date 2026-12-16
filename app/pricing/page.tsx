@@ -59,12 +59,29 @@ export default function PricingPage() {
     }
   }
 
+  async function signInWithGoogle() {
+    setAuthLoading(true);
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/auth/callback?next=%2Fpricing" },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Google sign-in could not be started. Please try again.");
+      setAuthLoading(false);
+    }
+  }
+
   async function subscribe(plan: "pro" | "ultra") {
     if (loading) return;
     setLoading(plan); setMessage("");
     try {
-      const response = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
-      const data = await response.json();
+      const response = await fetch("/api/billing/subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
+      const data = await response.json().catch(() => ({} as { error?: string; keyId?: string; subscriptionId?: string }));
+      if (response.ok && (!data.keyId || !data.subscriptionId)) throw new Error("Checkout setup returned incomplete payment details. Please contact support.");
       if (response.status === 401) { setNeedsSignIn(true); setMessage("Create your free account or sign in to continue to secure checkout."); return; }
       if (!response.ok) throw new Error(data.error || "Checkout could not be started.");
       if (!window.Razorpay) {
@@ -105,10 +122,13 @@ export default function PricingPage() {
       </section>
       {needsSignIn && <form className="pricing-auth" onSubmit={sendSignInLink}>
         <div><strong>Create your account or sign in</strong><p>We’ll email you a secure link. No password needed.</p></div>
-        <label htmlFor="pricing-email">Email address</label>
+        <button className="pricing-action" type="button" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? "Connecting…" : "Continue with Google"}</button>
+        <p className="pricing-notice">Or use email</p>
+        <form onSubmit={sendSignInLink}>
         <input id="pricing-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
         <button className="pricing-action" type="submit" disabled={authLoading}>{authLoading ? "Sending secure link…" : "Continue with email"}</button>
-      </form>}
+        </form>
+      </div>}
       {message && <p role="status" aria-live="polite" className="pricing-notice">{message}</p>}
       <p className="pricing-notice">Paid plans renew monthly through Razorpay. You will review and authorise recurring billing in secure checkout before any charge. Manage or cancel subscriptions through your account/support process.</p>
       <footer className="pricing-footer">© {new Date().getFullYear()} XELVYQ AI · <Link href="/privacy">Privacy</Link></footer>
