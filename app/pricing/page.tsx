@@ -125,7 +125,6 @@ export default function PricingPage() {
         <button className="pricing-action" type="button" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? "Connecting…" : "Continue with Google"}</button>
         <p className="pricing-notice">Or use email</p>
         <form onSubmit={sendSignInLink}>
-        <form onSubmit={sendSignInLink}>
         <label htmlFor="pricing-email">Email address</label>
         <input id="pricing-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
         <button className="pricing-action" type="submit" disabled={authLoading}>{authLoading ? "Sending secure link…" : "Continue with email"}</button>
