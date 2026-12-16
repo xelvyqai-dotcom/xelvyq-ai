@@ -120,11 +120,13 @@ export default function PricingPage() {
           {plan.name === "Free" ? <Link className="pricing-action" href="/">Continue with Free</Link> : <button className="pricing-action" type="button" disabled={loading !== null} onClick={() => subscribe(plan.key as "pro" | "ultra")}>{loading === plan.key ? "Preparing secure checkout…" : "Subscribe to " + plan.name}</button>}
         </article>)}
       </section>
-      {needsSignIn && <form className="pricing-auth" onSubmit={sendSignInLink}>
+      {needsSignIn && <div className="pricing-auth">
         <div><strong>Create your account or sign in</strong><p>We’ll email you a secure link. No password needed.</p></div>
         <button className="pricing-action" type="button" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? "Connecting…" : "Continue with Google"}</button>
         <p className="pricing-notice">Or use email</p>
         <form onSubmit={sendSignInLink}>
+        <form onSubmit={sendSignInLink}>
+        <label htmlFor="pricing-email">Email address</label>
         <input id="pricing-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
         <button className="pricing-action" type="submit" disabled={authLoading}>{authLoading ? "Sending secure link…" : "Continue with email"}</button>
         </form>
