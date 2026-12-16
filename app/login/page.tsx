@@ -36,6 +36,25 @@ export default function LoginPage() {
     }
   }, []);
 
+  async function signInWithGoogle() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const next = new URLSearchParams(window.location.search).get("next");
+      const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/projects";
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) },
+      });
+      if (oauthError) throw oauthError;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Google sign-in could not be started. Please try again.");
+      setBusy(false);
+    }
+  }
+
   async function sendPasswordReset() {
     if (!email.trim()) {
       setError("Enter the email address linked to your XELVYQ AI account first.");
@@ -146,6 +165,9 @@ export default function LoginPage() {
           OR CONTINUE WITH EMAIL
           <span style={{ height: 1, flex: 1, background: "rgba(255,255,255,.12)" }} />
         </div>
+        {!showForgotPassword && !awaitingCode && <button type="button" onClick={() => void signInWithGoogle()} disabled={busy} style={{ width: "100%", padding: "13px 16px", border: "1px solid rgba(255,255,255,.18)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "#f4f2f8", fontWeight: 600, cursor: busy ? "wait" : "pointer", marginBottom: 16 }}>
+          {busy ? "Connecting…" : "Continue with Google"}
+        </button>}
         {showForgotPassword ? <form onSubmit={event => { event.preventDefault(); void sendPasswordReset(); }}>
           <label className="studio-label" htmlFor="recovery-email">ACCOUNT EMAIL</label>
           <input id="recovery-email" className="studio-input" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Enter your account email" />
