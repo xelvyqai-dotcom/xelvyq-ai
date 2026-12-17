@@ -2,7 +2,7 @@
 -- Apply this migration in the Supabase SQL editor before using cloud storage.
 create table if not exists public.founder_knowledge_documents (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null references auth.users(id) on delete cascade,
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 160),
   category text not null default 'General' check (char_length(category) <= 60),
   content text not null default '' check (char_length(content) <= 50000),
