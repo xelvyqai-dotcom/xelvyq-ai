@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../../../../../lib/supabase/server";
+import { createClient } from "../../../../lib/supabase/server";
 import DecisionVaultWorkspace from "./workspace";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
