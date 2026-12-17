@@ -87,11 +87,11 @@ export default function OrvantaConferenceRoom(){
     const founderEntry:Entry={id:crypto.randomUUID(),kind:"discussion",text:message,author:"Founder / CEO · Your reply",createdAt:new Date().toISOString()};
     setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,founderEntry]}:m));
     const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>x!==undefined&&x.id!=="ceo");
-    const prior=active.entries.filter(e=>e.kind==="discussion").slice(-8).map(e=>e.author+": "+e.text).join("\\n\\n");
+    const prior=active.entries.filter(e=>e.kind==="discussion").slice(-8).map(e=>e.author+": "+e.text).join("\n\n");
     try{
       for(const person of selected){
         setCurrentSpeaker(person.name+" is responding to you…");
-        const prompt="You are "+person.name+" ("+person.scope+"), one member of a simulated XELVYQ AI executive boardroom. The Founder / CEO has just replied: \\""+message+"\\". Respond directly to the founder, and where relevant challenge or build on another executive's position. Previous discussion:\\n"+prior+"\\n\\nGive a concise, natural spoken reply of 45-75 words. Be respectful but candid. Ask one useful follow-up only if needed. Do not claim to be a real employee or to have performed real-world actions.";
+        const prompt=`You are ${person.name} (${person.scope}), one member of a simulated XELVYQ AI executive boardroom. The Founder / CEO has just replied: ${message}. Respond directly to the founder, and where relevant challenge or build on another executive's position. Previous discussion:\n${prior}\n\nGive a concise, natural spoken reply of 45-75 words. Be respectful but candid. Ask one useful follow-up only if needed. Do not claim to be a real employee or to have performed real-world actions.`;
         const speech=await askRoundtable(prompt);if(!speech)continue;
         const entry:Entry={id:crypto.randomUUID(),kind:"discussion",text:speech,author:person.name+" · response to Founder",createdAt:new Date().toISOString()};
         setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));
