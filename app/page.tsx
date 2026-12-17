@@ -26,7 +26,7 @@ export default function Home() {
       <header className="future-nav">
         <Link href="/" className="future-brand"><span className="future-brand-mark">X</span><span>XELVYQ <i>AI</i></span></Link>
         <nav className="future-nav-links" aria-label="Main navigation">
-          <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><Link href="/creation-pipeline">Creation Pipeline</Link><Link href="/universe">Universe</Link><Link href="/pricing">Plans</Link>
+          <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><Link href="/creation-pipeline">Creation Pipeline</Link><Link href="/workbench">Workspace</Link><Link href="/universe">Universe</Link><Link href="/pricing">Plans</Link>
         </nav>
         <div className="future-nav-actions"><Link className="future-signin" href="/login">Sign in</Link><Link className="future-launch" href="/workspace">Launch AI <ArrowUpRight size={15}/></Link></div>
       </header>
