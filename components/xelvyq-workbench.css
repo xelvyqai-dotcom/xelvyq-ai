@@ -123,3 +123,12 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Scalable grid controls and bounded viewport rendering. */
+.xwb-grid-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--xwb-line);background:#100d1b}
+.xwb-grid-controls>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.xwb-grid-controls button{border:1px solid rgba(190,166,255,.24);background:rgba(48,35,72,.55);color:#eee4ff;border-radius:8px;padding:7px 10px;font-size:10px;cursor:pointer;min-height:32px}
+.xwb-grid-controls button:disabled{opacity:.35;cursor:not-allowed}
+.xwb-grid-controls span{font-size:10px;color:#a79db6;white-space:nowrap}
+@media(max-width:560px){.xwb-grid-controls{align-items:flex-start}.xwb-grid-controls>div{width:100%}.xwb-grid-controls button{font-size:10px;padding:7px 8px}.xwb-grid-controls span{font-size:9px}}
