@@ -71,9 +71,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user?.app_metadata?.account_status === "deactivated" && path !== "/account/reactivate" && path !== "/api/account" && path !== "/auth/callback" && path !== "/login") {
-    return applySecurityHeaders(NextResponse.redirect(new URL("/account/reactivate", request.url)), isFounderRoute);
+    return applySecurityHeaders(NextResponse.redirect(new URL("/account/reactivate", request.url)), isFounderProtectedRoute);
   }
-  return applySecurityHeaders(response, isFounderRoute);
+  return applySecurityHeaders(response, isFounderProtectedRoute);
 }
 
 function applySecurityHeaders(response: NextResponse, privateRoute: boolean) {
