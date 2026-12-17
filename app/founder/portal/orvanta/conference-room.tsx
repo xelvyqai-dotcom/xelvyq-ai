@@ -27,7 +27,8 @@ function speakExecutiveTurn(text: string, executiveId: string) {
     utterance.pitch = executiveId === "cto" ? 0.88 : executiveId === "cfo" ? 0.82 : executiveId === "cmo" ? 1.12 : executiveId === "coo" ? 0.94 : 1;
     const voices = window.speechSynthesis.getVoices();
     const role = executives.find(item => item.id === executiveId);
-    const genderVoice = role?.voice === "female" ? voices.find(voice => /female|woman|samantha|victoria|karen|zira|ava|jenny|aria/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en")) : voices.find(voice => /male|man|daniel|david|alex|fred|guy/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en"));\n    const englishVoice = genderVoice || voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    const genderVoice = role?.voice === "female" ? voices.find(voice => /female|woman|samantha|victoria|karen|zira|ava|jenny|aria/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en")) : voices.find(voice => /male|man|daniel|david|alex|fred|guy/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en"));
+    const englishVoice = genderVoice || voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
     if (englishVoice) utterance.voice = englishVoice;
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();
