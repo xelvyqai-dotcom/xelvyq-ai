@@ -41,19 +41,40 @@ jobs:
           set -euo pipefail
           code="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --user-agent 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' --output /dev/null --write-out '%{http_code}' "$BASE_URL/login")"
           echo "Sign-in final HTTP status: $code"
-          test "$code" = "200" || { test "$code" = "429" -o "$code" = "403"; echo "::warning::Sign-in check was blocked by edge protection (HTTP $code)."; }
+          if [ "$code" = "200" ]; then
+            echo "Sign-in page is reachable."
+          elif [ "$code" = "429" ] || [ "$code" = "403" ]; then
+            echo "::warning::Sign-in check was blocked by edge protection (HTTP $code)."
+          else
+            echo "::error::Sign-in page returned unexpected HTTP status $code"
+            exit 1
+          fi
       - name: Check privacy page
         run: |
           set -euo pipefail
           code="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --user-agent 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' --output /dev/null --write-out '%{http_code}' "$BASE_URL/privacy")"
           echo "Privacy final HTTP status: $code"
-          test "$code" = "200" || { test "$code" = "429" -o "$code" = "403"; echo "::warning::Privacy check was blocked by edge protection (HTTP $code)."; }
+          if [ "$code" = "200" ]; then
+            echo "Privacy page is reachable."
+          elif [ "$code" = "429" ] || [ "$code" = "403" ]; then
+            echo "::warning::Privacy check was blocked by edge protection (HTTP $code)."
+          else
+            echo "::error::Privacy page returned unexpected HTTP status $code"
+            exit 1
+          fi
       - name: Check chat API route is deployed
         run: |
           set -euo pipefail
           code="$(curl --silent --show-error --location --max-time 30 --output /dev/null --write-out '%{http_code}' "$BASE_URL/api/chat")"
           echo "Chat API GET status (405 expected): $code"
-          test "$code" = "405" || { test "$code" = "429" -o "$code" = "403"; echo "::warning::Chat API route check was blocked by edge protection (HTTP $code)."; }
+          if [ "$code" = "405" ]; then
+            echo "Chat API route is deployed."
+          elif [ "$code" = "429" ] || [ "$code" = "403" ]; then
+            echo "::warning::Chat API route check was blocked by edge protection (HTTP $code)."
+          else
+            echo "::error::Chat API route returned unexpected HTTP status $code"
+            exit 1
+          fi
       - name: Check AI server configuration
         run: |
           set -euo pipefail
