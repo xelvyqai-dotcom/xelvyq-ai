@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
-type TotpFactor = { id: string; status: string };
+type TotpFactor = { id: string };
 
 export default function FounderMfaPage() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function FounderMfaPage() {
         });
         if (enrollError) throw enrollError;
         if (active) {
-          setFactor({ id: enrolled.id, status: enrolled.status });
+          setFactor({ id: enrolled.id });
           setQrCode(enrolled.totp.qr_code);
           setSecret(enrolled.totp.secret);
           setMode("enroll");
