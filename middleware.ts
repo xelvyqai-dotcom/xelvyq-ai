@@ -13,11 +13,13 @@ export async function middleware(request: NextRequest) {
   }
 
   const isFounderRoute = path === "/founder/portal" || path.startsWith("/founder/portal/");
+  const isFounderMfaRoute = path === "/founder/mfa";
+  const isFounderProtectedRoute = isFounderRoute || isFounderMfaRoute;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
-    if (isFounderRoute) return new NextResponse("Not Found", { status: 404 });
-    return applySecurityHeaders(response, isFounderRoute);
+    if (isFounderProtectedRoute) return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }), true);
+    return applySecurityHeaders(response, false);
   }
 
   const supabase = createServerClient(url, key, {
@@ -34,11 +36,9 @@ export async function middleware(request: NextRequest) {
 
   // Enforce the founder allowlist centrally for every private portal route.
   // Unknown or unauthorized accounts receive a 404 rather than a portal hint.
-  if (isFounderRoute) {
+  if (isFounderProtectedRoute) {
     if (!user) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", path);
-      return applySecurityHeaders(NextResponse.redirect(loginUrl), true);
+      return applySecurityHeaders(NextResponse.redirect(new URL("/founder/sign-in", request.url)), true);
     }
     const allowedEmails = (process.env.XELVYQ_ADMIN_EMAILS || "")
       .split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
@@ -47,8 +47,10 @@ export async function middleware(request: NextRequest) {
       return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }), true);
     }
 
-    // Require a verified TOTP factor and an AAL2 session before any portal
-    // page is served. Fail closed if Supabase cannot verify MFA state.
+    // The MFA setup page is itself restricted to the confirmed founder account,
+    // but it must remain reachable before AAL2 has been established.
+    // Require verified TOTP + AAL2 for every actual portal page; fail closed.
+    if (isFounderRoute) {
     const [{ data: factors, error: factorsError }, { data: assurance, error: assuranceError }] =
       await Promise.all([
         supabase.auth.mfa.listFactors(),
@@ -63,6 +65,7 @@ export async function middleware(request: NextRequest) {
       mfaUrl.searchParams.set("next", path);
       if (!hasVerifiedTotp) mfaUrl.searchParams.set("setup", "1");
       return applySecurityHeaders(NextResponse.redirect(mfaUrl), true);
+    }
     }
   }
 
