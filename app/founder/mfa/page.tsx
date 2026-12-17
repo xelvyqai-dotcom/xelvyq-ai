@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
 type TotpFactor = { id: string };
 
-export default function FounderMfaPage() {
+function FounderMfaContent() {
   const router = useRouter();
   const search = useSearchParams();
   const nextPath = search.get("next") || "/founder/portal";
@@ -103,5 +103,14 @@ export default function FounderMfaPage() {
         <a href="/founder/sign-in" style={{ display: "inline-block", marginTop: 12, color: "#c9b9ff", fontSize: 13 }}>← Return to founder sign-in</a>
       </section>
     </main>
+  );
+}
+
+
+export default function FounderMfaPage() {
+  return (
+    <Suspense fallback={<main style={{ minHeight: "100svh", display: "grid", placeItems: "center", background: "#0b0b12", color: "#f8f7ff", fontFamily: "Arial,sans-serif" }}>Loading founder verification…</main>}>
+      <FounderMfaContent />
+    </Suspense>
   );
 }
