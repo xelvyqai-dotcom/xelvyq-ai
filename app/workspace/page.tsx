@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
-import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard, FolderOpen } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, BrainCircuit, CreditCard, FolderOpen } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
