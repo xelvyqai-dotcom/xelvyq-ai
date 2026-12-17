@@ -52,7 +52,7 @@ export default function OrvantaConferenceRoom(){
     if(!active||busy)return;
     setBusy(true);setError("");setCurrentSpeaker("Opening the meeting…");
     const meetingId=active.id;
-    const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>Boolean(x)&&x.id!=="ceo");
+    const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>x!==undefined&&x.id!=="ceo");
     if(!selected.length){setError("Invite at least one AI executive perspective besides the chairperson.");setBusy(false);setCurrentSpeaker("");return;}
     const opening:Entry={id:crypto.randomUUID(),kind:"discussion",text:"The Founder / CEO has opened the meeting. The AI executive participants will now take turns, respond to the agenda and build on earlier contributions.",author:"Founder / CEO · Chair",createdAt:new Date().toISOString()};
     setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,opening]}:m));
