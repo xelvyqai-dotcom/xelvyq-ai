@@ -9,7 +9,7 @@ const modules = [
   { number: "01", title: "XELVYQ ORVANTA", description: "Management structure, departmental workspaces, assignments and founder approvals.", href: "/founder/portal/orvanta", status: "Existing module" },
   { number: "02", title: "Executive Conference Room", description: "Schedule leadership discussions, set agendas and record decisions.", href: "/founder/portal/orvanta#orvanta-conference-room", status: "Inside ORVANTA" },
   { number: "03", title: "Strategic Intelligence", description: "Research briefs for markets, competitors, customers and product opportunities.", href: "/founder/portal/strategic-intelligence", status: "Built · browser-saved" },
-  { number: "04", title: "Financial Command", description: "Revenue, expenses, subscriptions, cash planning and financial controls.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
+  { number: "04", title: "Financial Command", description: "Revenue, expenses, subscriptions, cash planning and financial controls.", href: "/founder/portal/financial-command", status: "Built · browser-saved" },
   { number: "05", title: "Mission Control", description: "Company objectives, milestones, project delivery and blockers.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
   { number: "06", title: "Founder Decision Vault", description: "Record proposals, CEO approvals, rationale and follow-up ownership.", href: "/founder/portal/decision-vault", status: "Built · browser-saved" },
   { number: "07", title: "Security & Governance", description: "Access reviews, security evidence, audit history and governance controls.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
