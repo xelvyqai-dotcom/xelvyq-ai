@@ -9,10 +9,12 @@ export default function FounderSignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
   const [denied, setDenied] = useState(false);
 
   async function verifyFounder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || denied) return;
     setBusy(true);
     try {
       const supabase = createClient();
@@ -21,7 +23,9 @@ export default function FounderSignInPage() {
         password,
       });
       if (signInError) {
-        setDenied(true);
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        if (nextAttempts >= 3) setDenied(true);
         return;
       }
 
@@ -29,7 +33,9 @@ export default function FounderSignInPage() {
       router.replace("/founder/portal");
       router.refresh();
     } catch {
-      setDenied(true);
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (nextAttempts >= 3) setDenied(true);
     } finally {
       setBusy(false);
     }
@@ -44,8 +50,8 @@ export default function FounderSignInPage() {
             <p style={{ color: "#fca5a5", fontSize: 12, fontWeight: 900, letterSpacing: ".2em" }}>XELVYQ AI · SECURITY ALERT</p>
             <h1 style={{ color: "#fff", fontSize: "clamp(30px, 7vw, 46px)", lineHeight: 1.08, margin: "12px 0 18px" }}>ACCESS DENIED</h1>
             <h2 style={{ color: "#fecaca", fontSize: 18, letterSpacing: ".08em" }}>UNAUTHORIZED ACCESS / TRESPASSING</h2>
-            <p style={{ color: "#e5e7eb", fontSize: 15, lineHeight: 1.8 }}>This restricted Founder Portal is reserved exclusively for the verified, authorized founder account. This sign-in attempt was not accepted. Access to the protected area is blocked.</p>
-            <p style={{ color: "#fca5a5", fontSize: 14, lineHeight: 1.8, fontWeight: 800 }}>Do not attempt to bypass authentication or access controls. No private founder information has been displayed.</p>
+            <p style={{ color: "#e5e7eb", fontSize: 15, lineHeight: 1.8 }}>Three consecutive sign-in attempts could not be verified. Access to this restricted Founder Portal sign-in page is now blocked.</p>
+            <p style={{ color: "#fca5a5", fontSize: 14, lineHeight: 1.8, fontWeight: 800 }}>This area is reserved exclusively for the verified, authorized founder account. Do not attempt to bypass authentication or access controls. No private founder information has been displayed.</p>
             <a href="/" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 48, padding: "0 24px", borderRadius: 999, background: "#fff", color: "#111", textDecoration: "none", fontWeight: 900, marginTop: 12 }}>Leave restricted area</a>
           </div>
         ) : (
@@ -60,6 +66,7 @@ export default function FounderSignInPage() {
               <input id="founder-password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} style={{ boxSizing: "border-box", width: "100%", padding: 14, borderRadius: 10, border: "1px solid #3d3a52", background: "#0b0b13", color: "#fff", marginBottom: 18, outlineColor: "#bba4ff" }} />
               <button type="submit" disabled={busy} style={{ width: "100%", minHeight: 50, border: 0, borderRadius: 10, background: busy ? "#74658f" : "#bba4ff", color: "#160f25", fontWeight: 900, cursor: busy ? "wait" : "pointer" }}>{busy ? "Verifying account…" : "Verify founder identity"}</button>
             </form>
+            {failedAttempts > 0 && <p role="status" style={{ color: "#fca5a5", fontSize: 13, marginTop: 14 }}>Attempt {failedAttempts} of 3 could not be verified. The security warning will appear after the third failed attempt.</p>}
             <p style={{ color: "#9b9bad", fontSize: 12, lineHeight: 1.7, margin: "22px 0 0" }}>No public registration is available. Signing in alone does not grant founder access; the server checks authorization separately.</p>
             <a href="/founder-portal-warning" style={{ display: "inline-block", marginTop: 18, color: "#c9b9ff", fontSize: 13 }}>← Back to security warning</a>
           </>
