@@ -55,11 +55,37 @@ export default function SecurityGovernanceWorkspace() {
         if (error) throw error;
         const controlsRow = (data || []).find((x: { record_id: string }) => x.record_id === "controls");
         const incidentsRow = (data || []).find((x: { record_id: string }) => x.record_id === "incidents");
+        let mergedControls = initialControls;
+        let mergedIncidents: Incident[] = [];
+        if (controlsRow?.payload && Array.isArray(controlsRow.payload)) {
+          const cloudControls = controlsRow.payload as Control[];
+          mergedControls = initialControls.map((item) => ({ ...item, ...(cloudControls.find((x) => x.id === item.id) || {}) }));
+        }
+        if (incidentsRow?.payload && Array.isArray(incidentsRow.payload)) mergedIncidents = incidentsRow.payload as Incident[];
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (raw) {
+            const local = JSON.parse(raw);
+            if (Array.isArray(local.controls)) mergedControls = mergedControls.map((item) => {
+              const cloudHasRecord = !!controlsRow?.payload && (controlsRow.payload as Control[]).some((x) => x.id === item.id);
+              const localItem = (local.controls as Control[]).find((x) => x.id === item.id);
+              return !cloudHasRecord && localItem ? { ...item, ...localItem } : item;
+            });
+            if (Array.isArray(local.incidents)) {
+              for (const incident of local.incidents as Incident[]) if (!mergedIncidents.some((x) => x.id === incident.id)) mergedIncidents.push(incident);
+            }
+          }
+        } catch { /* Keep the valid cloud data if a local draft is malformed. */ }
         if (!cancelled) {
-          if (controlsRow?.payload && Array.isArray(controlsRow.payload)) setControls(initialControls.map((item) => ({ ...item, ...((controlsRow.payload as Control[]).find((x) => x.id === item.id) || {}) })));
-          if (incidentsRow?.payload && Array.isArray(incidentsRow.payload)) setIncidents(incidentsRow.payload as Incident[]);
+          setControls(mergedControls);
+          setIncidents(mergedIncidents);
           setStorageStatus("cloud");
         }
+        const syncResult = await Promise.all([
+          supabase.from("founder_workspace_records").upsert({ module: "security-governance", record_id: "controls", payload: mergedControls }, { onConflict: "owner_id,module,record_id" }),
+          supabase.from("founder_workspace_records").upsert({ module: "security-governance", record_id: "incidents", payload: mergedIncidents }, { onConflict: "owner_id,module,record_id" }),
+        ]);
+        if (syncResult.some((result) => result.error)) throw new Error("Could not merge local security records into cloud storage.");
       } catch { if (!cancelled) setStorageStatus("local"); }
     }
     void loadCloud();
