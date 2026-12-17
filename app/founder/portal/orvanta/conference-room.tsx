@@ -53,7 +53,7 @@ export default function OrvantaConferenceRoom(){
     setBusy(true);setError("");setCurrentSpeaker("Opening the meeting…");
     const meetingId=active.id;
     const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>Boolean(x)&&x.id!=="ceo");
-    if(!selected.length){setError("Invite at least one AI executive perspective besides the chairperson.");setBusy(false);return;}
+    if(!selected.length){setError("Invite at least one AI executive perspective besides the chairperson.");setBusy(false);setCurrentSpeaker("");return;}
     const opening:Entry={id:crypto.randomUUID(),kind:"discussion",text:"The Founder / CEO has opened the meeting. The AI executive participants will now take turns, respond to the agenda and build on earlier contributions.",author:"Founder / CEO · Chair",createdAt:new Date().toISOString()};
     setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,opening]}:m));
     const transcript:string[]=[];
@@ -74,7 +74,7 @@ export default function OrvantaConferenceRoom(){
       const minutes=await askRoundtable(closingPrompt);
       if(minutes){const entry:Entry={id:crypto.randomUUID(),kind:"note",text:minutes,author:"AI Meeting Secretary · Draft minutes",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));}
     }catch(e){setError((e instanceof Error?e.message:"The meeting was interrupted.")+" Completed contributions have been saved; press Start again to run a fresh session.");}
-undefined
+    finally{setBusy(false);setCurrentSpeaker("");}
   }
   return <section style={{...panel,marginTop:16}} id="orvanta-conference-room">
     <div style={{display:"flex",alignItems:"center",gap:9,color:"#c5a5ff",fontSize:10,letterSpacing:2,fontWeight:800}}><Users size={16}/> 02 / EXECUTIVE CONFERENCE ROOM</div>
