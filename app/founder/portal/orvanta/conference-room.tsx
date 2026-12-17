@@ -3,18 +3,18 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, MessageSquareText, Mic2, Plus, Save, Users, X } from "lucide-react";
 
-type Executive = { id: string; name: string; scope: string };
+type Executive = { id: string; name: string; scope: string; voice: "female" | "male" };
 type Entry = { id: string; kind: "discussion" | "note" | "decision" | "action"; text: string; author: string; createdAt: string };
 type Meeting = { id: string; title: string; topic: string; date: string; attendees: string[]; agenda: string; entries: Entry[] };
 const executives: Executive[] = [
-  {id:"ceo",name:"Founder / CEO",scope:"Chair · final decisions"},
-  {id:"cto",name:"AI CTO",scope:"Technology & product"},
-  {id:"cmo",name:"AI CMO",scope:"Marketing & growth"},
-  {id:"cfo",name:"AI CFO",scope:"Finance & commercial"},
-  {id:"coo",name:"AI COO",scope:"Operations & delivery"},
-  {id:"research",name:"AI Research Lead",scope:"Research & strategy"},
-  {id:"customer",name:"Customer Success Lead",scope:"Sales & customers"},
-  {id:"security",name:"Security & Governance Lead",scope:"Security & risk"},
+  {id:"ceo",name:"Founder / CEO",scope:"Chair · final decisions",voice:"male"},
+  {id:"cto",name:"AI CTO",scope:"Technology & product",voice:"male"},
+  {id:"cmo",name:"AI CMO",scope:"Marketing & growth",voice:"female"},
+  {id:"cfo",name:"AI CFO",scope:"Finance & commercial",voice:"male"},
+  {id:"coo",name:"AI COO",scope:"Operations & delivery",voice:"female"},
+  {id:"research",name:"AI Research Lead",scope:"Research & strategy",voice:"female"},
+  {id:"customer",name:"Customer Success Lead",scope:"Sales & customers",voice:"female"},
+  {id:"security",name:"Security & Governance Lead",scope:"Security & risk",voice:"male"},
 ];
 const panel: React.CSSProperties = {background:"rgba(255,255,255,.035)",border:"1px solid rgba(255,255,255,.1)",borderRadius:16,padding:18};
 const muted: React.CSSProperties = {color:"#a6abc0"};
@@ -26,7 +26,7 @@ function speakExecutiveTurn(text: string, executiveId: string) {
     utterance.rate = executiveId === "cto" ? 0.96 : executiveId === "cfo" ? 0.92 : executiveId === "cmo" ? 1.02 : 0.98;
     utterance.pitch = executiveId === "cto" ? 0.88 : executiveId === "cfo" ? 0.82 : executiveId === "cmo" ? 1.12 : executiveId === "coo" ? 0.94 : 1;
     const voices = window.speechSynthesis.getVoices();
-    const englishVoice = voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    const role = executives.find(item => item.id === executiveId);\n    const genderVoice = role?.voice === "female" ? voices.find(voice => /female|woman|samantha|victoria|karen|zira|ava|jenny|aria/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en")) : voices.find(voice => /male|man|daniel|david|alex|fred|guy/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en"));\n    const englishVoice = genderVoice || voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
     if (englishVoice) utterance.voice = englishVoice;
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();
@@ -52,7 +52,7 @@ export default function OrvantaConferenceRoom(){
   const [agenda,setAgenda]=useState("");
   const [date,setDate]=useState(new Date().toISOString().slice(0,16));
   const [attendees,setAttendees]=useState<string[]>(["ceo","cto","coo"]);
-  const [entryText,setEntryText]=useState("");
+  const [entryText,setEntryText]=useState("");\n  const [founderReply,setFounderReply]=useState("");\n  const [voiceInputStatus,setVoiceInputStatus]=useState("");\n  const [replyBusy,setReplyBusy]=useState(false);
   const [entryKind,setEntryKind]=useState<Entry["kind"]>("note");
   const [busy,setBusy]=useState(false);
   const [currentSpeaker,setCurrentSpeaker]=useState("");
@@ -66,6 +66,35 @@ export default function OrvantaConferenceRoom(){
   const active=meetings.find(m=>m.id===activeId)||null;
   function createMeeting(e:React.FormEvent){e.preventDefault();if(!title.trim()||!topic.trim()||!attendees.length)return;const meeting:Meeting={id:crypto.randomUUID(),title:title.trim(),topic:topic.trim(),date,attendees,agenda:agenda.trim(),entries:[]};setMeetings(cur=>[meeting,...cur]);setActiveId(meeting.id);setTitle("");setTopic("");setAgenda("");setError("");}
   function addEntry(){if(!active||!entryText.trim())return;const entry:Entry={id:crypto.randomUUID(),kind:entryKind,text:entryText.trim(),author:"Founder / CEO",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===active.id?{...m,entries:[...m.entries,entry]}:m));setEntryText("");}
+  function startVoiceReply(){
+    if(typeof window==="undefined"){return;}
+    const SpeechRecognitionCtor=(window as unknown as {SpeechRecognition?:new()=>{lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void}}).SpeechRecognition || (window as unknown as {webkitSpeechRecognition?:new()=>{lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void}}).webkitSpeechRecognition;
+    if(!SpeechRecognitionCtor){setVoiceInputStatus("Voice typing is not supported in this browser. Please type your reply.");return;}
+    const recognition=new SpeechRecognitionCtor();recognition.lang="en-IN";recognition.continuous=false;recognition.interimResults=true;
+    recognition.onresult=(event)=>{let text="";for(let i=0;i<event.results.length;i++)text+=event.results[i][0]?.transcript||"";setFounderReply(text);};
+    recognition.onerror=(event)=>setVoiceInputStatus("Microphone issue: "+event.error+". You can type your reply instead.");
+    recognition.onend=()=>setVoiceInputStatus("Voice capture finished. Review your words, then send your reply.");
+    setVoiceInputStatus("Listening… speak your reply now.");try{recognition.start();}catch{setVoiceInputStatus("Could not start microphone. Check browser microphone permission.");}
+  }
+  async function sendFounderReply(){
+    if(!active||!founderReply.trim()||replyBusy)return;
+    const meetingId=active.id;const message=founderReply.trim();setFounderReply("");setReplyBusy(true);setError("");
+    const founderEntry:Entry={id:crypto.randomUUID(),kind:"discussion",text:message,author:"Founder / CEO · Your reply",createdAt:new Date().toISOString()};
+    setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,founderEntry]}:m));
+    const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>x!==undefined&&x.id!=="ceo");
+    const prior=active.entries.filter(e=>e.kind==="discussion").slice(-8).map(e=>e.author+": "+e.text).join("\\n\\n");
+    try{
+      for(const person of selected){
+        setCurrentSpeaker(person.name+" is responding to you…");
+        const prompt="You are "+person.name+" ("+person.scope+"), one member of a simulated XELVYQ AI executive boardroom. The Founder / CEO has just replied: \\""+message+"\\". Respond directly to the founder, and where relevant challenge or build on another executive's position. Previous discussion:\\n"+prior+"\\n\\nGive a concise, natural spoken reply of 45-75 words. Be respectful but candid. Ask one useful follow-up only if needed. Do not claim to be a real employee or to have performed real-world actions.";
+        const speech=await askRoundtable(prompt);if(!speech)continue;
+        const entry:Entry={id:crypto.randomUUID(),kind:"discussion",text:speech,author:person.name+" · response to Founder",createdAt:new Date().toISOString()};
+        setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));
+        if(voiceEnabled&&audioUnlocked){setVoiceStatus(person.name+" replying aloud…");await speakExecutiveTurn(speech,person.id);}
+      }
+    }catch(e){setError(e instanceof Error?e.message:"The executive replies could not be completed.");}
+    finally{setReplyBusy(false);setCurrentSpeaker("");setVoiceStatus("");}
+  }
   async function runRoundtable(){
     if(!active||busy)return;
     if(voiceEnabled&&!audioUnlocked){setError("On iPhone, tap Enable audio before starting the roundtable. This allows the browser to play the executives’ voices.");return;}
@@ -143,6 +172,16 @@ export default function OrvantaConferenceRoom(){
     {active&&<div style={{marginTop:15,borderTop:"1px solid #3b354d",paddingTop:15}}>
       <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#c5a5ff",fontWeight:800,letterSpacing:1}}><MessageSquareText size={15}/> MEETING MINUTES & DECISION LOG</div>
       {active.entries.length===0?<p style={{...muted,fontSize:12}}>No minutes yet. Add a note or run the AI roundtable.</p>:<div style={{display:"grid",gap:9,marginTop:11}}>{active.entries.map(entry=><article key={entry.id} style={{border:"1px solid #343247",borderRadius:10,padding:12,background:"#0b1020"}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",fontSize:10,color:"#c5a5ff",fontWeight:800}}><span>{entry.kind.toUpperCase()} · {entry.author}</span><span style={muted}>{new Date(entry.createdAt).toLocaleString()}</span></div><div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:12,lineHeight:1.7,color:"#e5e5ef",marginTop:8}}>{entry.text}</div></article>)}</div>}
+      <div style={{...panel,marginTop:14,padding:13}}>
+        <div style={{fontSize:11,color:"#c5a5ff",fontWeight:800,letterSpacing:1}}>FOUNDER REPLY · CHAT OR VOICE</div>
+        <textarea rows={3} value={founderReply} onChange={e=>setFounderReply(e.target.value)} placeholder="Challenge their proposal, ask a question, or give your decision…" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:8,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}} />
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+          <button type="button" onClick={startVoiceReply} disabled={replyBusy} style={{padding:"9px 12px",border:"1px solid #8b70c4",borderRadius:9,background:"#201a31",color:"#e9ddff",fontWeight:700}}> <Mic2 size={14} style={{verticalAlign:"middle",marginRight:5}}/>Speak reply</button>
+          <button type="button" onClick={sendFounderReply} disabled={!founderReply.trim()||replyBusy} style={{padding:"9px 14px",border:0,borderRadius:9,background:"#bba4ff",color:"#140d26",fontWeight:800}}>{replyBusy?"Executives responding…":"Send to executives"}</button>
+        </div>
+        {voiceInputStatus&&<p aria-live="polite" style={{fontSize:11,color:"#c5a5ff",marginBottom:0}}>{voiceInputStatus}</p>}
+        <p style={{...muted,fontSize:10,lineHeight:1.5,marginBottom:0}}>Voice replies are transcribed by your browser's speech recognition, then sent as text. Review the transcription before sending.</p>
+      </div>
       <div style={{display:"grid",gridTemplateColumns:"minmax(120px,.35fr) minmax(0,1fr) auto",gap:8,marginTop:12,alignItems:"end"}}>
         <label style={{fontSize:11}}>Record type<select value={entryKind} onChange={e=>setEntryKind(e.target.value as Entry["kind"])} style={{display:"block",width:"100%",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}><option value="note">Note</option><option value="decision">Decision</option><option value="action">Action item</option></select></label>
         <label style={{fontSize:11}}>Minutes / decision / follow-up<textarea rows={2} value={entryText} onChange={e=>setEntryText(e.target.value)} placeholder="Record the discussion, decision or next action…" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
