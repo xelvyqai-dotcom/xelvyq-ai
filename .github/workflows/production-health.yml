@@ -92,11 +92,37 @@ jobs:
             exit 1
           fi
       - name: Check production security headers
-        if: steps.homepage.outputs.result == 'ok'
         run: |
           set -euo pipefail
-          headers="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors --user-agent 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' --dump-header - --output /dev/null "$BASE_URL/")"
-          printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
-          printf '%s\n' "$headers" | grep -Eiq '^x-frame-options: DENY'
-          printf '%s\n' "$headers" | grep -Eiq '^strict-transport-security:'
-          echo "Required security headers are present."
+          header_file="$(mktemp)"
+          status="$(curl --silent --show-error --location --max-time 30 --retry 2 --retry-delay 3 --retry-all-errors --user-agent 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "$BASE_URL/")"
+          echo "Security-header probe HTTP status: $status"
+          if [ "$status" = "403" ] || [ "$status" = "429" ]; then
+            echo "::warning::Vercel edge protection challenged the header probe; live response headers could not be independently verified in this run."
+            exit 0
+          fi
+          if [ "$status" != "200" ]; then
+            echo "::error::Cannot verify security headers because homepage returned HTTP $status"
+            cat "$header_file"
+            exit 1
+          fi
+          check_header() {
+            local name="$1"
+            local pattern="$2"
+            if ! grep -Eiq "^\${name}: *\${pattern}" "$header_file"; then
+              echo "::error::Missing or incorrect security header: $name"
+              exit 1
+            fi
+            echo "PASS: $name"
+          }
+          check_header "X-Content-Type-Options" "nosniff"
+          check_header "Referrer-Policy" "strict-origin-when-cross-origin"
+          check_header "X-Frame-Options" "DENY"
+          check_header "Permissions-Policy" "camera=\\(self\\), microphone=\\(self\\), geolocation=\\(\\)"
+          check_header "Strict-Transport-Security" "max-age=63072000; includeSubDomains; preload"
+          check_header "X-DNS-Prefetch-Control" "off"
+          check_header "X-Permitted-Cross-Domain-Policies" "none"
+          check_header "Cross-Origin-Opener-Policy" "same-origin-allow-popups"
+          check_header "Cross-Origin-Resource-Policy" "same-origin"
+          check_header "Origin-Agent-Cluster" "\\?1"
+          echo "All configured production security headers are present and match the expected values."
