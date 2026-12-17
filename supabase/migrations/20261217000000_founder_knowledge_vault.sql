@@ -10,6 +10,11 @@ create table if not exists public.founder_knowledge_documents (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Also repair the default if this table was created by an earlier migration version.
+alter table public.founder_knowledge_documents
+  alter column owner_id set default auth.uid();
+
 create index if not exists founder_knowledge_documents_owner_updated_idx
   on public.founder_knowledge_documents (owner_id, updated_at desc);
 alter table public.founder_knowledge_documents enable row level security;
