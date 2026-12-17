@@ -5,7 +5,7 @@
 create table if not exists public.founder_workspace_records (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  module text not null check (module in ('mission-control', 'decision-vault', 'financial-command', 'strategic-intelligence')),
+  module text not null check (module in ('mission-control', 'decision-vault', 'financial-command', 'strategic-intelligence', 'security-governance')),
   record_id text not null check (char_length(record_id) between 1 and 120),
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
