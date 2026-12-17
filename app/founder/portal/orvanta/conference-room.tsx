@@ -18,6 +18,21 @@ const executives: Executive[] = [
 ];
 const panel: React.CSSProperties = {background:"rgba(255,255,255,.035)",border:"1px solid rgba(255,255,255,.1)",borderRadius:16,padding:18};
 const muted: React.CSSProperties = {color:"#a6abc0"};
+function speakExecutiveTurn(text: string, executiveId: string) {
+  return new Promise<void>((resolve) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) { resolve(); return; }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = executiveId === "cto" ? 0.96 : executiveId === "cfo" ? 0.92 : executiveId === "cmo" ? 1.02 : 0.98;
+    utterance.pitch = executiveId === "cto" ? 0.88 : executiveId === "cfo" ? 0.82 : executiveId === "cmo" ? 1.12 : executiveId === "coo" ? 0.94 : 1;
+    const voices = window.speechSynthesis.getVoices();
+    const englishVoice = voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    if (englishVoice) utterance.voice = englishVoice;
+    utterance.onend = () => resolve();
+    utterance.onerror = () => resolve();
+    window.speechSynthesis.speak(utterance);
+  });
+}
 async function askRoundtable(prompt: string) {
   const body = new FormData();
   body.append("messages",JSON.stringify([{role:"user",content:prompt}]));
@@ -41,6 +56,8 @@ export default function OrvantaConferenceRoom(){
   const [entryKind,setEntryKind]=useState<Entry["kind"]>("note");
   const [busy,setBusy]=useState(false);
   const [currentSpeaker,setCurrentSpeaker]=useState("");
+  const [voiceEnabled,setVoiceEnabled]=useState(true);
+  const [voiceStatus,setVoiceStatus]=useState("");
   const [error,setError]=useState("");
   const [ready,setReady]=useState(false);
   useEffect(()=>{try{const raw=localStorage.getItem("xelvyq-orvanta-conference-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.meetings)){setMeetings(parsed.meetings);setActiveId(parsed.meetings[0]?.id||"");}}}catch{}setReady(true);},[]);
@@ -68,13 +85,18 @@ export default function OrvantaConferenceRoom(){
         transcript.push(person.name+": "+speech);
         const entry:Entry={id:crypto.randomUUID(),kind:"discussion",text:speech,author:person.name+" · AI executive perspective",createdAt:new Date().toISOString()};
         setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));
+        if (voiceEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
+          setVoiceStatus(person.name + " speaking aloud…");
+          await speakExecutiveTurn(speech, person.id);
+          setVoiceStatus("");
+        }
       }
       setCurrentSpeaker("Meeting secretary is preparing the minutes…");
       const closingPrompt="You are the neutral meeting secretary for a simulated XELVYQ AI executive roundtable. Based only on the transcript below, write concise formal minutes with: key points of agreement, disagreements, proposed decision (clearly marked as proposed for Founder / CEO approval), action items with suggested role owners, and unresolved questions. Do not claim a decision was approved or an action was executed.\n\n"+transcript.join("\n\n").slice(-6500);
       const minutes=await askRoundtable(closingPrompt);
       if(minutes){const entry:Entry={id:crypto.randomUUID(),kind:"note",text:minutes,author:"AI Meeting Secretary · Draft minutes",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));}
     }catch(e){setError((e instanceof Error?e.message:"The meeting was interrupted.")+" Completed contributions have been saved; press Start again to run a fresh session.");}
-    finally{setBusy(false);setCurrentSpeaker("");}
+    finally{setBusy(false);setCurrentSpeaker("");setVoiceStatus("");}
   }
   return <section style={{...panel,marginTop:16}} id="orvanta-conference-room">
     <div style={{display:"flex",alignItems:"center",gap:9,color:"#c5a5ff",fontSize:10,letterSpacing:2,fontWeight:800}}><Users size={16}/> 02 / EXECUTIVE CONFERENCE ROOM</div>
@@ -102,7 +124,15 @@ export default function OrvantaConferenceRoom(){
           <p style={{...muted,fontSize:12,lineHeight:1.6,marginTop:0}}>{active.topic}</p>
           <div style={{fontSize:11,color:"#e4e1f0",marginTop:9}}>Participants: {active.attendees.map(id=>executives.find(x=>x.id===id)?.name).filter(Boolean).join(" · ")}</div>
           {active.agenda&&<div style={{whiteSpace:"pre-wrap",fontSize:11,lineHeight:1.6,color:"#c9c9d8",borderTop:"1px solid #38334a",paddingTop:10,marginTop:10}}><b>Agenda</b>{"\n"+active.agenda}</div>}
+          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#e5e1f0",marginTop:12}}>
+            <input type="checkbox" checked={voiceEnabled} onChange={e=>setVoiceEnabled(e.target.checked)} />
+            Read each AI executive contribution aloud
+          </label>
+          {voiceStatus&&<p aria-live="polite" style={{fontSize:11,color:"#c5a5ff",margin:"8px 0 0"}}>{voiceStatus}</p>}
+          <div style={{display:"flex",gap:8}}>
           <button onClick={runRoundtable} disabled={busy} style={{width:"100%",marginTop:13,padding:11,border:"1px solid #8b70c4",borderRadius:9,background:"#28203c",color:"#e9ddff",fontWeight:800,cursor:busy?"wait":"pointer"}}>{busy?<><Mic2 size={14} style={{verticalAlign:"middle",marginRight:6}}/>{currentSpeaker||"Preparing roundtable…"}</>:<><MessageSquareText size={14} style={{verticalAlign:"middle",marginRight:6}}/>Start AI executive roundtable</>}</button>
+          {busy&&<button type="button" onClick={()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setVoiceStatus("");}} style={{padding:"10px 12px",border:"1px solid #66547f",borderRadius:9,background:"#171326",color:"#e9ddff",fontWeight:700}}>Stop voice</button>}
+          </div>
           <p style={{...muted,fontSize:10,lineHeight:1.5,marginBottom:0}}>Generates executive viewpoints using XELVYQ AI. It does not connect real people or start a live audio/video call.</p>
         </div>}
       </div>
