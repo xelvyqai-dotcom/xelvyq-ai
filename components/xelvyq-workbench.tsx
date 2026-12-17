@@ -61,6 +61,16 @@ export default function XelvyqWorkbench(){
   const [query,setQuery]=useState("");
   const [tasks,setTasks]=useState([{id:1,title:"Plan the next milestone",done:false,group:"Project"},{id:2,title:"Review the numbers",done:false,group:"Business"},{id:3,title:"Finish the assignment outline",done:true,group:"Study"}]);
   const [savedAt,setSavedAt]=useState("");
+  useEffect(()=>{
+    const handleSaveShortcut=(event:KeyboardEvent)=>{
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="s"){
+        event.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown",handleSaveShortcut);
+    return ()=>window.removeEventListener("keydown",handleSaveShortcut);
+  },[grid,name,tasks]);
   useEffect(()=>{try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d.grid)setGrid(d.grid);if(d.name)setName(d.name);if(d.tasks)setTasks(d.tasks);setNotice("Your last saved browser workspace was restored.");}}catch{}},[]);
   const current=grid[selected.r]?.[selected.c]||"";
   const displayed=useMemo(()=>grid.map((row,r)=>row.map((v,c)=>({raw:v,value:evaluate(v,grid),ref:cellRef(r,c)}))),[grid]);
