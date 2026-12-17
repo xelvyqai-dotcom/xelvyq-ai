@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createClient } from "../../../../lib/supabase/client";
 
 type Entry = { id: string; kind: "revenue" | "expense"; amount: number; category: string; description: string; date: string; status: "planned" | "pending" | "received" | "paid"; reference?: string };
 const STORAGE_KEY = "xelvyq-founder-financial-command-v1";
@@ -10,6 +11,8 @@ const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "curren
 export default function FinancialCommandWorkspace() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [storageMode, setStorageMode] = useState<"checking" | "cloud" | "local">("checking");
+  const [storageMessage, setStorageMessage] = useState("Connecting to your private cloud finance register…");
   const [kind, setKind] = useState<"revenue" | "expense">("revenue");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Subscription");
@@ -19,19 +22,65 @@ export default function FinancialCommandWorkspace() {
   const [filter, setFilter] = useState<"all" | "revenue" | "expense">("all");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setEntries(parsed.filter((x) => x && (x.kind === "revenue" || x.kind === "expense") && Number.isFinite(Number(x.amount))));
+    let active = true;
+    async function loadWorkspace() {
+      let localEntries: Entry[] = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) localEntries = parsed.filter((x) => x && typeof x.id === "string" && (x.kind === "revenue" || x.kind === "expense") && Number.isFinite(Number(x.amount)));
+        }
+      } catch { /* Preserve the workspace even if a local draft is malformed. */ }
+      if (active) { setEntries(localEntries); setLoaded(true); }
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.from("founder_workspace_records")
+          .select("record_id,payload").eq("module", "financial-command");
+        if (error) throw error;
+        const merged = new Map<string, Entry>();
+        for (const row of data || []) {
+          const entry = row.payload as Entry;
+          if (entry && typeof entry.id === "string" && (entry.kind === "revenue" || entry.kind === "expense") && Number.isFinite(Number(entry.amount))) merged.set(entry.id, entry);
+        }
+        for (const entry of localEntries) if (!merged.has(entry.id)) merged.set(entry.id, entry);
+        if (!active) return;
+        setEntries(Array.from(merged.values()));
+        setStorageMode("cloud");
+        setStorageMessage("Private cloud sync is connected. Existing browser entries have been preserved and imported where needed.");
+      } catch (error) {
+        if (!active) return;
+        setStorageMode("local");
+        setStorageMessage(error instanceof Error ? "Cloud storage unavailable — your browser copy remains active. Apply the Founder shared workspace migration in Supabase to enable sync. (" + error.message + ")" : "Cloud storage unavailable — your browser copy remains active. Apply the Founder shared workspace migration in Supabase to enable sync.");
       }
-    } catch { /* Ignore malformed local draft data; do not block the workspace. */ }
-    setLoaded(true);
+    }
+    void loadWorkspace();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  }, [entries, loaded]);
+    if (!loaded) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    if (storageMode !== "cloud") return;
+    const supabase = createClient();
+    const rows = entries.map((entry) => ({ module: "financial-command", record_id: entry.id, payload: entry, updated_at: new Date().toISOString() }));
+    if (rows.length) void supabase.from("founder_workspace_records").upsert(rows, { onConflict: "owner_id,module,record_id" })
+      .then(({ error }) => {
+        if (error) {
+          setStorageMode("local");
+          setStorageMessage("Cloud save failed. Your browser copy is preserved; check the Supabase migration and permissions.");
+        }
+      });
+  }, [entries, loaded, storageMode]);
+
+  async function removeEntry(id: string) {
+    if (storageMode === "cloud") {
+      const supabase = createClient();
+      const { error } = await supabase.from("founder_workspace_records").delete().eq("module", "financial-command").eq("record_id", id);
+      if (error) { setStorageMessage("Could not remove the cloud record. Please retry; your local copy is retained."); return; }
+    }
+    setEntries((current) => current.filter((entry) => entry.id !== id));
+  }
 
   const totals = useMemo(() => {
     const revenue = entries.filter((x) => x.kind === "revenue" && x.status === "received").reduce((s, x) => s + x.amount, 0);
@@ -70,8 +119,8 @@ export default function FinancialCommandWorkspace() {
         </header>
 
         <section style={{ border: "1px solid #765d35", background: "#1b1710", borderRadius: 13, padding: 15, marginBottom: 20 }}>
-          <strong style={{ color: "#f0ca8a", fontSize: 13 }}>Data integrity notice</strong>
-          <p style={{ color: "#d3c5ad", fontSize: 12, lineHeight: 1.65, margin: "6px 0 0" }}>This is a manual planning register saved in this browser only. It is not connected to Razorpay, bank accounts, invoices or tax records. Figures are not independently verified and are not shared across devices. Do not treat this as statutory accounting.</p>
+          <strong style={{ color: storageMode === "cloud" ? "#8bd6b0" : "#f0ca8a", fontSize: 13 }}>{storageMode === "cloud" ? "Private cloud storage connected" : storageMode === "checking" ? "Connecting finance storage" : "Local safety mode"}</strong>
+          <p style={{ color: "#d3c5ad", fontSize: 12, lineHeight: 1.65, margin: "6px 0 0" }}>{storageMessage} This remains a manual planning register; it is not connected to Razorpay, banks, invoices or tax records. Figures are not independently verified and this is not statutory accounting.</p>
         </section>
 
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(185px,1fr))", gap: 12, marginBottom: 22 }}>
@@ -111,12 +160,12 @@ export default function FinancialCommandWorkspace() {
                 <td style={{ padding: "13px 9px", borderBottom: "1px solid #252638" }}>{entry.description}</td>
                 <td style={{ padding: "13px 9px", borderBottom: "1px solid #252638", whiteSpace: "nowrap" }}>{money(entry.amount)}</td>
                 <td style={{ padding: "13px 9px", borderBottom: "1px solid #252638", color: "#bdb4e8" }}>{entry.status}</td>
-                <td style={{ padding: "13px 9px", borderBottom: "1px solid #252638" }}><button type="button" onClick={() => setEntries((current) => current.filter((x) => x.id !== entry.id))} aria-label={"Delete " + entry.description} style={{ color: "#ff9b9b", background: "transparent", border: 0, cursor: "pointer" }}>Delete</button></td>
+                <td style={{ padding: "13px 9px", borderBottom: "1px solid #252638" }}><button type="button" onClick={() => void removeEntry(entry.id)} aria-label={"Delete " + entry.description} style={{ color: "#ff9b9b", background: "transparent", border: 0, cursor: "pointer" }}>Delete</button></td>
               </tr>)}</tbody>
             </table>
           </div>}
         </section>
-        <footer style={{ color: "#77798e", fontSize: 11, lineHeight: 1.7, marginTop: 18 }}>Founder-only route · Browser-local draft storage · Cloud ledger, payment reconciliation, audit log and accounting integrations are not yet enabled.</footer>
+        <footer style={{ color: "#77798e", fontSize: 11, lineHeight: 1.7, marginTop: 18 }}>Founder-only route · Owner-scoped cloud records when configured · Payment reconciliation, audit log and accounting integrations remain future work.</footer>
       </div>
     </main>
   );
