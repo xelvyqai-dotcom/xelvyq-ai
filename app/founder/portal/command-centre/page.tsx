@@ -11,7 +11,7 @@ const modules = [
   { number: "03", title: "Strategic Intelligence", description: "Research briefs for markets, competitors, customers and product opportunities.", href: "/founder/portal/strategic-intelligence", status: "Built · browser-saved" },
   { number: "04", title: "Financial Command", description: "Revenue, expenses, subscriptions, cash planning and financial controls.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
   { number: "05", title: "Mission Control", description: "Company objectives, milestones, project delivery and blockers.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
-  { number: "06", title: "Founder Decision Vault", description: "A searchable record of proposals, approvals, rationale and follow-up actions.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
+  { number: "06", title: "Founder Decision Vault", description: "Record proposals, CEO approvals, rationale and follow-up ownership.", href: "/founder/portal/decision-vault", status: "Built · browser-saved" },
   { number: "07", title: "Security & Governance", description: "Access reviews, security evidence, audit history and governance controls.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
   { number: "08", title: "Founder Knowledge Vault", description: "Company policies, plans, contracts and approved reference documents.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
 ];
