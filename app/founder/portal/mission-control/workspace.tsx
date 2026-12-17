@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createClient } from "../../../../lib/supabase/client";
 
 type Priority = "critical" | "high" | "normal" | "low";
 type Status = "not-started" | "in-progress" | "blocked" | "complete";
@@ -16,6 +17,8 @@ const statusLabel: Record<Status, string> = { "not-started": "Not started", "in-
 export default function MissionControlWorkspace() {
   const [items, setItems] = useState<WorkItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [storageMode, setStorageMode] = useState<"checking" | "cloud" | "local">("checking");
+  const [storageMessage, setStorageMessage] = useState("Connecting to your private cloud workspace…");
   const [title, setTitle] = useState("");
   const [objective, setObjective] = useState("First 1,000 customers");
   const [owner, setOwner] = useState("Founder / CEO");
@@ -24,19 +27,63 @@ export default function MissionControlWorkspace() {
   const [filter, setFilter] = useState<"all" | Status>("all");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setItems(parsed.filter((x) => x && typeof x.id === "string" && typeof x.title === "string" && statuses.includes(x.status)));
+    let active = true;
+    async function loadWorkspace() {
+      let localItems: WorkItem[] = [];
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) localItems = parsed.filter((x) => x && typeof x.id === "string" && typeof x.title === "string" && statuses.includes(x.status));
+        }
+      } catch { /* Ignore invalid local draft data. */ }
+      if (active) { setItems(localItems); setLoaded(true); }
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.from("founder_workspace_records")
+          .select("record_id,payload").eq("module", "mission-control");
+        if (error) throw error;
+        const cloudItems = (data || []).map((row) => row.payload as WorkItem)
+          .filter((x) => x && typeof x.id === "string" && typeof x.title === "string" && statuses.includes(x.status));
+        const merged = new Map<string, WorkItem>();
+        for (const item of cloudItems) merged.set(item.id, item);
+        for (const item of localItems) if (!merged.has(item.id)) merged.set(item.id, item);
+        const combined = Array.from(merged.values());
+        if (!active) return;
+        setItems(combined);
+        setStorageMode("cloud");
+        setStorageMessage("Private cloud sync is connected. Existing browser items have been preserved and imported where needed.");
+      } catch (error) {
+        if (!active) return;
+        setStorageMode("local");
+        setStorageMessage(error instanceof Error ? `Cloud storage unavailable — using this browser safely. Apply the Founder shared workspace migration in Supabase to enable sync. (${error.message})` : "Cloud storage unavailable — using this browser safely. Apply the Founder shared workspace migration in Supabase to enable sync.");
       }
-    } catch { /* Ignore invalid local draft data. */ }
-    setLoaded(true);
+    }
+    void loadWorkspace();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(KEY, JSON.stringify(items));
-  }, [items, loaded]);
+    if (!loaded) return;
+    localStorage.setItem(KEY, JSON.stringify(items));
+    if (storageMode !== "cloud") return;
+    const supabase = createClient();
+    const rows = items.map((item) => ({
+      module: "mission-control",
+      record_id: item.id,
+      payload: item,
+      updated_at: new Date().toISOString(),
+    }));
+    if (rows.length) {
+      void supabase.from("founder_workspace_records").upsert(rows, { onConflict: "owner_id,module,record_id" })
+        .then(({ error }) => {
+          if (error) {
+            setStorageMode("local");
+            setStorageMessage("Cloud save failed. Your browser copy is preserved; check the Supabase migration and permissions.");
+          }
+        });
+    }
+  }, [items, loaded, storageMode]);
 
   const counts = useMemo(() => ({
     total: items.length,
@@ -55,7 +102,7 @@ export default function MissionControlWorkspace() {
     setDue("");
   }
 
-  function update(id: string, patch: Partial<WorkItem>) {
+  async function removeItem(id: string) {\n    if (storageMode === "cloud") {\n      const supabase = createClient();\n      const { error } = await supabase.from("founder_workspace_records").delete().eq("module", "mission-control").eq("record_id", id);\n      if (error) { setStorageMessage("Could not remove the cloud record. Please retry; your local copy is retained."); return; }\n    }\n    setItems((current) => current.filter((x) => x.id !== id));\n  }\n\n  function update(id: string, patch: Partial<WorkItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
   }
 
@@ -70,8 +117,8 @@ export default function MissionControlWorkspace() {
         </header>
 
         <section style={{ border: "1px solid #765d35", background: "#1b1710", borderRadius: 12, padding: 14, marginBottom: 18 }}>
-          <strong style={{ color: "#f0ca8a", fontSize: 12 }}>Workspace storage notice</strong>
-          <p style={{ color: "#d3c5ad", fontSize: 12, lineHeight: 1.6, margin: "5px 0 0" }}>This first version saves work items in this browser only. It is not yet shared across devices or connected to ORVANTA departments, staff accounts or a cloud audit log.</p>
+          <strong style={{ color: storageMode === "cloud" ? "#8bd6b0" : "#f0ca8a", fontSize: 12 }}>{storageMode === "cloud" ? "Private cloud storage connected" : storageMode === "checking" ? "Connecting workspace storage" : "Local safety mode"}</strong>
+          <p style={{ color: "#d3c5ad", fontSize: 12, lineHeight: 1.6, margin: "5px 0 0" }}>{storageMessage}</p>
         </section>
 
         <section style={{ ...panel, marginBottom: 18 }}>
@@ -114,14 +161,14 @@ export default function MissionControlWorkspace() {
                 </div>
                 <div style={{ minWidth: 150 }}>
                   <label style={{ color: "#a7a8ba", fontSize: 10 }}>Delivery status<select value={item.status} onChange={(e) => update(item.id, { status: e.target.value as Status })} style={field}>{statuses.map((x) => <option key={x} value={x}>{statusLabel[x]}</option>)}</select></label>
-                  <button type="button" onClick={() => setItems((current) => current.filter((x) => x.id !== item.id))} style={{ marginTop: 8, background: "transparent", border: 0, color: "#ffaaaa", cursor: "pointer", fontSize: 11 }}>Remove item</button>
+                  <button type="button" onClick={() => void removeItem(item.id)} style={{ marginTop: 8, background: "transparent", border: 0, color: "#ffaaaa", cursor: "pointer", fontSize: 11 }}>Remove item</button>
                 </div>
               </div>
               {item.status === "blocked" && <label style={{ display: "block", color: "#ffaaaa", fontSize: 11, marginTop: 12 }}>Blocker / dependency<textarea maxLength={500} rows={2} value={item.blocker} onChange={(e) => update(item.id, { blocker: e.target.value })} placeholder="What is preventing progress?" style={{ ...field, resize: "vertical" }} /></label>}
             </article>)}
           </div>}
         </section>
-        <footer style={{ color: "#77798e", fontSize: 11, lineHeight: 1.7, marginTop: 16 }}>Founder-only workspace · Local browser storage · Shared team assignments, notifications, recurring milestones and audit history are future integration work.</footer>
+        <footer style={{ color: "#77798e", fontSize: 11, lineHeight: 1.7, marginTop: 16 }}>Founder-only workspace · Owner-scoped cloud records when configured · ORVANTA team assignments, notifications and audit history remain future integration work.</footer>
       </div>
     </main>
   );
