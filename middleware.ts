@@ -5,6 +5,7 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const path = request.nextUrl.pathname;
+  const effectivePath = host === "founder.xelvyqai.live" && path === "/" ? "/founder/portal" : path;
 
   // The founder portal has its own hostname and entry point. Keep it off the
   // public customer site's navigation and rewrite only its root URL.
@@ -12,8 +13,8 @@ export async function middleware(request: NextRequest) {
     response = NextResponse.rewrite(new URL("/founder/portal", request.url));
   }
 
-  const isFounderRoute = path === "/founder/portal" || path.startsWith("/founder/portal/");
-  const isFounderMfaRoute = path === "/founder/mfa";
+  const isFounderRoute = effectivePath === "/founder/portal" || effectivePath.startsWith("/founder/portal/");
+  const isFounderMfaRoute = effectivePath === "/founder/mfa";
   const isFounderProtectedRoute = isFounderRoute || isFounderMfaRoute;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
