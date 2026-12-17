@@ -21,6 +21,7 @@ const starterGrid = (kind: string): Grid => {
   return g;
 };
 const colName=(n:number)=>{let s="";while(n>=0){s=String.fromCharCode(n%26+65)+s;n=Math.floor(n/26)-1;}return s;};
+const colIndex=(name:string)=>{let n=0;for(const ch of name)n=n*26+ch.charCodeAt(0)-64;return n-1;};
 const cellRef=(r:number,c:number)=>colName(c)+(r+1);
 function arithmetic(input:string):number {
   const tokens=input.match(/\d+(?:\.\d+)?|[()+\-*/]/g)||[];
@@ -36,7 +37,7 @@ function evaluate(value:string,grid:Grid):string {
   try {
     const resolve=(ref:string)=>{const m=ref.match(/^([A-Z]+)(\d+)$/);if(!m)return NaN;let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;c--;const r=Number(m[2])-1;const raw=grid[r]?.[c]||"0";return raw.startsWith("=")?Number(evaluate(raw,grid)):Number(raw)||0;};
     const fn=value.match(/^=(SUM|AVERAGE|COUNT|MIN|MAX)\(([A-Z]+\d+):([A-Z]+\d+)\)$/i);
-    if(fn){const start=fn[2].match(/^([A-Z]+)(\d+)$/)!,end=fn[3].match(/^([A-Z]+)(\d+)$/)!;const c1=fn[2].replace(/\d/g,"").charCodeAt(0)-65,c2=fn[3].replace(/\d/g,"").charCodeAt(0)-65;const nums:number[]=[];for(let r=Number(start[2])-1;r<Number(end[2]);r++)for(let c=c1;c<=c2;c++)if(String(grid[r]?.[c]||"").trim()!=="")nums.push(resolve(cellRef(r,c)));const op=fn[1].toUpperCase();const n=op==="SUM"?nums.reduce((a,b)=>a+b,0):op==="AVERAGE"?nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:0:op==="COUNT"?nums.length:op==="MIN"?Math.min(...nums):Math.max(...nums);return String(Number.isFinite(n)?Number(n.toFixed(4)):0);}
+    if(fn){const start=fn[2].match(/^([A-Z]+)(\d+)$/)!,end=fn[3].match(/^([A-Z]+)(\d+)$/)!;const c1=colIndex(fn[2].replace(/\d/g,"")),c2=colIndex(fn[3].replace(/\d/g,""));const nums:number[]=[];for(let r=Number(start[2])-1;r<Number(end[2]);r++)for(let c=c1;c<=c2;c++)if(String(grid[r]?.[c]||"").trim()!=="")nums.push(resolve(cellRef(r,c)));const op=fn[1].toUpperCase();const n=op==="SUM"?nums.reduce((a,b)=>a+b,0):op==="AVERAGE"?nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:0:op==="COUNT"?nums.length:op==="MIN"?Math.min(...nums):Math.max(...nums);return String(Number.isFinite(n)?Number(n.toFixed(4)):0);}
     let expr=value.slice(1).replace(/([A-Z]+\d+)/g,(ref)=>String(resolve(ref)));
     if(!/^[\d\s.+*/()\-]+$/.test(expr))return "#ERROR";
     const result=arithmetic(expr);return Number.isFinite(result)?String(Number(result.toFixed(4))):"#ERROR";
@@ -87,9 +88,9 @@ export default function XelvyqWorkbench(){
   const total=numeric.reduce((a,b)=>a+b,0);
   const filtered=displayed.map((row,r)=>row.map((cell,c)=>({...cell,r,c}))).filter(row=>!query||row.some(cell=>cell.value.toLowerCase().includes(query.toLowerCase())));
   function updateCell(r:number,c:number,value:string){setGrid(old=>old.map((row,ri)=>row.map((v,ci)=>ri===r&&ci===c?value:v)));}
-  function focusCell(r:number,c:number){if(r<rowStart||r>=rowStart+50)setRowStart(Math.max(0,Math.min(r,grid.length-50)));const width=grid[0]?.length||8;if(c<colStart||c>=colStart+12)setColStart(Math.max(0,Math.min(c,width-12)));setSelected({r,c});setTimeout(()=>document.querySelector(`[aria-label="${cellRef(r,c)}"]`)?.focus(),0);}
-  function addRows(count=1000){setGrid(old=>[...old,...Array.from({length:count},()=>Array(old[0]?.length||8).fill(""))]);setRowStart(grid.length);setNotice(`${count.toLocaleString()} rows added. The grid displays a small window to stay responsive.`);}
-  function addColumns(count=10){setGrid(old=>old.map(row=>[...row,...Array(count).fill("")]));setColStart(Math.max(0,(grid[0]?.length||8)-12+count));setNotice(`${count} columns added. The grid displays a small window to stay responsive.`);}
+  function focusCell(r:number,c:number){if(r<rowStart||r>=rowStart+50)setRowStart(Math.max(0,Math.min(r,grid.length-50)));const width=grid[0]?.length||8;if(c<colStart||c>=colStart+12)setColStart(Math.max(0,Math.min(c,width-12)));setSelected({r,c});setTimeout(()=>(document.querySelector(`[aria-label="${cellRef(r,c)}"]`) as HTMLInputElement|null)?.focus(),0);}
+  function addRows(count=1000){setGrid(old=>[...old,...Array.from({length:count},()=>Array(old[0]?.length||8).fill(""))]);setRowStart(grid.length);setSelected({r:grid.length,c:colStart});setNotice(`${count.toLocaleString()} rows added. The grid displays a small window to stay responsive.`);}
+  function addColumns(count=10){setGrid(old=>old.map(row=>[...row,...Array(count).fill("")]));setColStart(Math.max(0,(grid[0]?.length||8)-12+count));setSelected({r:selected.r,c:grid[0]?.length||8});setNotice(`${count} columns added. The grid displays a small window to stay responsive.`);}
   function save(){try{localStorage.setItem(STORE,JSON.stringify({grid,name,tasks,updatedAt:new Date().toISOString()}));setSavedAt(new Date().toLocaleTimeString());setNotice("Saved on this device. Cloud sync is not enabled yet.");}catch{setNotice("Could not save in this browser. Export a CSV backup.");}}
   function newTemplate(kind:string){setTemplate(kind);setGrid(starterGrid(kind));setSelected({r:1,c:1});setNotice("New "+kind+" template opened. Save to keep it on this device.");}
   function exportCsv(){const csv=grid.map(row=>row.map(csvEscape).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=(name.trim()||"xelvyq-workspace")+".csv";a.click();URL.revokeObjectURL(url);setNotice("CSV file exported.");}
