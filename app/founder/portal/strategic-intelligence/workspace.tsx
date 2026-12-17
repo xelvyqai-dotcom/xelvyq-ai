@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BrainCircuit, Search, Sparkles, Trash2 } from "lucide-react";
+import { createClient } from "../../../../lib/supabase/client";
 
 type Brief = { id: string; title: string; question: string; report: string; createdAt: string; };
 async function research(question: string) {
@@ -39,11 +40,44 @@ export default function StrategicIntelligenceWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<"checking" | "cloud" | "local">("checking");
+  const supabase = createClient();
   useEffect(() => {
-    try { const raw = localStorage.getItem("xelvyq-founder-intelligence-v1"); if (raw) { const saved = JSON.parse(raw); if (Array.isArray(saved.briefs)) { setBriefs(saved.briefs); setActiveId(saved.briefs[0]?.id || ""); } } } catch {}
-    setReady(true);
+    let cancelled = false;
+    async function load() {
+      let localBriefs: Brief[] = [];
+      try { const raw = localStorage.getItem("xelvyq-founder-intelligence-v1"); if (raw) { const saved = JSON.parse(raw); if (Array.isArray(saved.briefs)) localBriefs = saved.briefs.filter((b: Brief) => b && typeof b.id === "string" && typeof b.report === "string"); } } catch {}
+      if (!cancelled) { setBriefs(localBriefs); setActiveId(localBriefs[0]?.id || ""); setReady(true); }
+      try {
+        const { data, error } = await supabase.from("founder_workspace_records").select("record_id,payload").eq("module", "strategic-intelligence");
+        if (error) throw error;
+        const cloudBriefs = (data || []).map((row: { payload: Brief }) => row.payload).filter((b: Brief) => b && typeof b.id === "string");
+        const merged = [...cloudBriefs];
+        for (const item of localBriefs) if (!merged.some((b) => b.id === item.id)) merged.push(item);
+        merged.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+        if (!cancelled) { setBriefs(merged); setActiveId((current) => current || merged[0]?.id || ""); setStorageStatus("cloud"); }
+        for (const item of localBriefs) if (!cloudBriefs.some((b) => b.id === item.id)) {
+          const result = await supabase.from("founder_workspace_records").upsert({ module: "strategic-intelligence", record_id: item.id, payload: item }, { onConflict: "owner_id,module,record_id" });
+          if (result.error) throw result.error;
+        }
+      } catch { if (!cancelled) setStorageStatus("local"); }
+    }
+    void load();
+    return () => { cancelled = true; };
   }, []);
   useEffect(() => { if (ready) localStorage.setItem("xelvyq-founder-intelligence-v1", JSON.stringify({ briefs })); }, [briefs, ready]);
+  useEffect(() => {
+    if (!ready || storageStatus !== "cloud") return;
+    let cancelled = false;
+    async function sync() {
+      for (const item of briefs) {
+        const { error } = await supabase.from("founder_workspace_records").upsert({ module: "strategic-intelligence", record_id: item.id, payload: item }, { onConflict: "owner_id,module,record_id" });
+        if (error) { if (!cancelled) setStorageStatus("local"); break; }
+      }
+    }
+    void sync();
+    return () => { cancelled = true; };
+  }, [briefs, ready, storageStatus]);
   const active = briefs.find((b) => b.id === activeId) || null;
   async function run(e: React.FormEvent) {
     e.preventDefault(); if (!question.trim() || busy) return;
@@ -57,7 +91,11 @@ export default function StrategicIntelligenceWorkspace() {
     } catch (e) { setError(e instanceof Error ? e.message : "Research failed."); }
     finally { setBusy(false); }
   }
-  function remove(id: string) { setBriefs((old) => old.filter((b) => b.id !== id)); if (activeId === id) setActiveId(""); }
+  function remove(id: string) {
+    setBriefs((old) => old.filter((b) => b.id !== id));
+    if (activeId === id) setActiveId("");
+    if (storageStatus === "cloud") void supabase.from("founder_workspace_records").delete().eq("module", "strategic-intelligence").eq("record_id", id);
+  }
   const panel: React.CSSProperties = { background: "rgba(255,255,255,.035)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 16, padding: 18 };
   const muted: React.CSSProperties = { color: "#a6abc0" };
   return <main style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 75% -10%,#302052 0%,#0b1020 45%,#070a12 100%)", color: "#f4f5fb", padding: "24px clamp(16px,4vw,56px) 64px", fontFamily: "Arial,sans-serif" }}>
@@ -89,7 +127,7 @@ export default function StrategicIntelligenceWorkspace() {
           {!active ? <div style={{ minHeight: 260, display: "grid", placeItems: "center", textAlign: "center" }}><div><Sparkles size={28} color="#bba4ff"/><h2 style={{ fontSize: 18 }}>Your intelligence brief appears here</h2><p style={{ ...muted, fontSize: 12 }}>Start with a market, competitor, customer or product strategy question.</p></div></div> : <><div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", borderBottom: "1px solid #343247", paddingBottom: 12 }}><div><div style={{ color: "#c5a5ff", fontSize: 10, fontWeight: 800, letterSpacing: 1 }}>RESEARCH REPORT</div><h2 style={{ fontSize: 18, margin: "7px 0" }}>{active.title}</h2><span style={{ ...muted, fontSize: 10 }}>{new Date(active.createdAt).toLocaleString()}</span></div><button onClick={() => navigator.clipboard?.writeText(active.report)} style={{ alignSelf: "start", border: "1px solid #51466a", borderRadius: 8, background: "#171326", color: "#e8ddff", padding: "8px 11px", cursor: "pointer", fontSize: 11 }}>Copy report</button></div><div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.8, color: "#e4e4ee", paddingTop: 14 }}>{active.report}</div></>}
         </section>
       </div>
-      <p style={{ ...muted, fontSize: 10, lineHeight: 1.6, marginTop: 14 }}>Storage note: research briefs are currently stored in this signed-in browser only. They are not yet shared across devices. AI-generated analysis is advisory; verify important facts and sources before making company decisions.</p>
+      <p style={{ ...muted, fontSize: 10, lineHeight: 1.6, marginTop: 14 }}>Storage: {storageStatus === "cloud" ? "Cloud sync connected; this browser also keeps a local backup." : storageStatus === "checking" ? "Checking cloud storage…" : "Local safety storage; cloud storage is unavailable until the database migration is applied."} AI-generated analysis is advisory; verify important facts and sources before making company decisions.</p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}><Link href="/founder/portal/orvanta" style={{ color: "#d5c6ff", textDecoration: "none", border: "1px solid #51466a", borderRadius: 9, padding: "10px 13px", fontSize: 12 }}>Open ORVANTA</Link><Link href="/founder/portal/command-centre" style={{ color: "#d5c6ff", textDecoration: "none", border: "1px solid #51466a", borderRadius: 9, padding: "10px 13px", fontSize: 12 }}>All founder systems</Link></div>
     </div>
   </main>;
