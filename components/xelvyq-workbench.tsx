@@ -65,7 +65,13 @@ export default function XelvyqWorkbench(){
     const handleSaveShortcut=(event:KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="s"){
         event.preventDefault();
-        save();
+        try{
+          localStorage.setItem(STORE,JSON.stringify({grid,name,tasks,updatedAt:new Date().toISOString()}));
+          setSavedAt(new Date().toLocaleTimeString());
+          setNotice("Saved on this device. Cloud sync is not enabled yet.");
+        }catch{
+          setNotice("Could not save in this browser. Export a CSV backup.");
+        }
       }
     };
     window.addEventListener("keydown",handleSaveShortcut);
