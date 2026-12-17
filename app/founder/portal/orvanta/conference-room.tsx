@@ -57,6 +57,7 @@ export default function OrvantaConferenceRoom(){
   const [busy,setBusy]=useState(false);
   const [currentSpeaker,setCurrentSpeaker]=useState("");
   const [voiceEnabled,setVoiceEnabled]=useState(true);
+  const [audioUnlocked,setAudioUnlocked]=useState(false);
   const [voiceStatus,setVoiceStatus]=useState("");
   const [error,setError]=useState("");
   const [ready,setReady]=useState(false);
@@ -67,6 +68,7 @@ export default function OrvantaConferenceRoom(){
   function addEntry(){if(!active||!entryText.trim())return;const entry:Entry={id:crypto.randomUUID(),kind:entryKind,text:entryText.trim(),author:"Founder / CEO",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===active.id?{...m,entries:[...m.entries,entry]}:m));setEntryText("");}
   async function runRoundtable(){
     if(!active||busy)return;
+    if(voiceEnabled&&!audioUnlocked){setError("On iPhone, tap Enable audio before starting the roundtable. This allows the browser to play the executives’ voices.");return;}
     setBusy(true);setError("");setCurrentSpeaker("Opening the meeting…");
     const meetingId=active.id;
     const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>x!==undefined&&x.id!=="ceo");
@@ -128,6 +130,7 @@ export default function OrvantaConferenceRoom(){
             <input type="checkbox" checked={voiceEnabled} onChange={e=>setVoiceEnabled(e.target.checked)} />
             Read each AI executive contribution aloud
           </label>
+          {voiceEnabled&&<button type="button" onClick={()=>{if(typeof window==="undefined"||!("speechSynthesis" in window)){setVoiceStatus("This browser does not support speech playback.");return;}window.speechSynthesis.cancel();const test=new SpeechSynthesisUtterance("Audio is enabled. The AI executives will speak one at a time.");test.lang="en-US";test.volume=1;test.rate=0.95;test.onend=()=>{setAudioUnlocked(true);setVoiceStatus("Audio enabled. You can now start the roundtable.");};test.onerror=()=>{setAudioUnlocked(false);setVoiceStatus("Audio could not start. Check your iPhone volume and browser audio settings, then tap Enable audio again.");};setVoiceStatus("Enabling audio…");window.speechSynthesis.speak(test);}} style={{marginTop:9,padding:"9px 12px",border:"1px solid #8b70c4",borderRadius:9,background:audioUnlocked?"#202d2a":"#28203c",color:"#e9ddff",fontWeight:800,cursor:"pointer"}}>{audioUnlocked?"Audio enabled ✓":"Enable audio / Test speaker"}</button>}
           {voiceStatus&&<p aria-live="polite" style={{fontSize:11,color:"#c5a5ff",margin:"8px 0 0"}}>{voiceStatus}</p>}
           <div style={{display:"flex",gap:8}}>
           <button onClick={runRoundtable} disabled={busy} style={{width:"100%",marginTop:13,padding:11,border:"1px solid #8b70c4",borderRadius:9,background:"#28203c",color:"#e9ddff",fontWeight:800,cursor:busy?"wait":"pointer"}}>{busy?<><Mic2 size={14} style={{verticalAlign:"middle",marginRight:6}}/>{currentSpeaker||"Preparing roundtable…"}</>:<><MessageSquareText size={14} style={{verticalAlign:"middle",marginRight:6}}/>Start AI executive roundtable</>}</button>
