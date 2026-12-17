@@ -40,9 +40,9 @@ export default async function FounderCommandCentrePage() {
   let accountCount: string = "—";
   let activeCount: string = "—";
   let newCount: string = "—";
-  let accountNote = "Server account metrics unavailable";
+  let accountNote = serviceKey ? "Server account metrics unavailable" : "Add the server-side Supabase key to enable account totals";
   let workspaceCount: string = "Not connected";
-  let workspaceNote = "Apply the shared Founder Workspace migration";
+  let workspaceNote = "Shared workspace table is not reachable for this signed-in founder";
   let storageReady = false;
 
   if (url && serviceKey) {
@@ -61,13 +61,20 @@ export default async function FounderCommandCentrePage() {
       newCount = String(users.filter((item) => within30Days(item.created_at)).length);
       accountNote = "First page · up to 1,000 accounts";
     }
+  }
 
-    const { count, error: recordsError } = await admin.from("founder_workspace_records").select("record_id", { count: "exact", head: true });
-    if (!recordsError && typeof count === "number") {
-      storageReady = true;
-      workspaceCount = String(count);
-      workspaceNote = "Cloud records across connected founder workspaces";
-    }
+  // Check workspace persistence with the signed-in founder session and owner-scoped RLS.
+  const { count: recordsCount, error: recordsError } = await supabase
+    .from("founder_workspace_records")
+    .select("record_id", { count: "exact", head: true });
+  if (!recordsError && typeof recordsCount === "number") {
+    storageReady = true;
+    workspaceCount = String(recordsCount);
+    workspaceNote = "Owner-scoped cloud table reachable through your signed-in session";
+  } else if (recordsError) {
+    workspaceNote = recordsError.message.includes("founder_workspace_records") || recordsError.code === "42P01"
+      ? "Shared workspace migration/table is not installed"
+      : "Cloud table check failed; review Supabase session and RLS";
   }
 
   const greetingName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || "Founder").slice(0, 48);
