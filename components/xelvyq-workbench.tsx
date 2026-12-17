@@ -82,19 +82,17 @@ export default function XelvyqWorkbench(){
   },[grid,name,tasks]);
   useEffect(()=>{try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d.grid)setGrid(d.grid);if(d.name)setName(d.name);if(d.tasks)setTasks(d.tasks);setNotice("Your last saved browser workspace was restored.");}}catch{}},[]);
   const current=grid[selected.r]?.[selected.c]||"";
-  const displayed=useMemo(()=>grid.map((row,r)=>row.map((v,c)=>({raw:v,value:evaluate(v,grid),ref:cellRef(r,c)}))),[grid]);
-  const filled=grid.flat().filter(v=>v.trim()).length;
-  const numeric=grid.flat().map(v=>Number(v)).filter((v,i)=>grid.flat()[i]?.trim()!==""&&Number.isFinite(v));
-  const total=numeric.reduce((a,b)=>a+b,0);
-  const filtered=displayed.map((row,r)=>row.map((cell,c)=>({...cell,r,c}))).filter(row=>!query||row.some(cell=>cell.value.toLowerCase().includes(query.toLowerCase())));
+  const filled=useMemo(()=>grid.reduce((count,row)=>count+row.reduce((n,v)=>n+(v.trim()?1:0),0),0),[grid]);
+  const numeric=useMemo(()=>{const values:number[]=[];for(const row of grid)for(const value of row){if(value.trim()==="")continue;const n=Number(value);if(Number.isFinite(n))values.push(n);}return values;},[grid]);
+  const total=useMemo(()=>numeric.reduce((a,b)=>a+b,0),[numeric]);
   function updateCell(r:number,c:number,value:string){setGrid(old=>old.map((row,ri)=>row.map((v,ci)=>ri===r&&ci===c?value:v)));}
   function focusCell(r:number,c:number){if(r<rowStart||r>=rowStart+50)setRowStart(Math.max(0,Math.min(r,grid.length-50)));const width=grid[0]?.length||8;if(c<colStart||c>=colStart+12)setColStart(Math.max(0,Math.min(c,width-12)));setSelected({r,c});setTimeout(()=>(document.querySelector(`[aria-label="${cellRef(r,c)}"]`) as HTMLInputElement|null)?.focus(),0);}
   function addRows(count=1000){setGrid(old=>[...old,...Array.from({length:count},()=>Array(old[0]?.length||8).fill(""))]);setRowStart(grid.length);setSelected({r:grid.length,c:colStart});setNotice(`${count.toLocaleString()} rows added. The grid displays a small window to stay responsive.`);}
   function addColumns(count=10){setGrid(old=>old.map(row=>[...row,...Array(count).fill("")]));setColStart(Math.max(0,(grid[0]?.length||8)-12+count));setSelected({r:selected.r,c:grid[0]?.length||8});setNotice(`${count} columns added. The grid displays a small window to stay responsive.`);}
   function save(){try{localStorage.setItem(STORE,JSON.stringify({grid,name,tasks,updatedAt:new Date().toISOString()}));setSavedAt(new Date().toLocaleTimeString());setNotice("Saved on this device. Cloud sync is not enabled yet.");}catch{setNotice("Could not save in this browser. Export a CSV backup.");}}
-  function newTemplate(kind:string){setTemplate(kind);setGrid(starterGrid(kind));setSelected({r:1,c:1});setNotice("New "+kind+" template opened. Save to keep it on this device.");}
+  function newTemplate(kind:string){setTemplate(kind);setGrid(starterGrid(kind));setSelected({r:1,c:1});setRowStart(0);setColStart(0);setNotice("New "+kind+" template opened. Save to keep it on this device.");}
   function exportCsv(){const csv=grid.map(row=>row.map(csvEscape).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=(name.trim()||"xelvyq-workspace")+".csv";a.click();URL.revokeObjectURL(url);setNotice("CSV file exported.");}
-  async function importCsv(file?:File){if(!file)return;try{const text=await file.text();setGrid(parseCsv(text));setSelected({r:0,c:0});setNotice("CSV imported. Review the data, then save your workspace.");}catch{setNotice("Could not read that CSV file.");}}
+  async function importCsv(file?:File){if(!file)return;try{const text=await file.text();setGrid(parseCsv(text));setSelected({r:0,c:0});setRowStart(0);setColStart(0);setNotice("CSV imported. Review the data, then save your workspace.");}catch{setNotice("Could not read that CSV file.");}}
   function addTask(){setTasks(old=>[...old,{id:Date.now(),title:"New task",done:false,group:"General"}]);}
   return <main className="xwb-shell">
     <header className="xwb-top"><Link href="/workspace" className="xwb-back"><ArrowLeft size={16}/> AI platform</Link><div className="xwb-brand"><span className="xwb-mark">X</span><span>XELVYQ <i>WORKSPACE</i></span></div><div className="xwb-top-actions"><span className="xwb-local"><span/> Device storage</span><button onClick={save}><Save size={15}/> Save</button></div></header>
