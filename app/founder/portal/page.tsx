@@ -59,6 +59,13 @@ export default async function FounderPortalPage() {
 
         <FounderVipCard name={String(user.user_metadata?.display_name || user.user_metadata?.full_name || "Mohammed Rehan")} destination="https://xelvyqai.live/founder/portal" />
 
+        <section style={{ border: "1px solid #51427b", background: "linear-gradient(120deg,#211a36,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
+          <p style={{ color: "#aaa7ff", letterSpacing: ".16em", fontSize: 11, fontWeight: 700, marginTop: 0 }}>FOUNDER COMMAND CENTRE</p>
+          <h2 style={{ fontSize: 25, margin: "8px 0" }}>Your company, one control point.</h2>
+          <p style={{ color: "#c5c5d4", lineHeight: 1.7 }}>Open the unified founder workspace for ORVANTA, executive conferences and the staged company operating systems.</p>
+          <a href="/founder/portal/command-centre" style={{ display: "inline-block", marginTop: 8, padding: "12px 18px", borderRadius: 10, background: "#bba4ff", color: "#140d26", fontWeight: 800, textDecoration: "none" }}>Open Founder Command Centre →</a>
+        </section>
+
         <section style={{ border: "1px solid #51427b", background: "linear-gradient(120deg,#211a36,#11121d)", borderRadius: 18, padding: 24, marginBottom: 24 }}>
           <p style={{ color: "#aaa7ff", letterSpacing: ".16em", fontSize: 11, fontWeight: 700, marginTop: 0 }}>FOUNDER OPERATIONS</p>
           <h2 style={{ fontSize: 26, margin: "8px 0" }}>ORVANTA · Company Management</h2>
