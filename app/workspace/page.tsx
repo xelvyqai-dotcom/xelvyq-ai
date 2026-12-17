@@ -764,6 +764,7 @@ export default function Home() {
         {sidebarOpen && <>
           <div className="side-label">WORKSPACE</div>
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
+          <a className="nav-item" href="/workbench"><Database size={16} /> Workspace <span className="soon">NEW</span></a>
           <a className="nav-item" href="/flow"><Workflow size={16} /> XELVYQ FLOW <span className="soon">NEW</span></a>
           <a className="nav-item" href="/studio"><Clapperboard size={16} /> Creative Studio <span className="soon">NEW</span></a>
           <a className="nav-item" href="/projects"><FolderOpen size={16} /> My Projects</a>
