@@ -102,7 +102,16 @@ export default function MissionControlWorkspace() {
     setDue("");
   }
 
-  async function removeItem(id: string) {\n    if (storageMode === "cloud") {\n      const supabase = createClient();\n      const { error } = await supabase.from("founder_workspace_records").delete().eq("module", "mission-control").eq("record_id", id);\n      if (error) { setStorageMessage("Could not remove the cloud record. Please retry; your local copy is retained."); return; }\n    }\n    setItems((current) => current.filter((x) => x.id !== id));\n  }\n\n  function update(id: string, patch: Partial<WorkItem>) {
+  async function removeItem(id: string) {
+    if (storageMode === "cloud") {
+      const supabase = createClient();
+      const { error } = await supabase.from("founder_workspace_records").delete().eq("module", "mission-control").eq("record_id", id);
+      if (error) { setStorageMessage("Could not remove the cloud record. Please retry; your local copy is retained."); return; }
+    }
+    setItems((current) => current.filter((x) => x.id !== id));
+  }
+
+  function update(id: string, patch: Partial<WorkItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
   }
 
