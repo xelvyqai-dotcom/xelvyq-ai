@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../../../../../lib/supabase/server";
+import { createClient } from "../../../../lib/supabase/server";
 import StrategicIntelligenceWorkspace from "./workspace";
 
 export const dynamic = "force-dynamic";
