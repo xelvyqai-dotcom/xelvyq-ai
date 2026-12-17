@@ -98,7 +98,7 @@ export default function SiteFooter() {
             <a href="/identity-card">Digital identity card</a>
             <a href="/security">Security Center</a>
             <a href="/notifications">Notification Center</a>
-            <a href="/founder/portal" className="site-footer-founder-portal" aria-label="Private Founder Portal — authorized founder access only"><LockKeyhole size={13} aria-hidden="true" /> Founder Portal</a>
+            <a href="/founder-portal-warning" className="site-footer-founder-portal" aria-label="Private Founder Portal — authorized founder access only"><LockKeyhole size={13} aria-hidden="true" /> Founder Portal</a>
           </div>
         </div>
       </div>
