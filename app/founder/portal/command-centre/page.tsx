@@ -17,7 +17,6 @@ const modules = [
   { number: "08", title: "Founder Knowledge Vault", description: "Policies, plans and approved company reference documents.", href: "/founder/portal/knowledge-vault", status: "Database setup required", tone: "pending" },
 ];
 
-const modulesWithRecords = ["mission-control", "decision-vault", "financial-command", "strategic-intelligence", "security-governance"] as const;
 
 function Metric({ label, value, note }: { label: string; value: string; note: string }) {
   return <div style={{ border: "1px solid #292a3d", background: "linear-gradient(145deg,#151522,#10111a)", borderRadius: 15, padding: 18, minWidth: 0 }}>
@@ -112,8 +111,22 @@ export default async function FounderCommandCentrePage() {
             <div><p style={{ color: "#bba4ff", fontSize: 10, letterSpacing: 2, fontWeight: 800, margin: "0 0 5px" }}>SYSTEM READINESS</p><h2 style={{ fontSize: 18, margin: 0 }}>Founder data connection</h2></div>
             <span style={{ color: storageReady ? "#8bd6b0" : "#f0c27d", fontSize: 11, fontWeight: 700 }}>{storageReady ? "● CLOUD TABLE REACHABLE" : "● ACTION REQUIRED"}</span>
           </div>
-          <p style={{ color: "#a7a8ba", fontSize: 12, lineHeight: 1.7, marginBottom: 0 }}>{storageReady ? "The shared workspace table is reachable by the server. Individual modules still need end-to-end save and reload checks." : "The shared workspace table is not yet reachable. Run the shared SQL migration in Supabase, then return here to refresh this overview."}</p>
-          {!storageReady && <p style={{ margin: "10px 0 0", fontSize: 12 }}><Link href="https://github.com/xelvyqai-dotcom/xelvyq-ai/blob/main/supabase/migrations/20261217130000_founder_shared_workspace.sql" target="_blank" style={{ color: "#c4adff" }}>Open shared workspace migration instructions ↗</Link></p>}
+          <p style={{ color: "#a7a8ba", fontSize: 12, lineHeight: 1.7, marginBottom: 0 }}>{storageReady ? "The shared workspace table is reachable by the server. Next, test creating, editing, deleting and reloading one record in each connected module." : "One database setup action is still required from the project owner. The application code is prepared, but cloud sync cannot activate until this SQL migration is run in your Supabase project."}</p>
+          {!storageReady && <div style={{ marginTop: 14, padding: 15, borderRadius: 12, background: "#0b0c15", border: "1px solid #39304f" }}>
+            <p style={{ color: "#f1eaff", fontSize: 12, fontWeight: 800, margin: "0 0 9px" }}>YOUR REQUIRED ACTION · ABOUT 2 MINUTES</p>
+            <ol style={{ color: "#c5c5d4", fontSize: 12, lineHeight: 1.85, paddingLeft: 19, margin: 0 }}>
+              <li>Open your Supabase dashboard and select the project used by XELVYQ AI.</li>
+              <li>Open <strong>SQL Editor</strong>, then choose <strong>New query</strong>.</li>
+              <li>Open the migration below, copy the complete SQL, and paste it into the query.</li>
+              <li>Press <strong>Run</strong>. Wait for the successful completion message.</li>
+              <li>Return to this Founder Command Centre and refresh the page. The status should change to <strong>CLOUD TABLE REACHABLE</strong>.</li>
+            </ol>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 13 }}>
+              <Link href="https://supabase.com/dashboard" target="_blank" style={{ color: "#160f27", background: "#c4adff", borderRadius: 9, padding: "10px 12px", textDecoration: "none", fontWeight: 800, fontSize: 11 }}>Open Supabase Dashboard ↗</Link>
+              <Link href="https://github.com/xelvyqai-dotcom/xelvyq-ai/blob/main/supabase/migrations/20261217130000_founder_shared_workspace.sql" target="_blank" style={{ color: "#ded5f8", border: "1px solid #514b68", borderRadius: 9, padding: "10px 12px", textDecoration: "none", fontWeight: 700, fontSize: 11 }}>Open exact SQL migration ↗</Link>
+            </div>
+            <p style={{ color: "#8e8fa3", fontSize: 11, lineHeight: 1.6, margin: "11px 0 0" }}>This migration creates the shared founder records table and owner-only row-level security policies. It does not require sharing a password or service-role key with anyone.</p>
+          </div>}
         </section>
 
         <section style={{ marginBottom: 28 }}>
