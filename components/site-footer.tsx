@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ArrowUpRight, Sparkles } from "lucide-react";
+import { ChevronDown, ArrowUpRight, Sparkles, LockKeyhole } from "lucide-react";
 
 const groups = [
   {
@@ -98,6 +98,7 @@ export default function SiteFooter() {
             <a href="/identity-card">Digital identity card</a>
             <a href="/security">Security Center</a>
             <a href="/notifications">Notification Center</a>
+            <a href="/founder/portal" className="site-footer-founder-portal" aria-label="Private Founder Portal — authorized founder access only"><LockKeyhole size={13} aria-hidden="true" /> Founder Portal</a>
           </div>
         </div>
       </div>
