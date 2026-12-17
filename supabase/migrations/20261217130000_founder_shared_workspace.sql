@@ -17,6 +17,13 @@ create table if not exists public.founder_workspace_records (
 alter table public.founder_workspace_records
   alter column owner_id set default auth.uid();
 
+-- Keep the module allowlist in sync when this migration is re-applied to an earlier draft.
+alter table public.founder_workspace_records
+  drop constraint if exists founder_workspace_records_module_check;
+alter table public.founder_workspace_records
+  add constraint founder_workspace_records_module_check
+  check (module in ('mission-control', 'decision-vault', 'financial-command', 'strategic-intelligence', 'security-governance'));
+
 create index if not exists founder_workspace_records_owner_module_updated_idx
   on public.founder_workspace_records (owner_id, module, updated_at desc);
 
