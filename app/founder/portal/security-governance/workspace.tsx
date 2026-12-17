@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createClient } from "../../../../lib/supabase/client";
 
 type ControlStatus = "not-reviewed" | "in-progress" | "verified" | "needs-action";
 type Control = { id: string; area: string; title: string; guidance: string; status: ControlStatus; owner: string; reviewDate: string; evidence: string };
@@ -31,6 +32,8 @@ export default function SecurityGovernanceWorkspace() {
   const [incidentTitle, setIncidentTitle] = useState("");
   const [incidentDetails, setIncidentDetails] = useState("");
   const [severity, setSeverity] = useState<Incident["severity"]>("medium");
+  const [storageStatus, setStorageStatus] = useState<"checking" | "cloud" | "local">("checking");
+  const supabase = createClient();
 
   useEffect(() => {
     try {
@@ -45,11 +48,40 @@ export default function SecurityGovernanceWorkspace() {
       }
     } catch { /* Ignore malformed local draft data. */ }
     setLoaded(true);
+    let cancelled = false;
+    async function loadCloud() {
+      try {
+        const { data, error } = await supabase.from("founder_workspace_records").select("record_id,payload").eq("module", "security-governance");
+        if (error) throw error;
+        const controlsRow = (data || []).find((x: { record_id: string }) => x.record_id === "controls");
+        const incidentsRow = (data || []).find((x: { record_id: string }) => x.record_id === "incidents");
+        if (!cancelled) {
+          if (controlsRow?.payload && Array.isArray(controlsRow.payload)) setControls(initialControls.map((item) => ({ ...item, ...((controlsRow.payload as Control[]).find((x) => x.id === item.id) || {}) })));
+          if (incidentsRow?.payload && Array.isArray(incidentsRow.payload)) setIncidents(incidentsRow.payload as Incident[]);
+          setStorageStatus("cloud");
+        }
+      } catch { if (!cancelled) setStorageStatus("local"); }
+    }
+    void loadCloud();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
     if (loaded) localStorage.setItem(KEY, JSON.stringify({ controls, incidents }));
   }, [controls, incidents, loaded]);
+  useEffect(() => {
+    if (!loaded || storageStatus !== "cloud") return;
+    let cancelled = false;
+    async function sync() {
+      const results = await Promise.all([
+        supabase.from("founder_workspace_records").upsert({ module: "security-governance", record_id: "controls", payload: controls }, { onConflict: "owner_id,module,record_id" }),
+        supabase.from("founder_workspace_records").upsert({ module: "security-governance", record_id: "incidents", payload: incidents }, { onConflict: "owner_id,module,record_id" }),
+      ]);
+      if (!cancelled && results.some((result) => result.error)) setStorageStatus("local");
+    }
+    void sync();
+    return () => { cancelled = true; };
+  }, [controls, incidents, loaded, storageStatus]);
 
   const summary = useMemo(() => ({
     total: controls.length,
@@ -86,6 +118,7 @@ export default function SecurityGovernanceWorkspace() {
           <p style={{ color: "#a7a8ba", lineHeight: 1.7, maxWidth: 760 }}>A founder's control register for access reviews, application safeguards, data protection and incident readiness. Record evidence and review ownership instead of relying on assumptions.</p>
         </header>
 
+        <section style={{ border: "1px solid #51427b", background: "#171326", borderRadius: 12, padding: 12, marginBottom: 14, color: "#d7ccff", fontSize: 12 }}>Storage: {storageStatus === "cloud" ? "Cloud sync connected; local backup enabled." : storageStatus === "checking" ? "Checking cloud storage…" : "Local safety storage; apply the shared workspace migration to enable cloud sync."}</section>
         <section style={{ border: "1px solid #765d35", background: "#1b1710", borderRadius: 12, padding: 14, marginBottom: 18 }}>
           <strong style={{ color: "#f0ca8a", fontSize: 12 }}>Important — tracking is not enforcement</strong>
           <p style={{ color: "#d3c5ad", fontSize: 12, lineHeight: 1.65, margin: "5px 0 0" }}>This module is a checklist and incident register saved in this browser only. It does not scan the application, change security settings, enforce access policies, create an immutable audit log or certify compliance. Mark a control “Verified” only after you have independently tested it and recorded evidence.</p>
