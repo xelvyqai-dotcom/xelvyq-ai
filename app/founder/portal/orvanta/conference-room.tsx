@@ -40,6 +40,7 @@ export default function OrvantaConferenceRoom(){
   const [entryText,setEntryText]=useState("");
   const [entryKind,setEntryKind]=useState<Entry["kind"]>("note");
   const [busy,setBusy]=useState(false);
+  const [currentSpeaker,setCurrentSpeaker]=useState("");
   const [error,setError]=useState("");
   const [ready,setReady]=useState(false);
   useEffect(()=>{try{const raw=localStorage.getItem("xelvyq-orvanta-conference-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.meetings)){setMeetings(parsed.meetings);setActiveId(parsed.meetings[0]?.id||"");}}}catch{}setReady(true);},[]);
@@ -49,7 +50,7 @@ export default function OrvantaConferenceRoom(){
   function addEntry(){if(!active||!entryText.trim())return;const entry:Entry={id:crypto.randomUUID(),kind:entryKind,text:entryText.trim(),author:"Founder / CEO",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===active.id?{...m,entries:[...m.entries,entry]}:m));setEntryText("");}
   async function runRoundtable(){
     if(!active||busy)return;
-    setBusy(true);setError("");
+    setBusy(true);setError("");setCurrentSpeaker("Opening the meeting…");
     const meetingId=active.id;
     const selected=active.attendees.map(id=>executives.find(x=>x.id===id)).filter((x):x is Executive=>Boolean(x)&&x.id!=="ceo");
     if(!selected.length){setError("Invite at least one AI executive perspective besides the chairperson.");setBusy(false);return;}
@@ -59,18 +60,21 @@ export default function OrvantaConferenceRoom(){
     try{
       for(let index=0;index<selected.length;index++){
         const person=selected[index];
-        const prompt="You are participating in a simulated executive boardroom for XELVYQ AI. Speak ONLY as "+person.name+" ("+person.scope+"). This is one turn in a live-feeling, turn-by-turn AI meeting, not a report.\nMeeting: "+active.title+"\nMain topic: "+active.topic+"\nAgenda: "+(active.agenda||"No agenda supplied.")+"\nOther invited perspectives: "+selected.filter(x=>x.id!==person.id).map(x=>x.name).join(", ")+"\n\nPrevious meeting contributions:\n"+(transcript.join("\n\n")||"You are the first executive to speak.")+"\n\nGive a natural spoken contribution of about 90-140 words. State your position, explain the reasoning, identify one risk or question, and where useful respond directly to an earlier executive. Be candid and constructive. Do not pretend to be a real employee or claim access to company data. Clearly label assumptions. End with one concise recommendation or question for the Founder / CEO.";
+        setCurrentSpeaker(person.name+" is speaking…");
+        const priorDiscussion=transcript.join("\n\n").slice(-4800);
+        const prompt="You are participating in a simulated executive boardroom for XELVYQ AI. Speak ONLY as "+person.name+" ("+person.scope+"). This is one turn in a turn-by-turn AI meeting, not a report.\nMeeting: "+active.title+"\nMain topic: "+active.topic+"\nAgenda: "+(active.agenda||"No agenda supplied.")+"\nOther invited perspectives: "+selected.filter(x=>x.id!==person.id).map(x=>x.name).join(", ")+"\n\nPrevious meeting contributions:\n"+(priorDiscussion||"You are the first executive to speak.")+"\n\nGive a natural spoken contribution of about 70-100 words. State your position, explain the reasoning, identify one risk or question, and where useful respond directly to an earlier executive. Be candid and constructive. Do not pretend to be a real employee or claim access to company data. Clearly label assumptions. End with one concise recommendation or question for the Founder / CEO.";
         const speech=await askRoundtable(prompt);
         if(!speech)throw new Error(person.name+" returned an empty contribution.");
         transcript.push(person.name+": "+speech);
         const entry:Entry={id:crypto.randomUUID(),kind:"discussion",text:speech,author:person.name+" · AI executive perspective",createdAt:new Date().toISOString()};
         setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));
       }
-      const closingPrompt="You are the neutral meeting secretary for a simulated XELVYQ AI executive roundtable. Based only on the transcript below, write concise formal minutes with: key points of agreement, disagreements, proposed decision (clearly marked as proposed for Founder / CEO approval), action items with suggested role owners, and unresolved questions. Do not claim a decision was approved or an action was executed.\n\n"+transcript.join("\n\n");
+      setCurrentSpeaker("Meeting secretary is preparing the minutes…");
+      const closingPrompt="You are the neutral meeting secretary for a simulated XELVYQ AI executive roundtable. Based only on the transcript below, write concise formal minutes with: key points of agreement, disagreements, proposed decision (clearly marked as proposed for Founder / CEO approval), action items with suggested role owners, and unresolved questions. Do not claim a decision was approved or an action was executed.\n\n"+transcript.join("\n\n").slice(-6500);
       const minutes=await askRoundtable(closingPrompt);
       if(minutes){const entry:Entry={id:crypto.randomUUID(),kind:"note",text:minutes,author:"AI Meeting Secretary · Draft minutes",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===meetingId?{...m,entries:[...m.entries,entry]}:m));}
     }catch(e){setError((e instanceof Error?e.message:"The meeting was interrupted.")+" Completed contributions have been saved; press Start again to run a fresh session.");}
-    finally{setBusy(false);}
+undefined
   }
   return <section style={{...panel,marginTop:16}} id="orvanta-conference-room">
     <div style={{display:"flex",alignItems:"center",gap:9,color:"#c5a5ff",fontSize:10,letterSpacing:2,fontWeight:800}}><Users size={16}/> 02 / EXECUTIVE CONFERENCE ROOM</div>
@@ -98,7 +102,7 @@ export default function OrvantaConferenceRoom(){
           <p style={{...muted,fontSize:12,lineHeight:1.6,marginTop:0}}>{active.topic}</p>
           <div style={{fontSize:11,color:"#e4e1f0",marginTop:9}}>Participants: {active.attendees.map(id=>executives.find(x=>x.id===id)?.name).filter(Boolean).join(" · ")}</div>
           {active.agenda&&<div style={{whiteSpace:"pre-wrap",fontSize:11,lineHeight:1.6,color:"#c9c9d8",borderTop:"1px solid #38334a",paddingTop:10,marginTop:10}}><b>Agenda</b>{"\n"+active.agenda}</div>}
-          <button onClick={runRoundtable} disabled={busy} style={{width:"100%",marginTop:13,padding:11,border:"1px solid #8b70c4",borderRadius:9,background:"#28203c",color:"#e9ddff",fontWeight:800,cursor:busy?"wait":"pointer"}}>{busy?<><Mic2 size={14} style={{verticalAlign:"middle",marginRight:6}}/>Preparing roundtable…</>:<><MessageSquareText size={14} style={{verticalAlign:"middle",marginRight:6}}/>Start AI executive roundtable</>}</button>
+          <button onClick={runRoundtable} disabled={busy} style={{width:"100%",marginTop:13,padding:11,border:"1px solid #8b70c4",borderRadius:9,background:"#28203c",color:"#e9ddff",fontWeight:800,cursor:busy?"wait":"pointer"}}>{busy?<><Mic2 size={14} style={{verticalAlign:"middle",marginRight:6}}/>{currentSpeaker||"Preparing roundtable…"}</>:<><MessageSquareText size={14} style={{verticalAlign:"middle",marginRight:6}}/>Start AI executive roundtable</>}</button>
           <p style={{...muted,fontSize:10,lineHeight:1.5,marginBottom:0}}>Generates executive viewpoints using XELVYQ AI. It does not connect real people or start a live audio/video call.</p>
         </div>}
       </div>
