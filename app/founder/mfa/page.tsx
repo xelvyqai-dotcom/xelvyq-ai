@@ -9,7 +9,10 @@ type TotpFactor = { id: string };
 function FounderMfaContent() {
   const router = useRouter();
   const search = useSearchParams();
-  const nextPath = search.get("next") || "/founder/portal";
+  const requestedNext = search.get("next") || "/founder/portal";
+  const nextPath = requestedNext === "/founder/portal" || requestedNext.startsWith("/founder/portal/")
+    ? requestedNext
+    : "/founder/portal";
   const [factor, setFactor] = useState<TotpFactor | null>(null);
   const [qrCode, setQrCode] = useState("");
   const [secret, setSecret] = useState("");
