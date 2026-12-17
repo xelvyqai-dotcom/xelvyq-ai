@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
-import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, BrainCircuit, CreditCard, FolderOpen } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard, FolderOpen } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -766,7 +766,7 @@ export default function Home() {
           <button className="nav-item active"><MessageSquare size={16} /> Chat</button>
           <a className="nav-item" href="/workbench"><Database size={16} /> Workspace <span className="soon">NEW</span></a>
           <a className="nav-item" href="/flow"><Workflow size={16} /> XELVYQ FLOW <span className="soon">NEW</span></a>
-          <a className="nav-item" href="/nexus"><BrainCircuit size={16} /> ORVANTA <span className="soon">NEW</span></a>
+          
           <a className="nav-item" href="/studio"><Clapperboard size={16} /> Creative Studio <span className="soon">NEW</span></a>
           <a className="nav-item" href="/projects"><FolderOpen size={16} /> My Projects</a>
           <a className="nav-item" href="/identity-card"><CreditCard size={16} /> Identity Card <span className="soon">NEW</span></a>
