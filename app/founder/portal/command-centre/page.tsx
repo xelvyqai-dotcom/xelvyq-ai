@@ -8,7 +8,7 @@ export const revalidate = 0;
 const modules = [
   { number: "01", title: "XELVYQ ORVANTA", description: "Management structure, departmental workspaces, assignments and founder approvals.", href: "/founder/portal/orvanta", status: "Existing module" },
   { number: "02", title: "Executive Conference Room", description: "Schedule leadership discussions, set agendas and record decisions.", href: "/founder/portal/orvanta#orvanta-conference-room", status: "Inside ORVANTA" },
-  { number: "03", title: "Strategic Intelligence", description: "A dedicated space for evidence-based market research, competitor analysis and strategic opportunities.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
+  { number: "03", title: "Strategic Intelligence", description: "Research briefs for markets, competitors, customers and product opportunities.", href: "/founder/portal/strategic-intelligence", status: "Built · browser-saved" },
   { number: "04", title: "Financial Command", description: "Revenue, expenses, subscriptions, cash planning and financial controls.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
   { number: "05", title: "Mission Control", description: "Company objectives, milestones, project delivery and blockers.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
   { number: "06", title: "Founder Decision Vault", description: "A searchable record of proposals, approvals, rationale and follow-up actions.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
@@ -55,7 +55,7 @@ export default async function FounderCommandCentrePage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(245px,1fr))", gap: 12 }}>
             {modules.map((item) => (
               <Link key={item.number} href={item.href} style={{ display: "block", padding: 18, borderRadius: 14, border: "1px solid #2d2d40", background: "#11121d", color: "#f7f7fb", textDecoration: "none" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}><span style={{ color: "#bba4ff", fontSize: 11, fontWeight: 800 }}>{item.number}</span><span style={{ color: item.status === "Existing module" || item.status === "Inside ORVANTA" ? "#8bd6b0" : "#aaa7bb", fontSize: 10 }}>{item.status}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}><span style={{ color: "#bba4ff", fontSize: 11, fontWeight: 800 }}>{item.number}</span><span style={{ color: item.status === "Existing module" || item.status === "Inside ORVANTA" || item.status.startsWith("Built") ? "#8bd6b0" : "#aaa7bb", fontSize: 10 }}>{item.status}</span></div>
                 <h3 style={{ fontSize: 17, margin: "13px 0 7px" }}>{item.title}</h3>
                 <p style={{ color: "#a7a8ba", fontSize: 12, lineHeight: 1.65, margin: 0 }}>{item.description}</p>
               </Link>
