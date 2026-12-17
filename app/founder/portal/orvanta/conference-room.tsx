@@ -26,7 +26,8 @@ function speakExecutiveTurn(text: string, executiveId: string) {
     utterance.rate = executiveId === "cto" ? 0.96 : executiveId === "cfo" ? 0.92 : executiveId === "cmo" ? 1.02 : 0.98;
     utterance.pitch = executiveId === "cto" ? 0.88 : executiveId === "cfo" ? 0.82 : executiveId === "cmo" ? 1.12 : executiveId === "coo" ? 0.94 : 1;
     const voices = window.speechSynthesis.getVoices();
-    const role = executives.find(item => item.id === executiveId);\n    const genderVoice = role?.voice === "female" ? voices.find(voice => /female|woman|samantha|victoria|karen|zira|ava|jenny|aria/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en")) : voices.find(voice => /male|man|daniel|david|alex|fred|guy/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en"));\n    const englishVoice = genderVoice || voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    const role = executives.find(item => item.id === executiveId);
+    const genderVoice = role?.voice === "female" ? voices.find(voice => /female|woman|samantha|victoria|karen|zira|ava|jenny|aria/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en")) : voices.find(voice => /male|man|daniel|david|alex|fred|guy/i.test(voice.name) && voice.lang.toLowerCase().startsWith("en"));\n    const englishVoice = genderVoice || voices.find(voice => voice.lang.toLowerCase().startsWith("en-us")) || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
     if (englishVoice) utterance.voice = englishVoice;
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();
@@ -52,7 +53,10 @@ export default function OrvantaConferenceRoom(){
   const [agenda,setAgenda]=useState("");
   const [date,setDate]=useState(new Date().toISOString().slice(0,16));
   const [attendees,setAttendees]=useState<string[]>(["ceo","cto","coo"]);
-  const [entryText,setEntryText]=useState("");\n  const [founderReply,setFounderReply]=useState("");\n  const [voiceInputStatus,setVoiceInputStatus]=useState("");\n  const [replyBusy,setReplyBusy]=useState(false);
+  const [entryText,setEntryText]=useState("");
+  const [founderReply,setFounderReply]=useState("");
+  const [voiceInputStatus,setVoiceInputStatus]=useState("");
+  const [replyBusy,setReplyBusy]=useState(false);
   const [entryKind,setEntryKind]=useState<Entry["kind"]>("note");
   const [busy,setBusy]=useState(false);
   const [currentSpeaker,setCurrentSpeaker]=useState("");
