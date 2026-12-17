@@ -37,13 +37,15 @@ export default async function FounderPortalPage() {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
-    return <main style={{ minHeight: "100vh", background: "#080910", color: "#fff", padding: 32 }}>Founder analytics are not configured. The server-side database administrator credential is missing.</main>;
+  const analyticsUnavailable = !url || !serviceKey;
+  let users: any[] = [];
+  let error: any = null;
+  if (!analyticsUnavailable) {
+    const admin = createSupabaseAdmin(url!, serviceKey!, { auth: { autoRefreshToken: false, persistSession: false } });
+    const result = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    error = result.error;
+    users = (result.data?.users || []).slice().sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   }
-
-  const admin = createSupabaseAdmin(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  const users = (data?.users || []).slice().sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   const now = Date.now();
   const active30d = users.filter((item) => item.last_sign_in_at && now - new Date(item.last_sign_in_at).getTime() >= 0 && now - new Date(item.last_sign_in_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
   const new30d = users.filter((item) => item.created_at && now - new Date(item.created_at).getTime() >= 0 && now - new Date(item.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).length;
@@ -79,7 +81,7 @@ export default async function FounderPortalPage() {
           <p style={{ color: "#c5c5d4", lineHeight: 1.7, marginBottom: 0 }}>This dashboard reads account registration and sign-in metadata only. It does not query or display chat messages, prompts, uploaded files, voice content, or conversation history. Customer conversations remain in the separate customer conversation system.</p>
         </section>
 
-        {error ? <section style={{ ...cardStyle, color: "#ffb6b6" }}>Could not load account metadata. Check the Supabase server configuration.</section> : <>
+        {analyticsUnavailable ? <section style={{ ...cardStyle, color: "#f0c27d", marginBottom: 20 }}><strong>Customer analytics need one server-side setup step.</strong><p style={{ color: "#c5c5d4", lineHeight: 1.6, marginBottom: 0 }}>The private Founder Portal and its management links remain available. Account totals and customer lists will appear after the production Supabase service-role key is configured securely in Vercel.</p></section> : error ? <section style={{ ...cardStyle, color: "#ffb6b6" }}>Could not load account metadata. Check the Supabase server configuration.</section> : <>
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 14, marginBottom: 30 }}>
             <div style={cardStyle}><p style={{ color: "#a7a8ba", marginTop: 0 }}>Accounts loaded</p><strong style={{ fontSize: 36 }}>{users.length}</strong><p style={{ color: "#85869a", fontSize: 12, marginBottom: 0 }}>Latest page, maximum 1,000 records</p></div>
             <div style={cardStyle}><p style={{ color: "#a7a8ba", marginTop: 0 }}>Signed in within 30 days</p><strong style={{ fontSize: 36 }}>{active30d}</strong><p style={{ color: "#85869a", fontSize: 12, marginBottom: 0 }}>Based on last sign-in metadata</p></div>
