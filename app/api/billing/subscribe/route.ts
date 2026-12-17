@@ -12,6 +12,12 @@ const isRazorpayKey = (value: string) => /^rzp_(live|test)_[A-Za-z0-9]+$/.test(v
 const isRazorpayPlan = (value: string) => /^plan_[A-Za-z0-9]+$/.test(value);
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || (() => { try { return new URL(origin).origin !== request.nextUrl.origin; } catch { return true; } })()) {
+    return NextResponse.json({ error: "Request origin could not be verified." }, { status: 403 });
+  }
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin") return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
