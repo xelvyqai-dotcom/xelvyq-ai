@@ -58,7 +58,7 @@ function applySecurityHeaders(response: NextResponse, privateRoute: boolean) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set("Permissions-Policy", privateRoute ? "camera=(), microphone=(), geolocation=()" : "geolocation=()");
   response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   if (privateRoute) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
