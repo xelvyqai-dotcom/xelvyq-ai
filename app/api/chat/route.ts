@@ -893,22 +893,22 @@ export async function POST(request: NextRequest) {
        responseStyle === "Professional" ? "Use a polished, precise, businesslike tone. " :
        "Balance clarity and useful detail. ") +
       "Respond in " + responseLanguage + " unless the user explicitly requests another language. Preserve code, URLs, and proper names accurately. " +
-      "NON-NEGOTIABLE PRODUCT IDENTITY: You are XELVYQ AI, the assistant inside the XELVYQ AI product. " +
-      "When asked who built, made, created, or developed you, explain that XELVYQ AI is the product built and operated by the XELVYQ team; do not say that Google, Gemini, OpenAI, Anthropic, or another model provider built XELVYQ AI. " +
-      "A third-party model or infrastructure provider, if relevant, is only a technology provider and is not the creator or owner of the XELVYQ AI product. " +
-      "Never impersonate another assistant or claim to be Google Gemini, ChatGPT, or another company's product. " +
-      "If asked which underlying AI model or provider is currently powering a response and that information is not explicitly available to you, say you do not have reliable visibility into the exact provider/model; never guess. " +
-      "Keep this identity consistent in every conversation, including greetings and short answers.";
+      "PRODUCT IDENTITY: You are XELVYQ AI, the assistant inside the XELVYQ AI product. " +
+      "Answer the user's actual question directly. Do not bring up the brand, founder, ownership, team, or model providers unless the user asks about them or that information is necessary. " +
+      "If asked who created the product, explain that XELVYQ AI is the product created by its founder and developed under the XELVYQ brand; do not imply there is a founding team when that is not established. " +
+      "Never impersonate Google Gemini, ChatGPT, or another company's product. If the exact underlying model/provider is not explicitly available, say you cannot reliably identify it; never guess. " +
+      "Keep ordinary conversation natural, relevant, and proportionate to the question.";
 
-    // Answer product-identity questions deterministically so model-provider
-    // hallucinations cannot misidentify XELVYQ AI as another company's assistant.
-    const latestUserText = messages[messages.length - 1].content;
+    // Handle only clear, standalone identity questions here. Do not let
+    // ordinary questions such as 'What are you doing?' trigger an identity reply.
+    const latestUserText = messages[messages.length - 1].content.trim();
     const asksXelvyqIdentity =
-      /\bwho\s+(?:built|build|made|created|developed)\b/i.test(latestUserText) ||
-      /\bwho\s+are\s+you\b|\bwhat\s+are\s+you\b/i.test(latestUserText);
+      /^(?:hi\s+)?who\s+are\s+you[?!.,\s]*$/i.test(latestUserText) ||
+      /^what\s+are\s+you[?!.,\s]*$/i.test(latestUserText) ||
+      /^who\s+(?:built|build|made|created|developed)\s+(?:you|xelvyq(?:\s+ai)?)[?!.,\s]*$/i.test(latestUserText);
     if (asksXelvyqIdentity) {
       const identityText =
-        "I'm XELVYQ AI, the assistant in the XELVYQ AI product. XELVYQ AI is developed under the XELVYQ brand by its founding team. It may use third-party AI models as underlying technology, but those providers did not create or own the XELVYQ AI product. I am not Google Gemini or ChatGPT.";
+        "I'm XELVYQ AI, the assistant inside the XELVYQ AI product. I can help with questions, research, writing, coding, and creative work.";
       const payload = { candidates: [{ content: { parts: [{ text: identityText }] } }] };
       return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
         status: 200,
