@@ -13,7 +13,7 @@ const modules = [
   { number: "05", title: "Mission Control", description: "Company objectives, milestones, project delivery and blockers.", href: "/founder/portal/mission-control", status: "Built · browser-saved" },
   { number: "06", title: "Founder Decision Vault", description: "Record proposals, CEO approvals, rationale and follow-up ownership.", href: "/founder/portal/decision-vault", status: "Built · browser-saved" },
   { number: "07", title: "Security & Governance", description: "Access reviews, security control evidence, incident register and governance checks.", href: "/founder/portal/security-governance", status: "Built · browser-saved" },
-  { number: "08", title: "Founder Knowledge Vault", description: "Company policies, plans, contracts and approved reference documents.", href: "/founder/portal/command-centre#roadmap", status: "Planned next" },
+  { number: "08", title: "Founder Knowledge Vault", description: "Company policies, plans, contracts and approved reference documents.", href: "/founder/portal/knowledge-vault", status: "Built · cloud setup required" },
 ];
 
 export default async function FounderCommandCentrePage() {
@@ -58,9 +58,9 @@ export default async function FounderCommandCentrePage() {
           <p style={{ color: "#bba4ff", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>INTEGRATION ROADMAP</p>
           <h2 style={{ margin: "7px 0", fontSize: 21 }}>Build in safe, connected stages</h2>
           <ol style={{ color: "#c5c5d4", lineHeight: 1.9, paddingLeft: 20, fontSize: 13 }}>
-            <li>Founder Command Centre and unified navigation.</li><li>Shared company records for objectives, decisions and tasks.</li><li>Strategic Intelligence with cited research and review history.</li><li>Financial Command connected only to verified financial data.</li><li>Mission Control linked to departmental tasks and milestones.</li><li>Security, governance and document vault with role-based access.</li>
+            <li>Founder Command Centre and unified navigation.</li><li>Shared company records for objectives, decisions and tasks.</li><li>Strategic Intelligence with cited research and review history.</li><li>Financial Command connected only to verified financial data.</li><li>Mission Control linked to departmental tasks and milestones.</li><li>Security & Governance and Founder Knowledge Vault with owner-scoped data access.</li>
           </ol>
-          <p style={{ color: "#85869a", fontSize: 11, lineHeight: 1.6, marginBottom: 0 }}>Planned modules are labelled clearly and are not presented as operational until their data storage, permissions and workflows are implemented and tested. Current founder workspaces use browser-local storage; shared multi-device persistence is a separate integration step.</p>
+          <p style={{ color: "#85869a", fontSize: 11, lineHeight: 1.6, marginBottom: 0 }}>Planned modules are labelled clearly and are not presented as operational until their data storage, permissions and workflows are implemented and tested. Several earlier founder workspaces still use browser-local storage. Knowledge Vault records use Supabase with owner-scoped row-level security once its migration is applied.</p>
         </section>
       </div>
     </main>
