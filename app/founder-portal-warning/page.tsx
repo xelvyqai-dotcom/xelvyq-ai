@@ -60,7 +60,7 @@ export default function FounderPortalWarningPage() {
             Return to XELVYQ AI
           </Link>
           <Link
-            href="/founder/portal"
+            href="/founder/sign-in"
             style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 48, padding: "0 22px", borderRadius: 999, border: "1px solid #f87171", color: "#fecaca", textDecoration: "none", fontWeight: 800 }}
           >
             Authorized founder sign-in
