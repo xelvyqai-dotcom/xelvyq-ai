@@ -20,3 +20,106 @@
 .xwb-notice{font-size:11px;color:#c9b6ee;margin:12px 2px 5px}.xwb-disclaimer{font-size:10px;color:#817990;line-height:1.7;max-width:850px}
 @media(max-width:850px){.xwb-layout{grid-template-columns:1fr}.xwb-side{display:flex;gap:5px;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--xwb-line)}.xwb-side-label,.xwb-side-rule,.xwb-side-note{display:none}.xwb-side button{width:auto;white-space:nowrap;padding:10px}.xwb-heading{align-items:flex-start;flex-direction:column}.xwb-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.xwb-insight-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.xwb-top{padding:0 10px}.xwb-back{font-size:0}.xwb-brand{font-size:11px}.xwb-brand i{font-size:9px}.xwb-local{display:none}.xwb-main{padding:20px 12px}.xwb-heading h1{font-size:31px}.xwb-heading-actions{width:100%}.xwb-heading-actions>*{flex:1;justify-content:center}.xwb-metrics article{padding:12px}.xwb-metrics article b{font-size:20px}.xwb-tabs{flex-wrap:wrap}.xwb-tab-spacer{display:none}.xwb-search{margin-left:auto}.xwb-formula-help{display:none}.xwb-grid-foot{flex-wrap:wrap}.xwb-grid-foot span:last-child{display:none}.xwb-task-area,.xwb-insights{padding:16px}.xwb-task>span{display:none}}
+
+
+/* Desktop compatibility: macOS Safari, Windows Chrome/Edge/Firefox, and keyboard use. */
+.xwb-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.xwb-top {
+  -webkit-backdrop-filter: blur(20px);
+}
+.xwb-table-wrap {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.xwb-side,
+.xwb-tabs,
+.xwb-heading-actions,
+.xwb-top-actions {
+  min-width: 0;
+}
+.xwb-side button,
+.xwb-tabs > button,
+.xwb-top-actions button,
+.xwb-heading-actions button,
+.xwb-import,
+.xwb-task-head button {
+  min-height: 40px;
+}
+.xwb-shell :is(button, a, input, label):focus-visible {
+  outline: 2px solid #d1b5ff;
+  outline-offset: 3px;
+}
+.xwb-shell input:focus-visible {
+  border-radius: 4px;
+}
+.xwb-table td input:focus-visible {
+  outline: 2px solid #d1b5ff;
+  outline-offset: -2px;
+  border-radius: 0;
+}
+@media (min-width: 851px) and (max-width: 1120px) {
+  .xwb-layout {
+    grid-template-columns: 195px minmax(0, 1fr);
+  }
+  .xwb-main {
+    padding: 26px 22px;
+  }
+  .xwb-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .xwb-metrics,
+  .xwb-insight-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .xwb-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .xwb-doc-title {
+    gap: 10px;
+    padding-inline: 11px;
+  }
+  .xwb-doc-title input {
+    font-size: 16px;
+  }
+  .xwb-search input,
+  .xwb-formula input,
+  .xwb-table td input,
+  .xwb-task input {
+    font-size: 16px;
+  }
+  .xwb-side button,
+  .xwb-tabs > button,
+  .xwb-top-actions button,
+  .xwb-heading-actions button,
+  .xwb-import,
+  .xwb-task-head button {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .xwb-shell :is(button, a, input, label):focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .xwb-table td.selected {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xwb-shell *,
+  .xwb-shell *::before,
+  .xwb-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
