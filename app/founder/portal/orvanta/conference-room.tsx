@@ -1,0 +1,94 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CalendarDays, MessageSquareText, Mic2, Plus, Save, Users, X } from "lucide-react";
+
+type Executive = { id: string; name: string; scope: string };
+type Entry = { id: string; kind: "discussion" | "note" | "decision" | "action"; text: string; author: string; createdAt: string };
+type Meeting = { id: string; title: string; topic: string; date: string; attendees: string[]; agenda: string; entries: Entry[] };
+const executives: Executive[] = [
+  {id:"ceo",name:"Founder / CEO",scope:"Chair · final decisions"},
+  {id:"cto",name:"AI CTO",scope:"Technology & product"},
+  {id:"cmo",name:"AI CMO",scope:"Marketing & growth"},
+  {id:"cfo",name:"AI CFO",scope:"Finance & commercial"},
+  {id:"coo",name:"AI COO",scope:"Operations & delivery"},
+  {id:"research",name:"AI Research Lead",scope:"Research & strategy"},
+  {id:"customer",name:"Customer Success Lead",scope:"Sales & customers"},
+  {id:"security",name:"Security & Governance Lead",scope:"Security & risk"},
+];
+const panel: React.CSSProperties = {background:"rgba(255,255,255,.035)",border:"1px solid rgba(255,255,255,.1)",borderRadius:16,padding:18};
+const muted: React.CSSProperties = {color:"#a6abc0"};
+async function askRoundtable(prompt: string) {
+  const body = new FormData();
+  body.append("messages",JSON.stringify([{role:"user",content:prompt}]));
+  body.append("research","false"); body.append("responseStyle","Detailed"); body.append("language","English");
+  const response = await fetch("/api/chat",{method:"POST",body});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"The executive discussion could not be generated.");}
+  if(!response.body)throw new Error("Streaming is unavailable.");
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",output="";
+  while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true}).replace(/\r\n/g,"\n");const events=buffer.split("\n\n");buffer=events.pop()||"";for(const event of events){const line=event.split("\n").find(x=>x.startsWith("data:"));if(!line)continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;try{const chunk=JSON.parse(raw);output+=chunk?.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text||"").join("")||"";}catch{}}}
+  return output.trim();
+}
+export default function OrvantaConferenceRoom(){
+  const [meetings,setMeetings]=useState<Meeting[]>([]);
+  const [activeId,setActiveId]=useState("");
+  const [title,setTitle]=useState("");
+  const [topic,setTopic]=useState("");
+  const [agenda,setAgenda]=useState("");
+  const [date,setDate]=useState(new Date().toISOString().slice(0,16));
+  const [attendees,setAttendees]=useState<string[]>(["ceo","cto","coo"]);
+  const [entryText,setEntryText]=useState("");
+  const [entryKind,setEntryKind]=useState<Entry["kind"]>("note");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{try{const raw=localStorage.getItem("xelvyq-orvanta-conference-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.meetings)){setMeetings(parsed.meetings);setActiveId(parsed.meetings[0]?.id||"");}}}catch{}setReady(true);},[]);
+  useEffect(()=>{if(ready)localStorage.setItem("xelvyq-orvanta-conference-v1",JSON.stringify({meetings}));},[meetings,ready]);
+  const active=meetings.find(m=>m.id===activeId)||null;
+  function createMeeting(e:React.FormEvent){e.preventDefault();if(!title.trim()||!topic.trim()||!attendees.length)return;const meeting:Meeting={id:crypto.randomUUID(),title:title.trim(),topic:topic.trim(),date,attendees,agenda:agenda.trim(),entries:[]};setMeetings(cur=>[meeting,...cur]);setActiveId(meeting.id);setTitle("");setTopic("");setAgenda("");setError("");}
+  function addEntry(){if(!active||!entryText.trim())return;const entry:Entry={id:crypto.randomUUID(),kind:entryKind,text:entryText.trim(),author:"Founder / CEO",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===active.id?{...m,entries:[...m.entries,entry]}:m));setEntryText("");}
+  async function runRoundtable(){if(!active)return;setBusy(true);setError("");try{const names=active.attendees.map(id=>executives.find(x=>x.id===id)?.name).filter(Boolean).join(", ");const prompt="You are facilitating an executive roundtable for XELVYQ AI. This is an AI-assisted simulation, not real employees or a real meeting. Topic: "+active.topic+"\nMeeting: "+active.title+"\nAgenda:\n"+(active.agenda||"No agenda supplied.")+"\nParticipants and perspectives: "+names+"\n\nProvide a concise but substantive discussion with a distinct section for each selected executive perspective. Include constructive disagreements, evidence needed, risks, options, a proposed decision, and clear action items with suggested owners. Do not invent company facts, claim actual people attended, or take external actions. Mark assumptions clearly.";const report=await askRoundtable(prompt);if(!report)throw new Error("The discussion returned an empty response.");const entry:Entry={id:crypto.randomUUID(),kind:"discussion",text:report,author:"XELVYQ AI · simulated executive roundtable",createdAt:new Date().toISOString()};setMeetings(cur=>cur.map(m=>m.id===active.id?{...m,entries:[...m.entries,entry]}:m));}catch(e){setError(e instanceof Error?e.message:"Could not run the discussion.");}finally{setBusy(false);}}
+  return <section style={{...panel,marginTop:16}} id="orvanta-conference-room">
+    <div style={{display:"flex",alignItems:"center",gap:9,color:"#c5a5ff",fontSize:10,letterSpacing:2,fontWeight:800}}><Users size={16}/> 02 / EXECUTIVE CONFERENCE ROOM</div>
+    <h2 style={{fontSize:24,margin:"9px 0 5px"}}>ORVANTA Conference Room</h2>
+    <p style={{...muted,fontSize:13,lineHeight:1.65,marginTop:0}}>Create leadership meetings, set an agenda, bring executive perspectives into the discussion, record decisions and track follow-ups.</p>
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(250px,.85fr)",gap:14,alignItems:"start"}}>
+      <form onSubmit={createMeeting} style={{...panel,padding:15}}>
+        <div style={{fontSize:11,color:"#c5a5ff",fontWeight:800,letterSpacing:1}}>SCHEDULE / CREATE MEETING</div>
+        <label style={{display:"block",fontSize:12,marginTop:13}}>Meeting title<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. XELVYQ AI weekly leadership review" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
+        <label style={{display:"block",fontSize:12,marginTop:11}}>Main topic<textarea required maxLength={700} rows={2} value={topic} onChange={e=>setTopic(e.target.value)} placeholder="What needs to be discussed or decided?" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
+        <label style={{display:"block",fontSize:12,marginTop:11}}>Date & time<input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
+        <label style={{display:"block",fontSize:12,marginTop:11}}>Agenda<textarea rows={3} maxLength={1800} value={agenda} onChange={e=>setAgenda(e.target.value)} placeholder="1. Progress\n2. Key blockers\n3. Decisions required" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
+        <div style={{fontSize:12,marginTop:12,marginBottom:7}}>Invite executive perspectives</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:7}}>{executives.map(person=><label key={person.id} style={{display:"flex",gap:7,alignItems:"flex-start",padding:8,border:"1px solid #343247",borderRadius:8,fontSize:11,color:"#e7e6f1"}}><input type="checkbox" checked={attendees.includes(person.id)} onChange={e=>setAttendees(cur=>e.target.checked?[...cur,person.id]:cur.filter(x=>x!==person.id))}/><span><b>{person.name}</b><span style={{display:"block",...muted,marginTop:3}}>{person.scope}</span></span></label>)}</div>
+        <button type="submit" disabled={!attendees.length} style={{width:"100%",marginTop:14,padding:11,border:0,borderRadius:9,background:"#bba4ff",color:"#140d26",fontWeight:800,cursor:"pointer"}}><Plus size={14} style={{verticalAlign:"middle",marginRight:6}}/>Create conference</button>
+      </form>
+      <div style={{display:"grid",gap:12}}>
+        <div style={{...panel,padding:15}}>
+          <div style={{fontSize:11,color:"#c5a5ff",fontWeight:800,letterSpacing:1}}>MEETING ROOM DIRECTORY</div>
+          {meetings.length===0?<p style={{...muted,fontSize:12,lineHeight:1.6}}>Your meeting room is ready. Create the first conference to begin.</p>:<div style={{display:"grid",gap:7,marginTop:10}}>{meetings.map(m=><button key={m.id} onClick={()=>{setActiveId(m.id);setError("");}} style={{textAlign:"left",padding:10,borderRadius:9,border:"1px solid "+(activeId===m.id?"#9b7be7":"#343247"),background:activeId===m.id?"rgba(151,116,255,.14)":"#0b1020",color:"white",cursor:"pointer"}}><b style={{fontSize:12}}>{m.title}</b><span style={{display:"block",fontSize:10,...muted,marginTop:5}}>{new Date(m.date).toLocaleString()} · {m.entries.length} records</span></button>)}</div>}
+        </div>
+        {active&&<div style={{...panel,padding:15}}>
+          <div style={{display:"flex",gap:7,alignItems:"center",color:"#c5a5ff",fontSize:11,fontWeight:800}}><CalendarDays size={15}/> ACTIVE CONFERENCE</div>
+          <h3 style={{fontSize:17,margin:"9px 0 5px"}}>{active.title}</h3>
+          <p style={{...muted,fontSize:12,lineHeight:1.6,marginTop:0}}>{active.topic}</p>
+          <div style={{fontSize:11,color:"#e4e1f0",marginTop:9}}>Participants: {active.attendees.map(id=>executives.find(x=>x.id===id)?.name).filter(Boolean).join(" · ")}</div>
+          {active.agenda&&<div style={{whiteSpace:"pre-wrap",fontSize:11,lineHeight:1.6,color:"#c9c9d8",borderTop:"1px solid #38334a",paddingTop:10,marginTop:10}}><b>Agenda</b>{"\n"+active.agenda}</div>}
+          <button onClick={runRoundtable} disabled={busy} style={{width:"100%",marginTop:13,padding:11,border:"1px solid #8b70c4",borderRadius:9,background:"#28203c",color:"#e9ddff",fontWeight:800,cursor:busy?"wait":"pointer"}}>{busy?<><Mic2 size={14} style={{verticalAlign:"middle",marginRight:6}}/>Preparing roundtable…</>:<><MessageSquareText size={14} style={{verticalAlign:"middle",marginRight:6}}/>Start AI executive roundtable</>}</button>
+          <p style={{...muted,fontSize:10,lineHeight:1.5,marginBottom:0}}>Generates executive viewpoints using XELVYQ AI. It does not connect real people or start a live audio/video call.</p>
+        </div>}
+      </div>
+    </div>
+    {active&&<div style={{marginTop:15,borderTop:"1px solid #3b354d",paddingTop:15}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#c5a5ff",fontWeight:800,letterSpacing:1}}><MessageSquareText size={15}/> MEETING MINUTES & DECISION LOG</div>
+      {active.entries.length===0?<p style={{...muted,fontSize:12}}>No minutes yet. Add a note or run the AI roundtable.</p>:<div style={{display:"grid",gap:9,marginTop:11}}>{active.entries.map(entry=><article key={entry.id} style={{border:"1px solid #343247",borderRadius:10,padding:12,background:"#0b1020"}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",fontSize:10,color:"#c5a5ff",fontWeight:800}}><span>{entry.kind.toUpperCase()} · {entry.author}</span><span style={muted}>{new Date(entry.createdAt).toLocaleString()}</span></div><div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:12,lineHeight:1.7,color:"#e5e5ef",marginTop:8}}>{entry.text}</div></article>)}</div>}
+      <div style={{display:"grid",gridTemplateColumns:"minmax(120px,.35fr) minmax(0,1fr) auto",gap:8,marginTop:12,alignItems:"end"}}>
+        <label style={{fontSize:11}}>Record type<select value={entryKind} onChange={e=>setEntryKind(e.target.value as Entry["kind"])} style={{display:"block",width:"100%",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}><option value="note">Note</option><option value="decision">Decision</option><option value="action">Action item</option></select></label>
+        <label style={{fontSize:11}}>Minutes / decision / follow-up<textarea rows={2} value={entryText} onChange={e=>setEntryText(e.target.value)} placeholder="Record the discussion, decision or next action…" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:6,padding:10,borderRadius:8,border:"1px solid #42445a",background:"#090d19",color:"white"}}/></label>
+        <button onClick={addEntry} disabled={!entryText.trim()} aria-label="Save meeting record" style={{padding:10,borderRadius:8,border:0,background:"#bba4ff",color:"#140d26",cursor:"pointer"}}><Save size={16}/></button>
+      </div>
+    </div>}
+    {error&&<p role="alert" style={{color:"#ffaaa9",fontSize:12,marginTop:12}}>{error}</p>}
+    <p style={{...muted,fontSize:10,lineHeight:1.6,marginBottom:0,marginTop:13}}>Privacy & storage: meetings, participants, minutes and decisions are currently saved in this browser's local storage only. They are not shared across devices or with other team members. Executive roles are AI-generated perspectives, not actual people.</p>
+  </section>;
+}
