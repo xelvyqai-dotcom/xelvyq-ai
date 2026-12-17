@@ -5,6 +5,12 @@ import { CARD_PRICE_PAISE, CARD_PRODUCT_NAME, getActiveCardOwner, getRazorpayCre
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || (() => { try { return new URL(origin).origin !== request.nextUrl.origin; } catch { return true; } })()) {
+    return NextResponse.json({ error: "Request origin could not be verified." }, { status: 403 });
+  }
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin") return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
   try {
     const body = await request.json();
     const token = typeof body.token === "string" ? body.token : "";
