@@ -46,6 +46,24 @@ export async function middleware(request: NextRequest) {
     if (!user.email_confirmed_at || !allowedEmails.includes(email)) {
       return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }), true);
     }
+
+    // Require a verified TOTP factor and an AAL2 session before any portal
+    // page is served. Fail closed if Supabase cannot verify MFA state.
+    const [{ data: factors, error: factorsError }, { data: assurance, error: assuranceError }] =
+      await Promise.all([
+        supabase.auth.mfa.listFactors(),
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+      ]);
+    if (factorsError || assuranceError) {
+      return applySecurityHeaders(new NextResponse("Founder security verification unavailable", { status: 503 }), true);
+    }
+    const hasVerifiedTotp = (factors?.totp || []).some((factor) => factor.status === "verified");
+    if (!hasVerifiedTotp || assurance?.currentLevel !== "aal2") {
+      const mfaUrl = new URL("/founder/mfa", request.url);
+      mfaUrl.searchParams.set("next", path);
+      if (!hasVerifiedTotp) mfaUrl.searchParams.set("setup", "1");
+      return applySecurityHeaders(NextResponse.redirect(mfaUrl), true);
+    }
   }
 
   if (user?.app_metadata?.account_status === "deactivated" && path !== "/account/reactivate" && path !== "/api/account" && path !== "/auth/callback" && path !== "/login") {
