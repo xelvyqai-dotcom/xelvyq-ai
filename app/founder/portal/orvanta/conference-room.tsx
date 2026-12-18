@@ -15,6 +15,7 @@ const executives: Executive[] = [
   {id:"research",name:"AI Research Lead",scope:"Research & strategy",voice:"female"},
   {id:"customer",name:"Customer Success Lead",scope:"Sales & customers",voice:"female"},
   {id:"security",name:"Security & Governance Lead",scope:"Security & risk",voice:"male"},
+  {id:"hr",name:"HR Lead",scope:"People, hiring, culture & performance",voice:"female"},
 ];
 const panel: React.CSSProperties = {background:"rgba(255,255,255,.035)",border:"1px solid rgba(255,255,255,.1)",borderRadius:16,padding:18};
 const muted: React.CSSProperties = {color:"#a6abc0"};
@@ -53,7 +54,7 @@ export default function OrvantaConferenceRoom(){
   const [topic,setTopic]=useState("");
   const [agenda,setAgenda]=useState("");
   const [date,setDate]=useState(new Date().toISOString().slice(0,16));
-  const [attendees,setAttendees]=useState<string[]>(["ceo","cto","coo"]);
+  const [attendees,setAttendees]=useState<string[]>(["ceo","cto","coo","hr"]);
   const [entryText,setEntryText]=useState("");
   const [founderReply,setFounderReply]=useState("");
   const [voiceInputStatus,setVoiceInputStatus]=useState("");
