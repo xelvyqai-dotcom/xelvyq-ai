@@ -15,7 +15,7 @@ const executives: Executive[] = [
   {id:"research",name:"AI Research Lead",scope:"Research & strategy",voice:"female"},
   {id:"customer",name:"Customer Success Lead",scope:"Sales & customers",voice:"female"},
   {id:"security",name:"Security & Governance Lead",scope:"Security & risk",voice:"male"},
-  {id:"hr",name:"HR Lead",scope:"People, hiring, culture & performance",voice:"female"},
+  {id:"hr",name:"HR Executive",scope:"People strategy: hiring plans, role design, workforce capacity, onboarding, performance management, culture, retention, and people-policy risks",voice:"female"},
 ];
 const panel: React.CSSProperties = {background:"rgba(255,255,255,.035)",border:"1px solid rgba(255,255,255,.1)",borderRadius:16,padding:18};
 const muted: React.CSSProperties = {color:"#a6abc0"};
