@@ -239,7 +239,8 @@ export default function Home() {
             loadedCloud = true;
           }
         } else if (response.status !== 401 && !cancelled) {
-          setError("Cloud conversation sync is unavailable. Apply the conversations database migration.");
+          // Keep the workspace quiet and continue with this device's local history.
+          // Cloud sync becomes available once the Supabase conversations migration is applied.
         }
       } catch {
         if (!cancelled) setError("Couldn't connect to conversation storage. Your local chat remains available.");
