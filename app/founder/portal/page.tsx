@@ -2,6 +2,7 @@ import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import FounderVipCard from "./founder-vip-card";
+import FounderSecurityAlert from "./security-alert";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -60,6 +61,7 @@ export default async function FounderPortalPage() {
         </header>
 
         <FounderVipCard name="Mohammed Rehan" destination="https://xelvyqai.live/founder/portal" />
+        <FounderSecurityAlert />
 
         <section style={{ border: "1px solid #51427b", background: "linear-gradient(120deg,#211a36,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
           <p style={{ color: "#aaa7ff", letterSpacing: ".16em", fontSize: 11, fontWeight: 700, marginTop: 0 }}>FOUNDER COMMAND CENTRE</p>
