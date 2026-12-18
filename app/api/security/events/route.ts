@@ -20,7 +20,8 @@ function classify(event: any) {
   const type = clean(event?.type || event?.eventType || event?.category || "platform_event", 80).toLowerCase();
   const rawMessage = clean(event?.message || event?.msg || event?.summary || event?.description || event?.rule || event?.action || type, 500);
   const message = rawMessage.toLowerCase();
-  const sourceName = clean(event?.source || event?.project || "vercel-log-drain", 60).toLowerCase();\n  const explicitSecurity = /firewall|waf|bot.?protection|security|intrusion|unauthori[sz]ed|forbidden|sql.?injection|cross.?site|xss|remote.?code|credential.?stuff|brute.?force|account.?takeover/.test(sourceName + " " + type + " " + message);
+  const sourceName = clean(event?.source || event?.project || "vercel-log-drain", 60).toLowerCase();
+  const explicitSecurity = /firewall|waf|bot.?protection|security|intrusion|unauthori[sz]ed|forbidden|sql.?injection|cross.?site|xss|remote.?code|credential.?stuff|brute.?force|account.?takeover/.test(sourceName + " " + type + " " + message);
   if (!explicitSecurity) return null;
   const critical = /account.?takeover|credential.?stuff|brute.?force|remote.?code|confirmed.?intrusion|data.?exfiltration/.test(message);
   const high = /sql.?injection|cross.?site|\bxss\b|unauthori[sz]ed|intrusion|blocked attack|malicious/.test(message);
