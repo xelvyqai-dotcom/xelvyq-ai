@@ -5,6 +5,7 @@ import "./future-mode.css";
 import "./workspace-polish.css";
 import "./workspace-reference.css";
 import SiteFooter from "../components/site-footer";
+import BrandIntro from "../components/brand-intro";
 
 const siteUrl = "https://www.xelvyqai.live";
 const founderName = "Mohammed Rehan";
@@ -110,6 +111,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <BrandIntro />
         {children}
         <SiteFooter />
         <Script
