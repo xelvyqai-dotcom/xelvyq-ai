@@ -75,6 +75,14 @@ export async function GET() {
     if (authError || !user?.email_confirmed_at) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const allowed = (process.env.XELVYQ_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
     if (!allowed.includes((user.email || "").trim().toLowerCase())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const [{ data: factors, error: factorsError }, { data: assurance, error: assuranceError }] = await Promise.all([
+      supabase.auth.mfa.listFactors(),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
+    const hasVerifiedTotp = (factors?.totp || []).some((factor) => factor.status === "verified");
+    if (factorsError || assuranceError || !hasVerifiedTotp || assurance?.currentLevel !== "aal2") {
+      return NextResponse.json({ error: "Founder MFA verification required." }, { status: 403 });
+    }
     const { data, error } = await adminClient().from("security_events").select("id,source,event_type,severity,summary,host,path,status_code,occurred_at,created_at,metadata").order("created_at", { ascending: false }).limit(50);
     if (error) throw error;
     return NextResponse.json({ events: data || [], checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
