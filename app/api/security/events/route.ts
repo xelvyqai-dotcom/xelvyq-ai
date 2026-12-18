@@ -18,9 +18,9 @@ function clean(value: unknown, max = 180) {
 
 function classify(event: any) {
   const type = clean(event?.type || event?.eventType || event?.category || "platform_event", 80).toLowerCase();
-  const rawMessage = clean(event?.message || event?.msg || event?.summary || event?.description || type, 500);
+  const rawMessage = clean(event?.message || event?.msg || event?.summary || event?.description || event?.rule || event?.action || type, 500);
   const message = rawMessage.toLowerCase();
-  const explicitSecurity = /firewall|waf|bot.?protection|security|intrusion|unauthori[sz]ed|forbidden|sql.?injection|cross.?site|xss|remote.?code|credential.?stuff|brute.?force|account.?takeover/.test(type + " " + message);
+  const sourceName = clean(event?.source || event?.project || "vercel-log-drain", 60).toLowerCase();\n  const explicitSecurity = /firewall|waf|bot.?protection|security|intrusion|unauthori[sz]ed|forbidden|sql.?injection|cross.?site|xss|remote.?code|credential.?stuff|brute.?force|account.?takeover/.test(sourceName + " " + type + " " + message);
   if (!explicitSecurity) return null;
   const critical = /account.?takeover|credential.?stuff|brute.?force|remote.?code|confirmed.?intrusion|data.?exfiltration/.test(message);
   const high = /sql.?injection|cross.?site|\bxss\b|unauthori[sz]ed|intrusion|blocked attack|malicious/.test(message);
@@ -36,8 +36,8 @@ function classify(event: any) {
     event_type: type,
     severity,
     summary: rawMessage || "Security-related platform event",
-    host: clean(event?.host || event?.hostname, 180) || null,
-    path: clean(event?.path || event?.url, 240) || null,
+    host: clean(event?.host || event?.hostname || event?.domain, 180) || null,
+    path: clean(event?.path || event?.url || event?.requestPath, 240) || null,
     status_code: Number.isInteger(event?.statusCode) ? event.statusCode : null,
     occurred_at: event?.timestamp && !Number.isNaN(Date.parse(event.timestamp)) ? new Date(event.timestamp).toISOString() : new Date().toISOString(),
     metadata,
