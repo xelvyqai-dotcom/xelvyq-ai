@@ -1,0 +1,95 @@
+.xelvyq-brand-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(113, 55, 220, .16), transparent 38%),
+    #050507;
+  animation: xelvyq-intro-exit 650ms ease 2.05s forwards;
+  pointer-events: none;
+}
+.xelvyq-intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-2vh);
+}
+.xelvyq-intro-logo-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(132px, 31vw, 190px);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform: scale(.72);
+  animation: xelvyq-logo-arrive 850ms cubic-bezier(.16, 1, .3, 1) 100ms forwards;
+}
+.xelvyq-intro-aura {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: rgba(126, 66, 255, .28);
+  filter: blur(38px);
+  animation: xelvyq-aura-pulse 1.8s ease-in-out infinite alternate;
+}
+.xelvyq-intro-logo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(137, 77, 255, .42));
+}
+.xelvyq-intro-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1px, .35vw, 4px);
+  margin-top: 19px;
+  color: #f7f5ff;
+  font: 700 clamp(21px, 5vw, 31px)/1.15 Arial, Helvetica, sans-serif;
+  letter-spacing: clamp(4px, 1.15vw, 8px);
+  text-shadow: 0 0 22px rgba(160, 112, 255, .42);
+}
+.xelvyq-intro-name span {
+  opacity: 0;
+  transform: translateY(13px);
+  animation: xelvyq-letter-arrive 480ms cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.xelvyq-intro-line {
+  width: 0;
+  height: 2px;
+  margin-top: 17px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #a77aff, #e6d9ff, #a77aff, transparent);
+  box-shadow: 0 0 14px rgba(151, 94, 255, .8);
+  animation: xelvyq-line-grow 850ms ease 1.25s forwards;
+}
+@keyframes xelvyq-logo-arrive {
+  0% { opacity: 0; transform: scale(.72); filter: blur(8px); }
+  70% { opacity: 1; transform: scale(1.045); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes xelvyq-letter-arrive {
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes xelvyq-line-grow {
+  to { width: min(220px, 58vw); }
+}
+@keyframes xelvyq-aura-pulse {
+  from { opacity: .55; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+@keyframes xelvyq-intro-exit {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xelvyq-brand-intro, .xelvyq-intro-logo-wrap, .xelvyq-intro-name span,
+  .xelvyq-intro-line, .xelvyq-intro-aura {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
