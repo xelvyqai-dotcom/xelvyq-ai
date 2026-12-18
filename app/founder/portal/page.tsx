@@ -77,10 +77,10 @@ export default async function FounderPortalPage() {
 
 
         <section style={{ border: "1px solid #71313c", background: "linear-gradient(120deg,#32151e,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
-          <p style={{ color: "#ff9b9b", letterSpacing: ".16em", fontSize: 11, fontWeight: 700, marginTop: 0 }}>SECURITY RESPONSE · DEVICE AUDIO TEST</p>
-          <h2 style={{ fontSize: 25, margin: "8px 0" }}>Security Siren Demo</h2>
-          <p style={{ color: "#c5c5d4", lineHeight: 1.7 }}>Run a user-triggered 10-second siren sound check on the device currently viewing this page.</p>
-          <a href="/founder/portal/siren-demo" style={{ display: "inline-block", marginTop: 8, padding: "12px 18px", borderRadius: 10, background: "#d52e3e", color: "#fff", fontWeight: 800, textDecoration: "none" }}>Open 10-second Siren Demo →</a>
+          <p style={{ color: "#ff9b9b", letterSpacing: ".16em", fontSize: 11, fontWeight: 700, marginTop: 0 }}>SECURITY OPERATIONS · LIVE EVENT MONITOR</p>
+          <h2 style={{ fontSize: 25, margin: "8px 0" }}>XELVYQ Security Monitor</h2>
+          <p style={{ color: "#c5c5d4", lineHeight: 1.7 }}>Review platform security events collected from connected infrastructure sources, with severity classification and founder-side browser alerts.</p>
+          <a href="/founder/portal/security" style={{ display: "inline-block", marginTop: 8, padding: "12px 18px", borderRadius: 10, background: "#d52e3e", color: "#fff", fontWeight: 800, textDecoration: "none" }}>Open Live Security Monitor →</a>
         </section>
 
         <section style={{ border: "1px solid #3c3a60", background: "linear-gradient(120deg,#17172b,#11121d)", borderRadius: 18, padding: 22, marginBottom: 24 }}>
