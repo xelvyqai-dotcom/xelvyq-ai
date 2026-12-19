@@ -28,7 +28,7 @@ const groups = [
   {
     title: "TECHNOLOGY",
     links: [
-      ["AI capabilities", "/"],
+      ["AI capabilities", "/capabilities"],
       ["Privacy & data", "/privacy"],
       ["Security information", "/privacy"],
     ],
