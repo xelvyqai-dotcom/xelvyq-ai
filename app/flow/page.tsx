@@ -183,9 +183,9 @@ export default function FlowPage() {
   return <main style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 50% -15%, #172b50 0%, #090d18 48%, #070a12 100%)", color: "#f4f6fb", padding: "24px clamp(16px,4vw,56px) 64px", fontFamily: "Arial, sans-serif" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
       <Link href="/" style={{ color: "#b7c2d8", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 34 }}><ArrowLeft size={16}/> Back to XELVYQ AI</Link>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#9ebaff", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}><Workflow size={18}/> XELVYQ INTELLIGENCE / ADVANCED WORKFLOW</div>
-      <h1 style={{ fontSize: "clamp(38px,7vw,68px)", lineHeight: 1.02, letterSpacing: -2.5, margin: "18px 0 12px", maxWidth: 820 }}>One goal. Intelligent execution. Measurable outcomes.</h1>
-      <p style={{ ...muted, fontSize: 17, lineHeight: 1.7, maxWidth: 730, marginBottom: 32 }}>XELVYQ FLOW decomposes complex goals, executes each stage with shared context, quality-checks deliverables and keeps consequential actions under your control.</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#9ebaff", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}><Workflow size={18}/> XELVYQ INTELLIGENCE / WORKFLOW</div>
+      <h1 style={{ fontSize: "clamp(38px,7vw,68px)", lineHeight: 1.02, letterSpacing: -2.5, margin: "18px 0 12px", maxWidth: 820 }}>One goal. A whole team of AI work.</h1>
+      <p style={{ ...muted, fontSize: 17, lineHeight: 1.7, maxWidth: 730, marginBottom: 32 }}>XELVYQ FLOW turns complex goals into sequenced work, carries context between steps, checks outputs and keeps you in control at every approval point.</p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.05fr) minmax(280px,.75fr)", gap: 18, alignItems: "start" }}>
         <section style={card}>
           <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>01 / DEFINE THE OUTCOME</div>
@@ -197,8 +197,8 @@ export default function FlowPage() {
           <div style={{ ...muted, fontSize: 12, marginTop: 12 }}>Uses your existing XELVYQ AI chat connection. No paid GPU service required for workflow planning.</div>
         </section>
         <aside style={{ ...card, background: "rgba(128,166,255,.055)" }}>
-          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>ADVANCED EXECUTION ENGINE</div>
-          {["Multi-stage goal decomposition", "Context-aware sequential execution", "Live-source research when available", "Built-in quality-control pass", "Failure recovery and resumable steps", "Human approval for consequential actions"].map((x, i) => <div key={x} style={{ display: "flex", gap: 10, padding: "11px 0", borderBottom: i === 5 ? 0 : "1px solid rgba(255,255,255,.07)", fontSize: 14 }}><CheckCircle2 size={17} color="#9ebaff"/><span>{x}</span></div>)}
+          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>BUILT FOR COMPLEX WORK</div>
+          {["Goal decomposition and planning", "Step-by-step AI execution", "Shared context between tasks", "Quality review and retry", "Progress tracking and export", "Human approval checkpoints"].map((x, i) => <div key={x} style={{ display: "flex", gap: 10, padding: "11px 0", borderBottom: i === 5 ? 0 : "1px solid rgba(255,255,255,.07)", fontSize: 14 }}><CheckCircle2 size={17} color="#9ebaff"/><span>{x}</span></div>)}
           <div style={{ marginTop: 15, ...muted, fontSize: 12, lineHeight: 1.6 }}>External actions such as sending, publishing, purchases or account changes require separate integrations and explicit approval.</div>
         </aside>
       </div>
@@ -231,7 +231,7 @@ export default function FlowPage() {
           {completed && <span style={{ color: "#9be3b7", display: "inline-flex", alignItems: "center", gap: 7, fontWeight: 700 }}><Check size={17}/> Workflow completed</span>}
         </div>
       </section>}
-      <footer style={{ ...muted, textAlign: "center", fontSize: 11, letterSpacing: 1.5, marginTop: 30 }}>XELVYQ FLOW · THINK DEEPER. EXECUTE BOLDER. DELIVER BETTER.</footer>
+      <footer style={{ ...muted, textAlign: "center", fontSize: 11, letterSpacing: 1.5, marginTop: 30 }}>XELVYQ FLOW · THINK DEEPER. EXECUTE WITH CONTROL.</footer>
     </div>
     <style jsx global>{`@media(max-width:760px){main>div>div[style*=grid-template-columns]{grid-template-columns:1fr!important}} .animate-spin{animation:xelvyq-spin 1s linear infinite}@keyframes xelvyq-spin{to{transform:rotate(360deg)}}`}</style>
   </main>;
