@@ -39,6 +39,8 @@ export default function ThreeDEditor() {
   const [sculptMode, setSculptMode] = useState<"inflate" | "deflate" | "smooth">("inflate");
   const [sculptRadius, setSculptRadius] = useState(0.8);
   const [sculptStrength, setSculptStrength] = useState(0.35);
+  const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
+  const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
 
   useEffect(() => {
     const host = hostRef.current;
@@ -100,7 +102,9 @@ export default function ThreeDEditor() {
       raycaster.setFromCamera(pointer, camera);
       const candidates: THREE.Object3D[] = [];
       scene.traverse((item) => { if (item instanceof THREE.Mesh && item !== floor && item.visible) candidates.push(item); });
-      const hit = raycaster.intersectObjects(candidates, false)[0]?.object ?? null;
+      const intersection = raycaster.intersectObjects(candidates, false)[0];
+      const hit = intersection?.object ?? null;
+      setSelectedFaceIndex(intersection?.faceIndex ?? null);
       selectedRef.current = hit;
       if (hit) {
         transform.attach(hit);
@@ -409,6 +413,74 @@ export default function ThreeDEditor() {
     setMessage(sculptMode[0].toUpperCase() + sculptMode.slice(1) + " brush affected " + changed + " vertices on " + mesh.name + ".");
   };
 
+  const extrudeSelectedFace = () => {
+    const mesh = getEditableMesh();
+    const faceIndex = selectedFaceIndex;
+    if (!mesh || faceIndex === null) {
+      setMessage("Click a visible mesh face in the viewport first.");
+      return;
+    }
+    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    const position = source.getAttribute("position") as THREE.BufferAttribute;
+    const start = faceIndex * 3;
+    if (start + 2 >= position.count) {
+      source.dispose();
+      setMessage("The selected face is no longer available. Select it again.");
+      return;
+    }
+    const a = new THREE.Vector3().fromBufferAttribute(position, start);
+    const b = new THREE.Vector3().fromBufferAttribute(position, start + 1);
+    const d = new THREE.Vector3().fromBufferAttribute(position, start + 2);
+    const normal = new THREE.Triangle(a, b, d).getNormal(new THREE.Vector3()).normalize();
+    const offset = normal.clone().multiplyScalar(0.35);
+    const topA = a.clone().add(offset), topB = b.clone().add(offset), topD = d.clone().add(offset);
+    const values: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+      if (i >= start && i <= start + 2) continue;
+      values.push(position.getX(i), position.getY(i), position.getZ(i));
+    }
+    const pushTri = (p: THREE.Vector3, q: THREE.Vector3, r: THREE.Vector3) => {
+      values.push(p.x,p.y,p.z,q.x,q.y,q.z,r.x,r.y,r.z);
+    };
+    pushTri(topA, topB, topD);
+    pushTri(a, b, topB); pushTri(a, topB, topA);
+    pushTri(b, d, topD); pushTri(b, topD, topB);
+    pushTri(d, a, topA); pushTri(d, topA, topD);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(values, 3));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    mesh.geometry.dispose();
+    mesh.geometry = geometry;
+    setSelectedFaceIndex(null);
+    setVertexIndex(0);
+    setVertexCoords([values[0] || 0, values[1] || 0, values[2] || 0]);
+    setMessage("Selected triangular face extruded by 0.35 units. New side faces and normals generated.");
+  };
+
+  const generatePlanarUvs = () => {
+    const mesh = getEditableMesh();
+    if (!mesh) { setMessage("Select a mesh before generating UV coordinates."); return; }
+    const geometry = mesh.geometry;
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!position) { setMessage("Selected geometry has no vertex positions."); return; }
+    geometry.computeBoundingBox();
+    const bounds = geometry.boundingBox;
+    if (!bounds) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    const uv: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      if (uvProjection === "xy") uv.push((x - bounds.min.x) / Math.max(size.x, 1e-6), (y - bounds.min.y) / Math.max(size.y, 1e-6));
+      else if (uvProjection === "yz") uv.push((y - bounds.min.y) / Math.max(size.y, 1e-6), (z - bounds.min.z) / Math.max(size.z, 1e-6));
+      else uv.push((x - bounds.min.x) / Math.max(size.x, 1e-6), (z - bounds.min.z) / Math.max(size.z, 1e-6));
+    }
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geometry.attributes.uv.needsUpdate = true;
+    setMessage("Planar " + uvProjection.toUpperCase() + " UV coordinates generated for " + mesh.name + ". This is a basic projection, not a full UV unwrap.");
+  };
+
   const updateSelectedTransform = useCallback((axis: "x" | "y" | "z", property: "position" | "rotation" | "scale", value: number) => {
     const selected = selectedRef.current;
     if (!selected || !Number.isFinite(value)) return;
@@ -652,6 +724,19 @@ export default function ThreeDEditor() {
           <button onClick={applySculptBrush} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Apply brush at selected vertex</button>
         </div>
         <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Choose a vertex above as the brush centre, then apply Inflate, Deflate or Smooth. This edits the selected mesh geometry locally; grouped imports use their first mesh.</p>
+      </div>
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>FACE EDIT · EXTRUSION & UV PROJECTION</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
+          <span style={{ color: "#aaa2b9", fontSize: 10 }}>{selectedFaceIndex === null ? "Click a mesh face in the viewport to select it." : "Selected triangle · face " + selectedFaceIndex}</span>
+          <button onClick={extrudeSelectedFace} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Extrude selected face</button>
+          <select aria-label="UV projection plane" value={uvProjection} onChange={(event) => setUvProjection(event.target.value as "xy" | "xz" | "yz")} style={{ background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 7, padding: 8 }}>
+            <option value="xy">XY projection</option><option value="xz">XZ projection</option><option value="yz">YZ projection</option>
+          </select>
+          <button onClick={generatePlanarUvs} style={toolStyle}>Generate planar UVs</button>
+        </div>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Face selection targets the triangle under your cursor. Extrusion creates new geometry; planar UV projection writes UV coordinates to the selected mesh. Full UV island packing and unwrap tools are not included.</p>
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
