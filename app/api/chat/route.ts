@@ -20,7 +20,8 @@ const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 3.5 * 1024 * 1024;
 const MAX_FILES = 4;
 const MAX_MESSAGES = 20;
-const MAX_MESSAGE_CHARS = 8000;
+const MAX_MESSAGE_CHARS = 32_000;
+const MAX_CONVERSATION_CHARS = 90_000;
 const DEFAULT_CLAUDE_MAX_TOKENS = 3072;
 const MAX_CLAUDE_MAX_TOKENS = 4096;
 const RATE_WINDOW_MS = 60_000;
@@ -881,6 +882,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Keep the newest context within a predictable provider budget. Remove complete
+    // user/assistant pairs from the oldest end so the current request is never lost.
+    let conversationChars = messages.reduce((total, message) => total + message.content.length, 0);
+    while (conversationChars > MAX_CONVERSATION_CHARS && messages.length > 2) {
+      conversationChars -= messages[0].content.length + messages[1].content.length;
+      messages = messages.slice(2);
+    }
+
     const entries = formData.getAll("files");
     if (entries.some((entry) => !(entry instanceof File))) {
       return jsonError("Invalid attachment.", 400);
@@ -1072,10 +1081,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Use paid Claude fallback only when Gemini is absent or transiently unavailable/
-    // quota-limited. Do not spend on Claude for malformed requests or invalid Gemini
-    // credentials; those require configuration fixes rather than provider failover.
-    const shouldUseClaudeFallback = !apiKey || [408, 429, 500, 502, 503, 504].includes(lastStatus);
+    // Try Claude when Gemini is absent, transiently unavailable, quota-limited, or
+    // rejects a provider-specific payload. Invalid credentials still require a fix.
+    const shouldUseClaudeFallback = !apiKey || [400, 408, 429, 500, 502, 503, 504].includes(lastStatus);
     if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
         const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
@@ -1110,7 +1118,7 @@ export async function POST(request: NextRequest) {
         return jsonError("The configured AI model is unavailable. Check the provider model settings.", 502);
       }
       if (lastStatus === 400) {
-        return jsonError("The AI provider rejected this request. Try a shorter message or a supported attachment.", 400);
+        return jsonError("XELVYQ couldn't process this request with the available AI providers. Please retry, or check that any attachment is a supported file type.", 400);
       }
       // Do not send raw upstream errors to public clients; they can contain sensitive details.
       return jsonError("The AI service is temporarily unavailable. Please try again shortly.", 503);
