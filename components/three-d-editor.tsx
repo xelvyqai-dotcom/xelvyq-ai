@@ -85,10 +85,11 @@ export default function ThreeDEditor() {
           }
         });
       });
-      restored.children.slice().forEach((child) => scene.add(child));
+      const restoredChildren = restored.children.slice();
+      restoredChildren.forEach((child) => scene.add(child));
       const meshes: THREE.Object3D[] = [];
-      restored.children.forEach((child) => child.traverse((item) => { if (item instanceof THREE.Mesh) meshes.push(item); }));
-      const first = restored.children[0] ?? null;
+      restoredChildren.forEach((child) => child.traverse((item) => { if (item instanceof THREE.Mesh) meshes.push(item); }));
+      const first = restoredChildren[0] ?? null;
       selectedRef.current = first;
       if (first) transformRef.current?.attach(first); else transformRef.current?.detach();
       setSelectedName(first?.name || "");
