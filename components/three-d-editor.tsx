@@ -269,9 +269,9 @@ export default function ThreeDEditor() {
     };
     const down = (event: PointerEvent) => {
       if (event.button !== 0 || !selectedRef.current) return;
+      captureHistory();
       paintAt(event);
       painting = true;
-      captureHistory();
       controls.enabled = false;
       renderer.domElement.setPointerCapture?.(event.pointerId);
     };
