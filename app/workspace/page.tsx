@@ -79,6 +79,7 @@ export default function Home() {
   const [responseStyle, setResponseStyle] = useState("Balanced");
   const [language, setLanguage] = useState("English");
   const model = "XELVYQ Auto";
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const [coreMemoryOptIn, setCoreMemoryOptIn] = useState(false);
   const [coreMemoryNote, setCoreMemoryNote] = useState("");
@@ -803,9 +804,20 @@ export default function Home() {
         <header className="topbar">
           <div className="top-left">
             {!sidebarOpen && <button className="icon-button" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}><Menu size={19} /></button>}
-            <div className="model-wrap"><button className="model-picker" type="button" aria-label="Active model">
-              <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
-            </button></div>
+            <div className="model-wrap" style={{ position: "relative" }}>
+              <button className="model-picker" type="button" aria-label="AI mode selector" aria-haspopup="menu" aria-expanded={modelMenuOpen} onClick={() => setModelMenuOpen((open) => !open)}>
+                <span className="model-spark"><Sparkles size={14} /></span>{model}<ChevronDown size={14} />
+              </button>
+              {modelMenuOpen && <div role="menu" aria-label="AI modes" style={{ position: "absolute", top: "calc(100% + 10px)", left: 0, zIndex: 100, width: 270, padding: 10, borderRadius: 16, border: "1px solid rgba(151,132,255,.35)", background: "rgba(15,16,28,.98)", boxShadow: "0 18px 48px rgba(0,0,0,.42)", backdropFilter: "blur(18px)", color: "#f7f5ff" }}>
+                <div style={{ padding: "8px 10px 10px", fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#a9a3c7" }}>Choose an AI mode</div>
+                <button type="button" role="menuitemradio" aria-checked="true" onClick={() => setModelMenuOpen(false)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 10px", border: "1px solid rgba(151,132,255,.3)", borderRadius: 11, background: "rgba(139,111,255,.14)", color: "inherit", textAlign: "left", cursor: "pointer" }}>
+                  <Sparkles size={16} color="#b9a5ff" />
+                  <span style={{ flex: 1 }}><strong style={{ display: "block", fontSize: 13 }}>XELVYQ Auto</strong><span style={{ display: "block", marginTop: 3, fontSize: 11, color: "#b9b3d0" }}>Default mode · automatic processing</span></span>
+                  <span aria-hidden="true" style={{ color: "#b9a5ff" }}>✓</span>
+                </button>
+                <div style={{ padding: "10px 10px 4px", fontSize: 11, lineHeight: 1.5, color: "#a9a3c7" }}>Additional model and processing choices will appear here when they are supported.</div>
+              </div>}
+            </div>
           </div>
           <div className="top-right"><a className="share-button" href="/notifications" aria-label="Open notifications"><Bell size={14}/> Notifications</a><span className="status-dot" /> <span>BETA</span><a className="share-button" href="/flow" title="Open AI workflow builder"><Workflow size={13} /> Workflow</a><button className="share-button" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={13} /> Plans</button><a className="share-button" href="/login?mode=signup">Create free account</a><a className="share-button" href="/login">Sign in</a>{activeChat && <button className="share-button" onClick={exportConversation} title="Export this conversation as Markdown">Export <FileUp size={13} /></button>}<button className="share-button" onClick={() => { void shareApp(); }}>Invite <Share2 size={13} /></button></div>
         </header>
