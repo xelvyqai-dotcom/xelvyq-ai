@@ -23,7 +23,9 @@ async function askAI(prompt: string, research = false) {
 
   let response: Response | null = null;
   let lastError = "XELVYQ FLOW couldn't complete this step.";
-  // A single bounded retry helps recover from transient network/provider errors.
+  let retryDelayMs = 900;
+  // Respect server Retry-After guidance (especially the 30-second rate-limit window).
+  // A fast retry against a throttled provider only makes the failure more likely.
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 48_000);
@@ -34,6 +36,10 @@ async function askAI(prompt: string, research = false) {
       lastError = data.error || lastError;
       const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
       if (!retryable || attempt === 1) throw new Error(lastError);
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      retryDelayMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(30_000, Math.max(1_000, retryAfter * 1_000))
+        : 1_500 * (attempt + 1);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") lastError = "This workflow step timed out. Retry the step; your completed steps are preserved.";
       else if (error instanceof Error) lastError = error.message;
@@ -43,7 +49,7 @@ async function askAI(prompt: string, research = false) {
     } finally {
       window.clearTimeout(timeout);
     }
-    await new Promise(resolve => window.setTimeout(resolve, 650 * (attempt + 1)));
+    await new Promise(resolve => window.setTimeout(resolve, retryDelayMs));
   }
 
   if (!response?.ok) throw new Error(lastError);
@@ -170,7 +176,11 @@ export default function FlowPage() {
       const failed = nextSteps.findIndex(s => s.status === "running");
       if (failed >= 0) nextSteps[failed] = { ...nextSteps[failed], status: "error" };
       setSteps([...nextSteps]);
-      setError(e instanceof Error ? e.message : "A workflow step failed. You can retry.");
+      const message = e instanceof Error ? e.message : "A workflow step failed. You can retry.";
+      const userFacingMessage = message.includes("XELVYQ couldn't process this request with the available AI providers")
+        ? "An AI provider rejected this workflow step. This does not necessarily mean your attachment is unsupported. Your completed deliverables are saved; select Continue workflow to retry this step."
+        : message;
+      setError(userFacingMessage);
     } finally { setBusy(false); }
   }
 
