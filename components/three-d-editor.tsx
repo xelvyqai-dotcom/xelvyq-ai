@@ -59,13 +59,11 @@ export default function ThreeDEditor() {
     cameraRef.current = camera;
     rendererRef.current = renderer;
     controlsRef.current = controls;
-    let frame = 0;
     let raf = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
-      frame += 1;
     };
     animate();
 
@@ -141,7 +139,8 @@ export default function ThreeDEditor() {
     try {
       const exportScene = new THREE.Scene();
       scene.children.forEach((child) => {
-        if (child instanceof THREE.Mesh && child.geometry.type !== "PlaneGeometry") exportScene.add(child.clone());
+        if (child instanceof THREE.GridHelper || child instanceof THREE.Light || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
+        exportScene.add(child.clone(true));
       });
       const exporter = new GLTFExporter();
       const result = await exporter.parseAsync(exportScene, { binary: true, onlyVisible: true });
@@ -163,15 +162,16 @@ export default function ThreeDEditor() {
   function resetScene() {
     const scene = sceneRef.current;
     if (!scene) return;
-    const keep = new Set(["GridHelper", "Mesh"]); 
-    const removable = scene.children.filter((child) => child instanceof THREE.Mesh && child.geometry.type !== "PlaneGeometry");
+    const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
     removable.forEach((child) => {
       scene.remove(child);
-      if (child instanceof THREE.Mesh) {
-        child.geometry.dispose();
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
-        materials.forEach((material) => material.dispose());
-      }
+      child.traverse((item) => {
+        if (item instanceof THREE.Mesh) {
+          item.geometry.dispose();
+          const materials = Array.isArray(item.material) ? item.material : [item.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
     });
     setObjects(0);
     setMessage("Scene cleared. Add a new object to begin.");
