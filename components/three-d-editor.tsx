@@ -311,7 +311,7 @@ export default function ThreeDEditor() {
 
   const selectByUuid = (uuid: string) => {
     const scene = sceneRef.current; if (!scene) return;
-    let found: THREE.Object3D | null = null;
+    let found: THREE.Object3D | undefined;
     scene.traverse((item) => { if (item.uuid === uuid) found = item; });
     if (!found) return;
     selectedRef.current = found; transformRef.current?.attach(found);
