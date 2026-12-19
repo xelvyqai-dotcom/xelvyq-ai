@@ -297,8 +297,7 @@ async function getLiveWeatherContext(prompt: string) {
     return String(date) + ": " + describeWeatherCode(Number(item("weather_code"))) + "; " +
       item("temperature_2m_min") + "–" + item("temperature_2m_max") + "°C (feels " +
       item("apparent_temperature_min") + "–" + item("apparent_temperature_max") +
-      "°C); rain chance " + item("precipitation_probability_max") + "%; precipitation " +
-      item("precipitation_sum") + " mm (rain " + item("rain_sum") + " mm, showers " +
+      "°C); rain chance " + item("precipitation_probability_max") + "%; precipitation " +      item("precipitation_sum") + " mm (rain " + item("rain_sum") + " mm, showers " +
       item("showers_sum") + " mm, snow " + item("snowfall_sum") +
       " cm); max wind " + item("wind_speed_10m_max") + " km/h, gusts " +
       item("wind_gusts_10m_max") + " km/h; UV max " + item("uv_index_max") +
@@ -597,8 +596,7 @@ async function createOpenAIFallbackStream(
       const reader = upstream.body!.getReader();
       let buffer = "";
       const emit = (value: string) => controller.enqueue(encoder.encode("data: " + JSON.stringify({ candidates: [{ content: { parts: [{ text: value }] } }] }) + "\n\n"));
-      try {
-        while (true) {
+      try {        while (true) {
           const part = await reader.read();
           if (part.done) break;
           buffer += decoder.decode(part.value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -897,8 +895,7 @@ export async function POST(request: NextRequest) {
     }
     if (messages[messages.length - 1].role !== "user" || messages[0].role !== "user") {
       return jsonError("Conversation message order is invalid.", 400);
-    }
-    for (let index = 1; index < messages.length; index++) {
+    }    for (let index = 1; index < messages.length; index++) {
       if (messages[index].role === messages[index - 1].role) {
         return jsonError("Conversation message order is invalid.", 400);
       }
@@ -924,6 +921,9 @@ export async function POST(request: NextRequest) {
     }
 
     const researchMode = formData.get("research") === "true";
+    // FLOW opts into the provider API enum casing expected by Gemini 3.x.
+    // Keep the existing chat request behavior unchanged.
+    const flowMode = formData.get("flowMode") === "true";
     const allowedStyles = ["Balanced", "Concise", "Detailed", "Friendly", "Professional"];
     const allowedLanguages = ["English", "Hindi", "Kannada", "Spanish", "French"];
     const requestedStyle = formData.get("responseStyle");
@@ -1046,7 +1046,7 @@ export async function POST(request: NextRequest) {
         maxOutputTokens: complexRequest ? 4096 : 2048,
         // Low thinking is faster for routine chat; complex work retains medium
         // reasoning without forcing high-latency deliberation on every prompt.
-        thinkingConfig: { thinkingLevel: complexRequest ? "medium" : "low" },
+        thinkingConfig: { thinkingLevel: flowMode ? (complexRequest ? "MEDIUM" : "LOW") : (complexRequest ? "medium" : "low") },
       },
     };
     if (researchMode) requestPayload.tools = [{ googleSearch: {} }];
