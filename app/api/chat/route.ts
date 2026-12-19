@@ -668,19 +668,33 @@ async function createOpenAIResponseStream(
   if (!upstream.ok) return new Response(null, { status: upstream.status || 502 });
   const result = await upstream.json() as {
     output_text?: string;
-    output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+    output?: Array<{ type?: string; content?: Array<{
+      type?: string;
+      text?: string;
+      annotations?: Array<{ type?: string; url?: string; title?: string }>;
+    }> }>;
   };
+  const outputParts = (result.output || []).flatMap((item) => item.content || []);
   const text = typeof result.output_text === "string"
     ? result.output_text
-    : (result.output || []).flatMap((item) => item.content || [])
-        .filter((part) => part.type === "output_text" && typeof part.text === "string")
+    : outputParts.filter((part) => part.type === "output_text" && typeof part.text === "string")
         .map((part) => part.text as string).join("");
   if (!text.trim()) return new Response(null, { status: 502 });
 
+  // Preserve provider web-search citations in the shared SSE grounding format
+  // so workflow deliverables can display the actual sources used.
+  const groundingChunks = outputParts.flatMap((part) => part.annotations || [])
+    .filter((annotation) => annotation.type === "url_citation" && typeof annotation.url === "string" && annotation.url.startsWith("https://"))
+    .map((annotation) => ({ web: { uri: annotation.url!, title: annotation.title || annotation.url! } }));
   // Convert the completed provider response into the app's existing SSE format.
   // Buffering the upstream response ensures a provider-side stream interruption
   // cannot leave customers with a half-open chat and bypass Gemini/Claude failover.
-  const payload = { candidates: [{ content: { parts: [{ text }] } }] };
+  const payload = {
+    candidates: [{
+      content: { parts: [{ text }] },
+      ...(groundingChunks.length ? { groundingMetadata: { groundingChunks } } : {}),
+    }],
+  };
   return new Response("data: " + JSON.stringify(payload) + "\n\ndata: [DONE]\n\n", {
     status: 200,
     headers: {
