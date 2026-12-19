@@ -712,7 +712,8 @@ async function createClaudeFallbackStream(
   messages: ChatMessage[],
   preparedFiles: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }>,
   liveWeatherContext: string,
-  systemPrompt: string
+  systemPrompt: string,
+  researchMode: boolean
 ): Promise<Response> {
   const claudeMessages = messages.map((message, index) => {
     const blocks: Array<Record<string, unknown>> = [{
@@ -749,7 +750,9 @@ async function createClaudeFallbackStream(
       max_tokens: Math.min(MAX_CLAUDE_MAX_TOKENS, Math.max(256, Number.parseInt(process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_CLAUDE_MAX_TOKENS), 10) || DEFAULT_CLAUDE_MAX_TOKENS)),
       stream: true,
       system: systemPrompt,
-      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }],
+      // Enable web search only for explicit research requests. Ordinary chat should
+      // not depend on a provider-side search tool being available or accepted.
+      ...(researchMode ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }] } : {}),
       messages: claudeMessages,
     }),
     cache: "no-store",
@@ -1086,7 +1089,7 @@ export async function POST(request: NextRequest) {
     const shouldUseClaudeFallback = !apiKey || [400, 408, 429, 500, 502, 503, 504].includes(lastStatus);
     if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
-        const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
+        const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt, researchMode);
         if (claudeResponse.ok) return claudeResponse;
         lastStatus = claudeResponse.status || lastStatus;
       } catch {
