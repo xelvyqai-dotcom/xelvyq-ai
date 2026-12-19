@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles } from "lucide-react";
+import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles, Copy, Trash2, Move, Rotate3D, Scaling, Camera, Focus } from "lucide-react";
 
 type PrimitiveKind = "box" | "sphere" | "cylinder" | "torus";
+type TransformMode = "translate" | "rotate" | "scale";
 
 export default function ThreeDEditor() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -15,11 +17,15 @@ export default function ThreeDEditor() {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const transformRef = useRef<TransformControls | null>(null);
+  const selectedRef = useRef<THREE.Object3D | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [objects, setObjects] = useState(0);
-  const [message, setMessage] = useState("Ready · add an object or import a GLB/GLTF model.");
+  const [selectedName, setSelectedName] = useState("");
+  const [message, setMessage] = useState("Ready · add an object, select it, then transform your scene.");
   const [color, setColor] = useState("#a78bfa");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<TransformMode>("translate");
 
   useEffect(() => {
     const host = hostRef.current;
@@ -27,22 +33,29 @@ export default function ThreeDEditor() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#111019");
     scene.fog = new THREE.Fog("#111019", 14, 34);
-    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 1000);
     camera.position.set(5, 4, 7);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.target.set(0, 0.8, 0);
+    const transform = new TransformControls(camera, renderer.domElement);
+    transform.setMode("translate");
+    transform.addEventListener("dragging-changed", (event) => { controls.enabled = !event.value; });
+    scene.add(transform.getHelper());
     scene.add(new THREE.HemisphereLight(0xded5ff, 0x242033, 2.1));
     const key = new THREE.DirectionalLight(0xffffff, 3.2);
     key.position.set(4, 8, 5);
+    key.castShadow = true;
     scene.add(key);
     const rim = new THREE.PointLight(0x9c70ff, 26, 18);
     rim.position.set(-4, 3, -3);
@@ -53,20 +66,44 @@ export default function ThreeDEditor() {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: "#15131d", roughness: 0.92 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.03;
+    floor.receiveShadow = true;
     scene.add(floor);
 
     sceneRef.current = scene;
     cameraRef.current = camera;
     rendererRef.current = renderer;
     controlsRef.current = controls;
-    let raf = 0;
-    const animate = () => {
-      raf = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
+    transformRef.current = transform;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+    const pointerDown = (event: PointerEvent) => { downX = event.clientX; downY = event.clientY; };
+    const pointerUp = (event: PointerEvent) => {
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5 || transform.dragging) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const candidates: THREE.Object3D[] = [];
+      scene.traverse((item) => { if (item instanceof THREE.Mesh && item !== floor && item !== grid && item.visible) candidates.push(item); });
+      const hit = raycaster.intersectObjects(candidates, false)[0]?.object ?? null;
+      selectedRef.current = hit;
+      if (hit) {
+        transform.attach(hit);
+        setSelectedName(hit.name || "3D object");
+        setMessage("Selected " + (hit.name || "object") + " · use the gizmo or transform controls below.");
+      } else {
+        transform.detach();
+        setSelectedName("");
+        setMessage("Selection cleared. Click an object to select it.");
+      }
     };
+    renderer.domElement.addEventListener("pointerdown", pointerDown);
+    renderer.domElement.addEventListener("pointerup", pointerUp);
+    let raf = 0;
+    const animate = () => { raf = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); };
     animate();
-
     const resize = () => {
       if (!host.isConnected) return;
       camera.aspect = host.clientWidth / Math.max(host.clientHeight, 1);
@@ -78,6 +115,9 @@ export default function ThreeDEditor() {
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      renderer.domElement.removeEventListener("pointerdown", pointerDown);
+      renderer.domElement.removeEventListener("pointerup", pointerUp);
+      transform.dispose();
       controls.dispose();
       scene.traverse((item) => {
         if (item instanceof THREE.Mesh) {
@@ -92,6 +132,7 @@ export default function ThreeDEditor() {
       cameraRef.current = null;
       rendererRef.current = null;
       controlsRef.current = null;
+      transformRef.current = null;
     };
   }, []);
 
@@ -105,28 +146,38 @@ export default function ThreeDEditor() {
     else geometry = new THREE.BoxGeometry(1.35, 1.35, 1.35);
     const material = new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.3 });
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
     mesh.position.set((Math.random() - 0.5) * 2.2, 0.8, (Math.random() - 0.5) * 2.2);
     mesh.name = kind[0].toUpperCase() + kind.slice(1) + " " + (objects + 1);
     scene.add(mesh);
+    transformRef.current?.attach(mesh);
+    selectedRef.current = mesh;
+    setSelectedName(mesh.name);
     setObjects((count) => count + 1);
-    setMessage(mesh.name + " added to the scene.");
+    setMessage(mesh.name + " added and selected.");
   }, [color, objects]);
 
   const importModel = useCallback((file?: File) => {
     if (!file) return;
     if (!/\.(glb|gltf)$/i.test(file.name)) {
-      setMessage("For the live 3D preview, import .glb or .gltf files. Open .blend projects in Blender.");
+      setMessage("Live preview supports .glb and self-contained .gltf files. Open .blend projects in Blender desktop.");
       return;
     }
     const url = URL.createObjectURL(file);
     setMessage("Loading " + file.name + "…");
     new GLTFLoader().load(url, (gltf) => {
-      sceneRef.current?.add(gltf.scene);
+      const model = gltf.scene;
+      model.name = file.name;
+      model.traverse((item) => { if (item instanceof THREE.Mesh) { item.castShadow = true; item.receiveShadow = true; } });
+      sceneRef.current?.add(model);
+      transformRef.current?.attach(model);
+      selectedRef.current = model;
+      setSelectedName(model.name);
       setObjects((count) => count + 1);
       setMessage("Imported " + file.name + " successfully.");
       URL.revokeObjectURL(url);
     }, undefined, () => {
-      setMessage("Couldn't load this model. Check that the GLB/GLTF file is valid and try again.");
+      setMessage("Couldn't load this model. Check that the GLB/GLTF is valid and self-contained.");
       URL.revokeObjectURL(url);
     });
   }, []);
@@ -137,13 +188,12 @@ export default function ThreeDEditor() {
     setBusy(true);
     setMessage("Preparing GLB export…");
     try {
-      const exportScene = new THREE.Scene();
+      const output = new THREE.Scene();
       scene.children.forEach((child) => {
-        if (child instanceof THREE.GridHelper || child instanceof THREE.Light || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
-        exportScene.add(child.clone(true));
+        if (child instanceof THREE.GridHelper || child instanceof THREE.Light || child === transformRef.current?.getHelper() || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
+        output.add(child.clone(true));
       });
-      const exporter = new GLTFExporter();
-      const result = await exporter.parseAsync(exportScene, { binary: true, onlyVisible: true });
+      const result = await new GLTFExporter().parseAsync(output, { binary: true, onlyVisible: true });
       const blob = new Blob([result as ArrayBuffer], { type: "model/gltf-binary" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -151,55 +201,142 @@ export default function ThreeDEditor() {
       link.download = "xelvyq-3d-scene.glb";
       link.click();
       URL.revokeObjectURL(url);
-      setMessage("GLB exported. You can open it in Blender or another 3D tool.");
+      setMessage("GLB exported successfully · ready for Blender or another 3D tool.");
     } catch {
-      setMessage("Export failed. Try removing the imported model and exporting again.");
-    } finally {
-      setBusy(false);
-    }
+      setMessage("Export failed. Check the imported model and try again.");
+    } finally { setBusy(false); }
   }, []);
 
-  function resetScene() {
+  const changeMode = (next: TransformMode) => {
+    setMode(next);
+    transformRef.current?.setMode(next);
+    setMessage("Transform mode: " + next + ".");
+  };
+
+  const deleteSelected = () => {
+    const selected = selectedRef.current;
+    if (!selected) { setMessage("Select an object first."); return; }
+    transformRef.current?.detach();
+    selected.parent?.remove(selected);
+    selected.traverse((item) => {
+      if (item instanceof THREE.Mesh) {
+        item.geometry.dispose();
+        const mats = Array.isArray(item.material) ? item.material : [item.material];
+        mats.forEach((mat) => mat.dispose());
+      }
+    });
+    selectedRef.current = null;
+    setSelectedName("");
+    setObjects((count) => Math.max(0, count - 1));
+    setMessage("Object deleted.");
+  };
+
+  const duplicateSelected = () => {
+    const selected = selectedRef.current;
+    if (!selected) { setMessage("Select an object first."); return; }
+    const clone = selected.clone(true);
+    clone.position.x += 1;
+    clone.name = selected.name + " copy";
+    sceneRef.current?.add(clone);
+    transformRef.current?.attach(clone);
+    selectedRef.current = clone;
+    setSelectedName(clone.name);
+    setObjects((count) => count + 1);
+    setMessage("Object duplicated.");
+  };
+
+  const focusSelected = () => {
+    const selected = selectedRef.current;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!selected || !camera || !controls) { setMessage("Select an object to focus the camera."); return; }
+    const bounds = new THREE.Box3().setFromObject(selected);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3()).length();
+    controls.target.copy(center);
+    camera.position.copy(center).add(new THREE.Vector3(1, 0.8, 1.5).normalize().multiplyScalar(Math.max(size * 2, 3)));
+    camera.lookAt(center);
+    controls.update();
+    setMessage("Camera focused on " + selected.name + ".");
+  };
+
+  const captureImage = () => {
+    const renderer = rendererRef.current;
+    const camera = cameraRef.current;
+    const scene = sceneRef.current;
+    if (!renderer || !camera || !scene) return;
+    renderer.render(scene, camera);
+    renderer.domElement.toBlob((blob) => {
+      if (!blob) { setMessage("Couldn't capture the preview image."); return; }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "xelvyq-3d-preview.png";
+      link.click();
+      URL.revokeObjectURL(url);
+      setMessage("Preview image saved as PNG.");
+    }, "image/png");
+  };
+
+  const resetScene = () => {
     const scene = sceneRef.current;
     if (!scene) return;
-    const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
+    transformRef.current?.detach();
+    const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && child !== transformRef.current?.getHelper() && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
     removable.forEach((child) => {
       scene.remove(child);
       child.traverse((item) => {
         if (item instanceof THREE.Mesh) {
           item.geometry.dispose();
-          const materials = Array.isArray(item.material) ? item.material : [item.material];
-          materials.forEach((material) => material.dispose());
+          const mats = Array.isArray(item.material) ? item.material : [item.material];
+          mats.forEach((mat) => mat.dispose());
         }
       });
     });
+    selectedRef.current = null;
+    setSelectedName("");
     setObjects(0);
     setMessage("Scene cleared. Add a new object to begin.");
-  }
+  };
 
   return (
-    <section style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019" }}>
+    <section style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019", boxShadow: "0 24px 80px rgba(0,0,0,.24)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px", borderBottom: "1px solid #2b2539" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 13, fontWeight: 700 }}><Shapes size={17} color="#c3a8ff" /> Interactive 3D workspace <span style={{ color: "#8f879e", fontSize: 11, fontWeight: 400 }}>{objects} object(s)</span></div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={() => fileRef.current?.click()} style={toolStyle}><FileUp size={14} /> Import GLB</button>
-          <input ref={fileRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden onChange={(event) => importModel(event.target.files?.[0])} />
-          <button onClick={exportScene} disabled={busy} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff" }}><Download size={14} /> Export GLB</button>
+          <input ref={fileRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden onChange={(event) => { importModel(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+          <button onClick={exportScene} disabled={busy} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", opacity: busy ? .6 : 1 }}><Download size={14} /> {busy ? "Exporting…" : "Export GLB"}</button>
+          <button onClick={captureImage} style={toolStyle}><Camera size={14} /> Save PNG</button>
           <button onClick={resetScene} style={toolStyle}><RotateCcw size={14} /> Clear</button>
         </div>
       </div>
-      <div ref={hostRef} style={{ height: "min(54vh,500px)", minHeight: 300, width: "100%", touchAction: "pan-y" }} />
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "13px 16px", borderTop: "1px solid #2b2539" }}>
+      <div ref={hostRef} aria-label="Interactive 3D viewport. Drag to orbit, scroll to zoom, click an object to select it." style={{ height: "min(58vh,560px)", minHeight: 310, width: "100%", touchAction: "pan-y" }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539" }}>
         <span style={{ color: "#aaa2b9", fontSize: 11, marginRight: 4 }}>ADD OBJECT</span>
         <button onClick={() => addPrimitive("box")} style={toolStyle}><Box size={14} /> Cube</button>
         <button onClick={() => addPrimitive("sphere")} style={toolStyle}><Circle size={14} /> Sphere</button>
         <button onClick={() => addPrimitive("cylinder")} style={toolStyle}>Cylinder</button>
         <button onClick={() => addPrimitive("torus")} style={toolStyle}>Torus</button>
-        <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 11 }}>Material <input aria-label="Object material color" type="color" value={color} onChange={(event) => setColor(event.target.value)} style={{ width: 30, height: 26, border: 0, padding: 0, background: "transparent" }} /></label>
+        <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 11 }}>New material <input aria-label="New object material color" type="color" value={color} onChange={(event) => setColor(event.target.value)} style={{ width: 30, height: 26, border: 0, padding: 0, background: "transparent" }} /></label>
       </div>
-      <div role="status" style={{ padding: "10px 16px", background: "#0d0c13", color: "#a8a0b7", fontSize: 11, lineHeight: 1.5 }}><Sparkles size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 7 }} />{message} Drag to orbit · pinch/scroll to zoom · right-drag to pan.</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539", background: "#15121e" }}>
+        <span style={{ color: "#aaa2b9", fontSize: 11, marginRight: 4 }}>TRANSFORM</span>
+        <button aria-pressed={mode === "translate"} onClick={() => changeMode("translate")} style={modeStyle(mode === "translate")}><Move size={14} /> Move</button>
+        <button aria-pressed={mode === "rotate"} onClick={() => changeMode("rotate")} style={modeStyle(mode === "rotate")}><Rotate3D size={14} /> Rotate</button>
+        <button aria-pressed={mode === "scale"} onClick={() => changeMode("scale")} style={modeStyle(mode === "scale")}><Scaling size={14} /> Scale</button>
+        <button onClick={duplicateSelected} style={toolStyle}><Copy size={14} /> Duplicate</button>
+        <button onClick={deleteSelected} style={toolStyle}><Trash2 size={14} /> Delete</button>
+        <button onClick={focusSelected} style={toolStyle}><Focus size={14} /> Focus</button>
+        <span style={{ marginLeft: "auto", color: selectedName ? "#d9caff" : "#827b90", fontSize: 11 }}>{selectedName ? "Selected: " + selectedName : "No object selected"}</span>
+      </div>
+      <div role="status" aria-live="polite" style={{ padding: "10px 16px", background: "#0d0c13", color: "#a8a0b7", fontSize: 11, lineHeight: 1.5 }}><Sparkles size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 7 }} />{message} Orbit · zoom · pan · click to select.</div>
     </section>
   );
+}
+
+function modeStyle(active: boolean): React.CSSProperties {
+  return { ...toolStyle, background: active ? "#35284b" : "#1a1724", borderColor: active ? "#a88aff" : "#45395c", color: active ? "#e4d8ff" : "#ddd4ef" };
 }
 
 const toolStyle: React.CSSProperties = {
