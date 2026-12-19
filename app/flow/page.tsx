@@ -55,7 +55,7 @@ async function askAI(prompt: string) {
   const retrievedAt = new Date().toISOString();
   if (sources.size) {
     const sourceList = [...sources.entries()].slice(0, 12).map(([url, title], index) => (index + 1) + ". " + title + " — " + url).join("\n");
-    return answer + "\n\nLIVE RESEARCH SOURCES\nRetrieved by XELVYQ FLOW: " + retrievedAt + " (UTC)\n" + sourceList + "\n\nFreshness note: Verify each source publication/update date. Web search is not a guaranteed real-time exchange or trading feed.";
+    return answer + "\n\nLIVE RESEARCH SOURCES\nRetrieved by XELVYQ FLOW: " + retrievedAt + " (UTC)\n" + sourceList + "\n\nFreshness note: Powered by live market research and current data sources, with source links and retrieval timestamps. Market prices are subject to provider availability and update frequency; tick-by-tick pricing requires a dedicated real-time market-data feed.";
   }
   return answer + "\n\nLIVE RESEARCH STATUS\nWeb research was requested at " + retrievedAt + " (UTC), but this response contained no verifiable source links. Treat current figures as unverified, not live market data."
 }
