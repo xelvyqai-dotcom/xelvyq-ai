@@ -561,7 +561,7 @@ async function createOpenAIFallbackStream(
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+      model: process.env.OPENAI_FALLBACK_MODEL || "gpt-4.1-mini",
       stream: true,
       max_completion_tokens: 3072,
       messages: [{ role: "system", content: systemPrompt }, ...openAIMessages],
@@ -1099,7 +1099,7 @@ export async function POST(request: NextRequest) {
 
     // The chat-completions fallback has no web-search tool. Never use it for
     // research requests, because that would return an ungrounded answer.
-    if (!researchMode && !upstream && openaiApiKey && [408, 429, 500, 502, 503, 504].includes(lastStatus)) {
+    if (!researchMode && !upstream && openaiApiKey && [400, 408, 429, 500, 502, 503, 504].includes(lastStatus)) {
       try {
         const openaiResponse = await createOpenAIFallbackStream(openaiApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
         if (openaiResponse.ok) return openaiResponse;
