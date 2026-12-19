@@ -40,9 +40,60 @@ export default function ThreeDEditor() {
   const [sculptMode, setSculptMode] = useState<"inflate" | "deflate" | "smooth">("inflate");
   const [sculptRadius, setSculptRadius] = useState(0.8);
   const [sculptStrength, setSculptStrength] = useState(0.35);
+  const [sculptingEnabled, setSculptingEnabled] = useState(false);
   const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
   const [extrusionDistance, setExtrusionDistance] = useState(0.35);
   const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
+
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!renderer || !camera || !controls || !sculptingEnabled) return;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let painting = false;
+    const paint = (event: PointerEvent) => {
+      const selected = selectedRef.current;
+      if (!painting || !selected) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const meshes: THREE.Mesh[] = [];
+      selected.traverse((item) => { if (item instanceof THREE.Mesh && item.visible) meshes.push(item); });
+      if (selected instanceof THREE.Mesh && !meshes.includes(selected)) meshes.push(selected);
+      const hit = raycaster.intersectObjects(meshes, false)[0];
+      if (!hit || !(hit.object instanceof THREE.Mesh)) return;
+      const mesh = hit.object, geometry = mesh.geometry;
+      const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+      if (!position) return;
+      if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+      const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+      const center = mesh.worldToLocal(hit.point.clone());
+      const original = new Float32Array(position.array as ArrayLike<number>);
+      const radius = Math.max(0.05, sculptRadius);
+      for (let i = 0; i < position.count; i++) {
+        const dx = original[i*3]-center.x, dy = original[i*3+1]-center.y, dz = original[i*3+2]-center.z;
+        const distance = Math.hypot(dx,dy,dz);
+        if (distance > radius) continue;
+        const amount = sculptStrength * 0.16 * Math.pow(1-distance/radius,2);
+        if (sculptMode === "smooth") {
+          position.setXYZ(i, THREE.MathUtils.lerp(original[i*3],center.x,amount*.35), THREE.MathUtils.lerp(original[i*3+1],center.y,amount*.35), THREE.MathUtils.lerp(original[i*3+2],center.z,amount*.35));
+        } else {
+          const sign = sculptMode === "inflate" ? 1 : -1;
+          position.setXYZ(i, original[i*3]+normals.getX(i)*amount*sign, original[i*3+1]+normals.getY(i)*amount*sign, original[i*3+2]+normals.getZ(i)*amount*sign);
+        }
+      }
+      position.needsUpdate = true;
+      geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+    };
+    const down = (event: PointerEvent) => { if (event.button !== 0) return; painting = true; controls.enabled = false; renderer.domElement.setPointerCapture?.(event.pointerId); paint(event); };
+    const move = (event: PointerEvent) => { if (painting) paint(event); };
+    const up = () => { painting = false; controls.enabled = true; };
+    renderer.domElement.addEventListener("pointerdown",down); renderer.domElement.addEventListener("pointermove",move);
+    renderer.domElement.addEventListener("pointerup",up); renderer.domElement.addEventListener("pointercancel",up);
+    return () => { up(); renderer.domElement.removeEventListener("pointerdown",down); renderer.domElement.removeEventListener("pointermove",move); renderer.domElement.removeEventListener("pointerup",up); renderer.domElement.removeEventListener("pointercancel",up); };
+  }, [sculptingEnabled, sculptMode, sculptRadius, sculptStrength]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -798,9 +849,10 @@ export default function ThreeDEditor() {
           </select>
           <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Radius <input aria-label="Sculpt brush radius" type="range" min="0.1" max="2.5" step="0.05" value={sculptRadius} onChange={(event) => setSculptRadius(Number(event.target.value))} /><span>{sculptRadius.toFixed(2)}</span></label>
           <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Strength <input aria-label="Sculpt brush strength" type="range" min="0.05" max="1" step="0.05" value={sculptStrength} onChange={(event) => setSculptStrength(Number(event.target.value))} /><span>{sculptStrength.toFixed(2)}</span></label>
-          <button onClick={applySculptBrush} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Apply brush at selected vertex</button>
+          <button onClick={() => setSculptingEnabled((enabled) => !enabled)} aria-pressed={sculptingEnabled} style={{ ...toolStyle, background: sculptingEnabled ? "#6f3fa8" : "#a88aff", color: "#fff", borderColor: "#a88aff", fontWeight: 700 }}>{sculptingEnabled ? "Stop drag sculpt" : "Start drag sculpt"}</button>
+          <button onClick={applySculptBrush} style={toolStyle}>Single-point sculpt</button>
         </div>
-        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Choose a vertex above as the brush centre, then apply Inflate, Deflate or Smooth. This edits the selected mesh geometry locally; grouped imports use their first mesh.</p>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Enable drag sculpt, then paint directly over the selected object in the viewport. Dragging temporarily pauses orbit controls. Inflate, Deflate and Smooth deform the selected mesh locally; Single-point sculpt remains available.</p>
       </div>
 
       <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
