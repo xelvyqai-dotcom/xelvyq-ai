@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowLeft, Box, Cuboid, Download, FileUp, Film, Layers3, MonitorPlay, Plus, Sparkles, WandSparkles } from "lucide-react";
+import ThreeDEditor from "../../../components/three-d-editor";
 
 type Asset = { name: string; size: string };
 
@@ -41,6 +42,10 @@ export default function ThreeDStudioPage() {
           </div>
           <a href="https://www.blender.org/download/" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 9, background: "#a88aff", color: "#151020", borderRadius: 10, padding: "12px 16px", textDecoration: "none", fontWeight: 700, fontSize: 13 }}><Download size={16} /> Get Blender</a>
         </div>
+
+        <section style={{ marginTop: 30 }}>
+          <ThreeDEditor />
+        </section>
 
         <section style={{ marginTop: 34, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 14 }}>
           {workflows.map(({ icon: Icon, title, detail }) => <article key={title} style={{ border: "1px solid #292437", background: "linear-gradient(145deg,#171321,#101018)", borderRadius: 16, padding: 20 }}>
