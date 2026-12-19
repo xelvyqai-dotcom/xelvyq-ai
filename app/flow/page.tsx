@@ -28,7 +28,8 @@ async function askAI(prompt: string) {
   if (!response.body) throw new Error("Streaming is unavailable in this browser.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = "", output = "";\n  const sources = new Map<string, string>();
+  let buffer = "", output = "";
+  const sources = new Map<string, string>();
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
