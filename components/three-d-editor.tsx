@@ -6,11 +6,12 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles, Copy, Trash2, Move, Rotate3D, Scaling, Camera, Focus } from "lucide-react";
+import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles, Copy, Trash2, Move, Rotate3D, Scaling, Camera, Focus, Paintbrush, Workflow } from "lucide-react";
 
 type PrimitiveKind = "box" | "sphere" | "cylinder" | "torus" | "cone" | "plane";
 type TransformMode = "translate" | "rotate" | "scale";
 type TransformKeyframe = { uuid: string; frame: number; position: [number,number,number]; rotation: [number,number,number]; scale: [number,number,number] };
+type MaterialNode = "color" | "roughness" | "metalness";
 
 export default function ThreeDEditor() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -22,6 +23,7 @@ export default function ThreeDEditor() {
   const selectedRef = useRef<THREE.Object3D | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const projectFileRef = useRef<HTMLInputElement>(null);
+  const texturePaintRef = useRef<Map<string, { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }>>(new Map());
   const historyRef = useRef<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
   const [historyVersion, setHistoryVersion] = useState(0);
   const [cameraFov, setCameraFov] = useState(45);
@@ -47,6 +49,11 @@ export default function ThreeDEditor() {
   const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
   const [extrusionDistance, setExtrusionDistance] = useState(0.35);
   const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
+  const [texturePaintEnabled, setTexturePaintEnabled] = useState(false);
+  const [texturePaintColor, setTexturePaintColor] = useState("#ff4fd8");
+  const [textureBrushSize, setTextureBrushSize] = useState(36);
+  const [textureBrushOpacity, setTextureBrushOpacity] = useState(0.85);
+  const [materialNodes, setMaterialNodes] = useState<MaterialNode[]>(["color", "roughness", "metalness"]);
 
   const makeHistorySnapshot = useCallback(() => {
     const scene = sceneRef.current;
@@ -207,6 +214,83 @@ export default function ThreeDEditor() {
   }, [sculptingEnabled, sculptMode, sculptRadius, sculptStrength]);
 
   useEffect(() => {
+    const renderer = rendererRef.current;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!renderer || !camera || !controls || !texturePaintEnabled) return;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let painting = false;
+    const paintAt = (event: PointerEvent) => {
+      const selected = selectedRef.current;
+      if (!selected) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const meshes: THREE.Mesh[] = [];
+      selected.traverse((item) => { if (item instanceof THREE.Mesh && item.visible) meshes.push(item); });
+      if (selected instanceof THREE.Mesh && !meshes.includes(selected)) meshes.push(selected);
+      const hit = raycaster.intersectObjects(meshes, false)[0];
+      if (!hit || !(hit.object instanceof THREE.Mesh) || !hit.uv) return;
+      const mesh = hit.object;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      if (!materials.some((material) => material instanceof THREE.MeshStandardMaterial)) return;
+      let entry = texturePaintRef.current.get(mesh.uuid);
+      if (!entry) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024; canvas.height = 1024;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        entry = { canvas, texture };
+        texturePaintRef.current.set(mesh.uuid, entry);
+      }
+      materials.forEach((material) => {
+        if (material instanceof THREE.MeshStandardMaterial) {
+          material.map = entry!.texture;
+          material.needsUpdate = true;
+        }
+      });
+      const context = entry.canvas.getContext("2d");
+      if (!context) return;
+      const x = THREE.MathUtils.clamp(hit.uv.x * entry.canvas.width, 0, entry.canvas.width);
+      const y = THREE.MathUtils.clamp((1 - hit.uv.y) * entry.canvas.height, 0, entry.canvas.height);
+      context.globalAlpha = textureBrushOpacity;
+      context.fillStyle = texturePaintColor;
+      context.beginPath();
+      context.arc(x, y, Math.max(1, textureBrushSize / 2), 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
+      entry.texture.needsUpdate = true;
+    };
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0 || !selectedRef.current) return;
+      paintAt(event);
+      painting = true;
+      captureHistory();
+      controls.enabled = false;
+      renderer.domElement.setPointerCapture?.(event.pointerId);
+    };
+    const move = (event: PointerEvent) => { if (painting) paintAt(event); };
+    const up = () => { painting = false; controls.enabled = true; };
+    renderer.domElement.addEventListener("pointerdown", down);
+    renderer.domElement.addEventListener("pointermove", move);
+    renderer.domElement.addEventListener("pointerup", up);
+    renderer.domElement.addEventListener("pointercancel", up);
+    return () => {
+      up();
+      renderer.domElement.removeEventListener("pointerdown", down);
+      renderer.domElement.removeEventListener("pointermove", move);
+      renderer.domElement.removeEventListener("pointerup", up);
+      renderer.domElement.removeEventListener("pointercancel", up);
+    };
+  }, [texturePaintEnabled, texturePaintColor, textureBrushSize, textureBrushOpacity, captureHistory]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     const scene = new THREE.Scene();
@@ -311,6 +395,8 @@ export default function ThreeDEditor() {
           materials.forEach((material) => material.dispose());
         }
       });
+      texturePaintRef.current.forEach(({ texture }) => texture.dispose());
+      texturePaintRef.current.clear();
       renderer.dispose();
       renderer.domElement.remove();
       sceneRef.current = null;
@@ -532,6 +618,31 @@ export default function ThreeDEditor() {
     if (next.metalness !== undefined) setMetalness(next.metalness);
     setMessage("Selected object's material updated.");
   }, []);
+
+  const toggleMaterialNode = (node: MaterialNode) => {
+    setMaterialNodes((current) => current.includes(node) ? current.filter((item) => item !== node) : [...current, node]);
+  };
+
+  const applyMaterialNodeGraph = () => {
+    const selected = selectedRef.current;
+    if (!selected) { setMessage("Select an object before applying the material node graph."); return; }
+    if (!materialNodes.length) { setMessage("Add at least one material input node first."); return; }
+    captureHistory();
+    let updated = 0;
+    selected.traverse((item) => {
+      if (!(item instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(item.material) ? item.material : [item.material];
+      materials.forEach((material) => {
+        if (!(material instanceof THREE.MeshStandardMaterial)) return;
+        if (materialNodes.includes("color")) material.color.set(color);
+        if (materialNodes.includes("roughness")) material.roughness = roughness;
+        if (materialNodes.includes("metalness")) material.metalness = metalness;
+        material.needsUpdate = true;
+        updated++;
+      });
+    });
+    setMessage(updated ? "Material node graph applied to " + updated + " PBR material slot(s)." : "This object has no supported MeshStandardMaterial slots.");
+  };
 
   const getEditableMesh = () => {
     const selected = selectedRef.current;
@@ -1042,6 +1153,34 @@ export default function ThreeDEditor() {
         </div>
       </div>
 
+
+      <div style={{ padding: "15px 16px", borderTop: "1px solid #2b2539", background: "linear-gradient(110deg,#171321,#100e17)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 10 }}><Workflow size={15} /> MATERIAL NODE GRAPH <span style={{ color: "#827995", fontWeight: 400, letterSpacing: 0 }}>· PBR inputs → surface output</span></div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, alignItems: "center" }}>
+          {([
+            ["color", "Base Color", color],
+            ["roughness", "Roughness", roughness.toFixed(2)],
+            ["metalness", "Metalness", metalness.toFixed(2)],
+          ] as const).map(([node, label, value]) => <button key={node} onClick={() => toggleMaterialNode(node)} aria-pressed={materialNodes.includes(node)} style={{ ...toolStyle, justifyContent: "space-between", borderColor: materialNodes.includes(node) ? "#a88aff" : "#45395c", background: materialNodes.includes(node) ? "#302440" : "#1a1724" }}><span>{label} node</span><span style={{ color: "#c8b4ff" }}>{materialNodes.includes(node) ? "●" : "○"} {value}</span></button>)}
+          <div style={{ border: "1px solid #8d72c7", borderRadius: 9, padding: "9px 11px", color: "#e5d9ff", background: "#241b32", fontSize: 11, textAlign: "center" }}>PBR Surface Output<br /><span style={{ color: "#9d91b2", fontSize: 9 }}>MeshStandardMaterial</span></div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <button onClick={applyMaterialNodeGraph} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Apply node graph</button>
+          <span style={{ color: "#827b90", fontSize: 10 }}>{materialNodes.length} input node(s) connected · values come from the Material Editor controls above.</span>
+        </div>
+        <p style={{ color: "#827b90", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>Starter PBR node graph with working color, roughness and metalness inputs. Not yet a free-form shader editor or Blender's full node system.</p>
+      </div>
+
+      <div style={{ padding: "15px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 10 }}><Paintbrush size={15} /> TEXTURE PAINT STUDIO <span style={{ color: "#827995", fontWeight: 400, letterSpacing: 0 }}>· paint directly on UV-mapped meshes</span></div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Brush color <input aria-label="Texture paint brush color" type="color" value={texturePaintColor} onChange={(event) => setTexturePaintColor(event.target.value)} style={{ width: 32, height: 25, border: 0, background: "transparent" }} /></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Size <input aria-label="Texture brush size" type="range" min="4" max="160" step="2" value={textureBrushSize} onChange={(event) => setTextureBrushSize(Number(event.target.value))} /><span>{textureBrushSize}px</span></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Opacity <input aria-label="Texture brush opacity" type="range" min="0.05" max="1" step="0.05" value={textureBrushOpacity} onChange={(event) => setTextureBrushOpacity(Number(event.target.value))} /><span>{Math.round(textureBrushOpacity * 100)}%</span></label>
+          <button onClick={() => setTexturePaintEnabled((enabled) => !enabled)} aria-pressed={texturePaintEnabled} style={{ ...toolStyle, background: texturePaintEnabled ? "#6f3fa8" : "#a88aff", color: "#fff", borderColor: "#a88aff", fontWeight: 700 }}>{texturePaintEnabled ? "Stop texture paint" : "Start texture paint"}</button>
+        </div>
+        <p style={{ color: "#827b90", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>Select a mesh with UV coordinates, start texture paint, then drag on its visible surface. A 1024 × 1024 canvas texture is created and applied to supported PBR materials. Imported models without UVs cannot be painted until UVs are generated.</p>
+      </div>
 
       <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#171321" }}>
         <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>ADVANCED MODELLING · NON-DESTRUCTIVE WORKFLOW</div>
