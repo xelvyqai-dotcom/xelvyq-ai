@@ -17,7 +17,7 @@ async function askAI(prompt: string) {
   }
   const body = new FormData();
   body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
-  body.append("research", "false");
+  body.append("research", "true");
   body.append("responseStyle", "Detailed");
   body.append("language", "English");
   const response = await fetch("/api/chat", { method: "POST", body });
@@ -28,7 +28,7 @@ async function askAI(prompt: string) {
   if (!response.body) throw new Error("Streaming is unavailable in this browser.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = "", output = "";
+  let buffer = "", output = "";\n  const sources = new Map<string, string>();
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -42,10 +42,21 @@ async function askAI(prompt: string) {
       try {
         const chunk = JSON.parse(raw);
         output += chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+        const grounding = chunk?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+        if (Array.isArray(grounding)) for (const item of grounding) {
+          const uri = item?.web?.uri;
+          if (typeof uri === "string" && uri.startsWith("https://")) sources.set(uri, typeof item.web.title === "string" ? item.web.title : uri);
+        }
       } catch { /* Wait for the next complete stream event. */ }
     }
   }
-  return output.trim();
+  const answer = output.trim();
+  const retrievedAt = new Date().toISOString();
+  if (sources.size) {
+    const sourceList = [...sources.entries()].slice(0, 12).map(([url, title], index) => (index + 1) + ". " + title + " — " + url).join("\n");
+    return answer + "\n\nLIVE RESEARCH SOURCES\nRetrieved by XELVYQ FLOW: " + retrievedAt + " (UTC)\n" + sourceList + "\n\nFreshness note: Verify each source publication/update date. Web search is not a guaranteed real-time exchange or trading feed.";
+  }
+  return answer + "\n\nLIVE RESEARCH STATUS\nWeb research was requested at " + retrievedAt + " (UTC), but this response contained no verifiable source links. Treat current figures as unverified, not live market data."
 }
 
 function parsePlan(raw: string): Plan {
