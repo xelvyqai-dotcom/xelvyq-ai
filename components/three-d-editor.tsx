@@ -857,6 +857,86 @@ export default function ThreeDEditor() {
     }, "image/png");
   };
 
+  const mirrorSelected = (axis: "x" | "y" | "z") => {
+    const selected = selectedRef.current;
+    const scene = sceneRef.current;
+    if (!selected || !scene) { setMessage("Select an object before mirroring."); return; }
+    captureHistory();
+    const mirrored = selected.clone(true);
+    mirrored.name = selected.name + " · mirror " + axis.toUpperCase();
+    mirrored.scale[axis] *= -1;
+    mirrored.traverse((item) => {
+      if (item instanceof THREE.Mesh) {
+        item.geometry = item.geometry.clone();
+        const mats = Array.isArray(item.material) ? item.material : [item.material];
+        mats.forEach((mat) => { mat.side = THREE.DoubleSide; mat.needsUpdate = true; });
+      }
+    });
+    scene.add(mirrored);
+    transformRef.current?.attach(mirrored);
+    selectedRef.current = mirrored;
+    setSelectedName(mirrored.name);
+    setObjects((count) => count + 1);
+    setSceneRevision((n) => n + 1);
+    setMessage("Mirrored copy created across the " + axis.toUpperCase() + " axis. Original preserved.");
+  };
+
+  const setShading = (flat: boolean) => {
+    const mesh = getEditableMesh();
+    if (!mesh) { setMessage("Select a mesh to change its shading."); return; }
+    captureHistory();
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach((mat) => {
+      if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhongMaterial) {
+        mat.flatShading = flat;
+        mat.needsUpdate = true;
+      }
+    });
+    mesh.geometry.computeVertexNormals();
+    setMessage(flat ? "Flat shading enabled on the selected mesh." : "Smooth vertex normals recalculated.");
+  };
+
+  const applySelectedTransforms = () => {
+    const selected = selectedRef.current;
+    if (!selected) { setMessage("Select an object before applying transforms."); return; }
+    captureHistory();
+    selected.updateMatrix();
+    selected.traverse((item) => {
+      if (item instanceof THREE.Mesh) {
+        item.geometry = item.geometry.clone();
+        item.geometry.applyMatrix4(item.matrix);
+        item.geometry.computeVertexNormals();
+        item.geometry.computeBoundingBox();
+        item.geometry.computeBoundingSphere();
+        item.position.set(0, 0, 0);
+        item.rotation.set(0, 0, 0);
+        item.scale.set(1, 1, 1);
+        item.updateMatrix();
+      }
+    });
+    selected.position.set(0, 0, 0);
+    selected.rotation.set(0, 0, 0);
+    selected.scale.set(1, 1, 1);
+    selected.updateMatrixWorld(true);
+    setMessage("Transforms applied to selected mesh geometry.");
+  };
+
+  const centerSelectedOrigin = () => {
+    const mesh = getEditableMesh();
+    if (!mesh) { setMessage("Select a mesh before centering its origin."); return; }
+    captureHistory();
+    mesh.geometry = mesh.geometry.clone();
+    mesh.geometry.computeBoundingBox();
+    const center = mesh.geometry.boundingBox?.getCenter(new THREE.Vector3());
+    if (!center) return;
+    mesh.geometry.translate(-center.x, -center.y, -center.z);
+    mesh.position.add(center.applyMatrix4(mesh.parent?.matrixWorld ?? new THREE.Matrix4()));
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+    setMessage("Mesh origin centered using its local bounding-box center.");
+  };
+
   const resetScene = () => {
     const scene = sceneRef.current;
     if (scene && scene.children.some((child) => child instanceof THREE.Mesh && child.geometry.type !== "PlaneGeometry")) captureHistory();
@@ -962,6 +1042,22 @@ export default function ThreeDEditor() {
         </div>
       </div>
 
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#171321" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>ADVANCED MODELLING · NON-DESTRUCTIVE WORKFLOW</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <span style={{ color: "#aaa2b9", fontSize: 10 }}>Mirror copy</span>
+          <button onClick={() => mirrorSelected("x")} style={toolStyle}>Mirror X</button>
+          <button onClick={() => mirrorSelected("y")} style={toolStyle}>Mirror Y</button>
+          <button onClick={() => mirrorSelected("z")} style={toolStyle}>Mirror Z</button>
+          <span style={{ width: 1, height: 24, background: "#45395c", margin: "0 4px" }} />
+          <button onClick={() => setShading(false)} style={toolStyle}>Smooth shading</button>
+          <button onClick={() => setShading(true)} style={toolStyle}>Flat shading</button>
+          <button onClick={applySelectedTransforms} style={toolStyle}>Apply transforms</button>
+          <button onClick={centerSelectedOrigin} style={toolStyle}>Center origin</button>
+        </div>
+        <p style={{ color: "#827b90", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>Mirror creates a separate mirrored copy while preserving the original. Shading, transform application and origin-centering operate on the selected mesh. These are browser-editor tools, not full Blender modifier stacks.</p>
+      </div>
 
       <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#100e17" }}>
         <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>MESH EDIT · VERTEX MODE</div>
