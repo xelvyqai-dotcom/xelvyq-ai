@@ -5,10 +5,14 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, BrainCircuit, Search, Sparkles, Trash2 } from "lucide-react";
 import { createClient } from "../../../../lib/supabase/client";
 
-type Brief = { id: string; title: string; question: string; report: string; createdAt: string; };
-async function research(question: string) {
+type ResearchSource = { title: string; uri: string };
+type Brief = { id: string; title: string; question: string; report: string; createdAt: string; sources?: ResearchSource[]; };
+async function research(question: string): Promise<{ report: string; sources: ResearchSource[] }> {
+  const requestedAt = new Date().toISOString();
   const body = new FormData();
-  body.append("messages", JSON.stringify([{ role: "user", content: "Act as XELVYQ AI's strategic research analyst. Research this business question and produce a concise decision brief. Distinguish verified facts from assumptions, include dates and source links/citations when available, explain uncertainty, and end with practical options and recommended validation steps. Never invent sources, market sizes, competitor figures or customer evidence. If current web research is unavailable, say so clearly and provide a research plan instead.\n\nResearch question: " + question }]));
+  body.append("messages", JSON.stringify([{ role: "user", content:
+    "Act as XELVYQ AI's live strategic market-intelligence analyst. Perform fresh web research now; do not rely on model memory or old reports as evidence of current conditions. Research requested at " + requestedAt + " (UTC). Prioritise primary sources, official company announcements, regulatory filings, current pricing/product pages, reputable current reporting and current market datasets. For every material market or competitor claim, state the source publication/update date separately from the access date. Label figures LIVE/RECENT, DELAYED, HISTORICAL, ESTIMATE or UNVERIFIED as appropriate. Never describe a historical report or undated page as real-time. If no reliable current source can be retrieved, say 'current data not verified' and do not fill gaps from memory. Never invent sources, market sizes, competitor figures, customer evidence, prices or dates. Include direct source URLs in a Sources section, explain data freshness limitations, and end with practical options and validation steps. If web research fails or returns no usable sources, prominently state that live research could not be verified and provide a research plan instead of a supposedly current report.\n\nResearch question: " + question
+  }]));
   body.append("research", "true");
   body.append("responseStyle", "Detailed");
   body.append("language", "English");
@@ -17,6 +21,7 @@ async function research(question: string) {
   if (!response.body) throw new Error("Streaming is unavailable in this browser.");
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let buffer = "", output = "";
+  const sourceMap = new Map<string, ResearchSource>();
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -27,10 +32,18 @@ async function research(question: string) {
       if (!line) continue;
       const raw = line.slice(5).trim();
       if (!raw || raw === "[DONE]") continue;
-      try { const chunk = JSON.parse(raw); output += chunk?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || ""; } catch {}
+      try {
+        const chunk = JSON.parse(raw);
+        output += chunk?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+        const grounding = chunk?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+        if (Array.isArray(grounding)) for (const item of grounding) {
+          const uri = item?.web?.uri;
+          if (typeof uri === "string" && uri.startsWith("https://")) sourceMap.set(uri, { uri, title: typeof item.web.title === "string" ? item.web.title : uri });
+        }
+      } catch {}
     }
   }
-  return output.trim();
+  return { report: output.trim(), sources: [...sourceMap.values()] };
 }
 
 export default function StrategicIntelligenceWorkspace() {
@@ -84,9 +97,9 @@ export default function StrategicIntelligenceWorkspace() {
     setBusy(true); setError("");
     try {
       const q = question.trim();
-      const report = await research(q);
-      if (!report) throw new Error("The research response was empty.");
-      const item = { id: crypto.randomUUID(), title: q.length > 72 ? q.slice(0, 69) + "..." : q, question: q, report, createdAt: new Date().toISOString() };
+      const result = await research(q);
+      if (!result.report) throw new Error("The research response was empty.");
+      const item = { id: crypto.randomUUID(), title: q.length > 72 ? q.slice(0, 69) + "..." : q, question: q, report: result.report, sources: result.sources, createdAt: new Date().toISOString() };
       setBriefs((old) => [item, ...old]); setActiveId(item.id); setQuestion("");
     } catch (e) { setError(e instanceof Error ? e.message : "Research failed."); }
     finally { setBusy(false); }
@@ -124,7 +137,7 @@ export default function StrategicIntelligenceWorkspace() {
           {!briefs.length ? <p style={{ ...muted, fontSize: 12, lineHeight: 1.6 }}>Your saved research briefs will appear here after the first run.</p> : <div style={{ display: "grid", gap: 8 }}>{briefs.map((b) => <div key={b.id} style={{ display: "flex", gap: 6, alignItems: "stretch" }}><button onClick={() => setActiveId(b.id)} style={{ flex: 1, minWidth: 0, textAlign: "left", border: "1px solid " + (activeId === b.id ? "#9b7be7" : "#343247"), borderRadius: 9, background: activeId === b.id ? "rgba(151,116,255,.14)" : "#0b1020", color: "white", padding: 10, cursor: "pointer" }}><b style={{ fontSize: 11, lineHeight: 1.5 }}>{b.title}</b><span style={{ display: "block", ...muted, fontSize: 10, marginTop: 5 }}>{new Date(b.createdAt).toLocaleDateString()}</span></button><button onClick={() => remove(b.id)} aria-label="Delete research brief" title="Delete" style={{ border: "1px solid #343247", background: "#0b1020", color: "#a6abc0", borderRadius: 8, padding: 8, cursor: "pointer" }}><Trash2 size={14}/></button></div>)}</div>}
         </section>
         <section style={{ ...panel, minHeight: 300 }}>
-          {!active ? <div style={{ minHeight: 260, display: "grid", placeItems: "center", textAlign: "center" }}><div><Sparkles size={28} color="#bba4ff"/><h2 style={{ fontSize: 18 }}>Your intelligence brief appears here</h2><p style={{ ...muted, fontSize: 12 }}>Start with a market, competitor, customer or product strategy question.</p></div></div> : <><div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", borderBottom: "1px solid #343247", paddingBottom: 12 }}><div><div style={{ color: "#c5a5ff", fontSize: 10, fontWeight: 800, letterSpacing: 1 }}>RESEARCH REPORT</div><h2 style={{ fontSize: 18, margin: "7px 0" }}>{active.title}</h2><span style={{ ...muted, fontSize: 10 }}>{new Date(active.createdAt).toLocaleString()}</span></div><button onClick={() => navigator.clipboard?.writeText(active.report)} style={{ alignSelf: "start", border: "1px solid #51466a", borderRadius: 8, background: "#171326", color: "#e8ddff", padding: "8px 11px", cursor: "pointer", fontSize: 11 }}>Copy report</button></div><div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.8, color: "#e4e4ee", paddingTop: 14 }}>{active.report}</div></>}
+          {!active ? <div style={{ minHeight: 260, display: "grid", placeItems: "center", textAlign: "center" }}><div><Sparkles size={28} color="#bba4ff"/><h2 style={{ fontSize: 18 }}>Your intelligence brief appears here</h2><p style={{ ...muted, fontSize: 12 }}>Start with a market, competitor, customer or product strategy question.</p></div></div> : <><div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", borderBottom: "1px solid #343247", paddingBottom: 12 }}><div><div style={{ color: "#c5a5ff", fontSize: 10, fontWeight: 800, letterSpacing: 1 }}>RESEARCH REPORT</div><h2 style={{ fontSize: 18, margin: "7px 0" }}>{active.title}</h2><span style={{ ...muted, fontSize: 10 }}>{new Date(active.createdAt).toLocaleString()}</span></div><button onClick={() => navigator.clipboard?.writeText(active.report)} style={{ alignSelf: "start", border: "1px solid #51466a", borderRadius: 8, background: "#171326", color: "#e8ddff", padding: "8px 11px", cursor: "pointer", fontSize: 11 }}>Copy report</button></div><div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.8, color: "#e4e4ee", paddingTop: 14 }}>{active.report}</div><div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #343247" }}><h3 style={{ fontSize: 12, color: "#c5a5ff", letterSpacing: 1 }}>SOURCE VERIFICATION</h3><p style={{ ...muted, fontSize: 10, lineHeight: 1.6 }}>Report created {new Date(active.createdAt).toLocaleString()} (local time). This timestamp does not guarantee every underlying dataset is real-time.</p>{active.sources?.length ? <ul style={{ paddingLeft: 18, display: "grid", gap: 7 }}>{active.sources.map((source) => <li key={source.uri} style={{ fontSize: 11 }}><a href={source.uri} target="_blank" rel="noreferrer" style={{ color: "#d5c6ff", overflowWrap: "anywhere" }}>{source.title}</a></li>)}</ul> : <p style={{ color: "#ffcf91", fontSize: 11, lineHeight: 1.6 }}>No provider source links were returned with this response. Treat time-sensitive claims as unverified until checked against current primary sources.</p>}</div></>}
         </section>
       </div>
       <p style={{ ...muted, fontSize: 10, lineHeight: 1.6, marginTop: 14 }}>Storage: {storageStatus === "cloud" ? "Cloud sync connected; this browser also keeps a local backup." : storageStatus === "checking" ? "Checking cloud storage…" : "Local safety storage; cloud storage is unavailable until the database migration is applied."} AI-generated analysis is advisory; verify important facts and sources before making company decisions.</p>
