@@ -19,7 +19,10 @@ export const metadata: Metadata = {
   },
   description: brandDescription,
   applicationName: "XELVYQ AI",
-  icons: { icon: [{ url: "/favicon.jpg", type: "image/jpeg", sizes: "96x96" }], shortcut: ["/favicon.jpg"] },
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: ["/favicon.svg"],
+  },
   category: "technology",
   publisher: "XELVYQ AI",
   keywords: [
@@ -67,7 +70,7 @@ const structuredData = {
       "@id": siteUrl + "/#organization",
       name: "XELVYQ AI",
       url: siteUrl,
-      logo: siteUrl + "/favicon.jpg",
+      logo: siteUrl + "/favicon.svg",
     },
     {
       "@type": "WebSite",
