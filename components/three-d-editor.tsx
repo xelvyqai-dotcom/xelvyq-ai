@@ -36,6 +36,9 @@ export default function ThreeDEditor() {
   const [playing, setPlaying] = useState(false);
   const [vertexIndex, setVertexIndex] = useState(0);
   const [vertexCoords, setVertexCoords] = useState<[number, number, number]>([0, 0, 0]);
+  const [sculptMode, setSculptMode] = useState<"inflate" | "deflate" | "smooth">("inflate");
+  const [sculptRadius, setSculptRadius] = useState(0.8);
+  const [sculptStrength, setSculptStrength] = useState(0.35);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -337,6 +340,75 @@ export default function ThreeDEditor() {
     setMessage("Edited vertex " + vertexIndex + " on " + mesh!.name + ". Normals and bounds recalculated.");
   };
 
+  const applySculptBrush = () => {
+    const mesh = getEditableMesh();
+    const position = mesh?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!mesh || !position || vertexIndex < 0 || vertexIndex >= position.count) {
+      setMessage("Select a mesh and a valid vertex before sculpting.");
+      return;
+    }
+    const geometry = mesh.geometry;
+    const center = new THREE.Vector3(position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex));
+    const radius = Math.max(0.01, sculptRadius);
+    const strength = THREE.MathUtils.clamp(sculptStrength, 0, 1);
+    let normals = geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    if (!normals || normals.count !== position.count) {
+      geometry.computeVertexNormals();
+      normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    }
+    const original = new Float32Array(position.array as ArrayLike<number>);
+    let adjacency: Set<number>[] | null = null;
+    if (sculptMode === "smooth") {
+      adjacency = Array.from({ length: position.count }, () => new Set<number>());
+      const index = geometry.getIndex();
+      const triangleCount = index ? index.count : position.count;
+      for (let i = 0; i + 2 < triangleCount; i += 3) {
+        const a = index ? index.getX(i) : i;
+        const b = index ? index.getX(i + 1) : i + 1;
+        const d = index ? index.getX(i + 2) : i + 2;
+        adjacency[a]?.add(b); adjacency[a]?.add(d);
+        adjacency[b]?.add(a); adjacency[b]?.add(d);
+        adjacency[d]?.add(a); adjacency[d]?.add(b);
+      }
+    }
+    let changed = 0;
+    for (let i = 0; i < position.count; i++) {
+      const x = original[i * 3], y = original[i * 3 + 1], z = original[i * 3 + 2];
+      const distance = Math.hypot(x - center.x, y - center.y, z - center.z);
+      if (distance > radius) continue;
+      const falloff = Math.pow(1 - distance / radius, 2);
+      const amount = strength * falloff;
+      if (sculptMode === "smooth") {
+        const neighbours = adjacency?.[i];
+        if (!neighbours?.size) continue;
+        let ax = 0, ay = 0, az = 0;
+        neighbours.forEach((n) => { ax += original[n * 3]; ay += original[n * 3 + 1]; az += original[n * 3 + 2]; });
+        const count = neighbours.size;
+        position.setXYZ(i,
+          x + (ax / count - x) * amount,
+          y + (ay / count - y) * amount,
+          z + (az / count - z) * amount);
+      } else {
+        const direction = sculptMode === "inflate" ? 1 : -1;
+        position.setXYZ(i,
+          x + normals.getX(i) * amount * 0.35 * direction,
+          y + normals.getY(i) * amount * 0.35 * direction,
+          z + normals.getZ(i) * amount * 0.35 * direction);
+      }
+      changed++;
+    }
+    if (!changed) {
+      setMessage("No vertices were inside the brush radius. Increase the radius or choose another vertex.");
+      return;
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    setVertexCoords([position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex)]);
+    setMessage(sculptMode[0].toUpperCase() + sculptMode.slice(1) + " brush affected " + changed + " vertices on " + mesh.name + ".");
+  };
+
   const updateSelectedTransform = useCallback((axis: "x" | "y" | "z", property: "position" | "rotation" | "scale", value: number) => {
     const selected = selectedRef.current;
     if (!selected || !Number.isFinite(value)) return;
@@ -567,6 +639,19 @@ export default function ThreeDEditor() {
           <button onClick={() => loadVertex(vertexIndex)} style={toolStyle}>Read vertex</button>
         </div>
         <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Directly edits the selected mesh's position buffer by vertex index. Works on editable mesh geometry; imported grouped models use their first mesh. Edge-loop and face extrusion tools are not included yet.</p>
+      </div>
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>SCULPT BRUSH · LOCAL MESH DEFORMATION</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
+          <select aria-label="Sculpt brush mode" value={sculptMode} onChange={(event) => setSculptMode(event.target.value as "inflate" | "deflate" | "smooth")} style={{ background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 7, padding: 8 }}>
+            <option value="inflate">Inflate</option><option value="deflate">Deflate</option><option value="smooth">Smooth</option>
+          </select>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Radius <input aria-label="Sculpt brush radius" type="range" min="0.1" max="2.5" step="0.05" value={sculptRadius} onChange={(event) => setSculptRadius(Number(event.target.value))} /><span>{sculptRadius.toFixed(2)}</span></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Strength <input aria-label="Sculpt brush strength" type="range" min="0.05" max="1" step="0.05" value={sculptStrength} onChange={(event) => setSculptStrength(Number(event.target.value))} /><span>{sculptStrength.toFixed(2)}</span></label>
+          <button onClick={applySculptBrush} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Apply brush at selected vertex</button>
+        </div>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Choose a vertex above as the brush centre, then apply Inflate, Deflate or Smooth. This edits the selected mesh geometry locally; grouped imports use their first mesh.</p>
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
