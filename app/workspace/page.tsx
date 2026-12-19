@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
-import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard, FolderOpen } from "lucide-react";
+import { ArrowUp, ChevronDown, Menu, Plus, Bell, Sparkles, PanelLeftClose, PanelLeftOpen, MessageSquare, Paperclip, Globe2, X, Copy, Check, Camera, ScanLine, FileUp, Mic, MicOff, Volume2, VolumeX, UserRound, Settings, Palette, ShieldCheck, Database, Info, Download, User, Share2, Clapperboard, Workflow, CreditCard, FolderOpen, Box } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; attachments?: string[] };
 type Chat = { id: string; title: string; messages: Message[] };
@@ -770,6 +770,7 @@ export default function Home() {
           <a className="nav-item" href="/flow"><Workflow size={16} /> XELVYQ FLOW <span className="soon">NEW</span></a>
           
           <a className="nav-item" href="/studio"><Clapperboard size={16} /> Creative Studio <span className="soon">NEW</span></a>
+          <a className="nav-item" href="/workspace/3d"><Box size={16} /> 3D Studio <span className="soon">NEW</span></a>
           <a className="nav-item" href="/projects"><FolderOpen size={16} /> My Projects</a>
           <a className="nav-item" href="/identity-card"><CreditCard size={16} /> Identity Card <span className="soon">NEW</span></a>
           <button className="nav-item" type="button" onClick={() => setMembershipOpen(true)}><Sparkles size={16} /> Subscription &amp; Plans</button>
