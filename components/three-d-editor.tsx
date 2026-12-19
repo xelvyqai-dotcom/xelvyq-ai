@@ -21,6 +21,7 @@ export default function ThreeDEditor() {
   const transformRef = useRef<TransformControls | null>(null);
   const selectedRef = useRef<THREE.Object3D | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const projectFileRef = useRef<HTMLInputElement>(null);
   const [objects, setObjects] = useState(0);
   const [selectedName, setSelectedName] = useState("");
   const [message, setMessage] = useState("Ready · add an object, select it, then transform your scene.");
@@ -265,6 +266,57 @@ export default function ThreeDEditor() {
       setMessage("Couldn't load this model. Check that the GLB/GLTF is valid and self-contained.");
       URL.revokeObjectURL(url);
     });
+  }, []);
+
+  const saveProject = useCallback(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    try {
+      const project = new THREE.Scene();
+      project.name = "XELVYQ AI 3D Project";
+      scene.children.forEach((child) => {
+        if (child instanceof THREE.GridHelper || child instanceof THREE.Light || child === transformRef.current?.getHelper() || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
+        project.add(child.clone(true));
+      });
+      const json = project.toJSON();
+      const blob = new Blob([JSON.stringify({ format: "XELVYQ-3D", version: 1, savedAt: new Date().toISOString(), scene: json }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "xelvyq-3d-project.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setMessage("Project saved as an editable XELVYQ 3D JSON file.");
+    } catch {
+      setMessage("Project save failed. Try exporting the scene as GLB instead.");
+    }
+  }, []);
+
+  const loadProject = useCallback(async (file?: File) => {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const payload = data?.format === "XELVYQ-3D" ? data.scene : data;
+      if (!payload || typeof payload !== "object" || !payload.object) throw new Error("Invalid project");
+      const loaded = new THREE.ObjectLoader().parse(payload);
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && child !== transformRef.current?.getHelper() && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
+      removable.forEach((child) => { scene.remove(child); child.traverse((item) => { if (item instanceof THREE.Mesh) { item.geometry.dispose(); const mats = Array.isArray(item.material) ? item.material : [item.material]; mats.forEach((mat) => mat.dispose()); } }); });
+      loaded.children.slice().forEach((child) => scene.add(child));
+      const meshes: THREE.Object3D[] = [];
+      loaded.children.forEach((child) => child.traverse((item) => { if (item instanceof THREE.Mesh) meshes.push(item); }));
+      const first = loaded.children[0] ?? null;
+      selectedRef.current = first;
+      if (first) transformRef.current?.attach(first); else transformRef.current?.detach();
+      setSelectedName(first?.name || "");
+      setObjects(meshes.length);
+      setSelectedFaceIndex(null);
+      setSceneRevision((n) => n + 1);
+      setMessage("Loaded " + file.name + " · " + meshes.length + " mesh(es) restored.");
+    } catch {
+      setMessage("Couldn't load this project. Choose a valid XELVYQ 3D JSON project file.");
+    }
   }, []);
 
   const exportScene = useCallback(async () => {
@@ -658,6 +710,9 @@ export default function ThreeDEditor() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px", borderBottom: "1px solid #2b2539" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 13, fontWeight: 700 }}><Shapes size={17} color="#c3a8ff" /> Interactive 3D workspace <span style={{ color: "#8f879e", fontSize: 11, fontWeight: 400 }}>{objects} object(s)</span></div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button onClick={saveProject} style={toolStyle}><Download size={14} /> Save project</button>
+          <button onClick={() => projectFileRef.current?.click()} style={toolStyle}><FileUp size={14} /> Open project</button>
+          <input ref={projectFileRef} type="file" accept=".json,application/json" hidden onChange={(event) => { loadProject(event.target.files?.[0]); event.currentTarget.value = ""; }} />
           <button onClick={() => fileRef.current?.click()} style={toolStyle}><FileUp size={14} /> Import GLB</button>
           <input ref={fileRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden onChange={(event) => { importModel(event.target.files?.[0]); event.currentTarget.value = ""; }} />
           <button onClick={exportScene} disabled={busy} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", opacity: busy ? .6 : 1 }}><Download size={14} /> {busy ? "Exporting…" : "Export GLB"}</button>
