@@ -366,7 +366,7 @@ export default function ThreeDEditor() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, keyframes, currentFrame]);
+  }, [playing, keyframes]);
 
   const changeMode = (next: TransformMode) => {
     setMode(next);
@@ -461,7 +461,7 @@ export default function ThreeDEditor() {
   };
 
   return (
-    <section style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019", boxShadow: "0 24px 80px rgba(0,0,0,.24)" }}>
+    <section data-scene-revision={sceneRevision} style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019", boxShadow: "0 24px 80px rgba(0,0,0,.24)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px", borderBottom: "1px solid #2b2539" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 13, fontWeight: 700 }}><Shapes size={17} color="#c3a8ff" /> Interactive 3D workspace <span style={{ color: "#8f879e", fontSize: 11, fontWeight: 400 }}>{objects} object(s)</span></div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
