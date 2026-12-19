@@ -101,7 +101,11 @@ export default function ThreeDEditor() {
       selectedRef.current = hit;
       if (hit) {
         transform.attach(hit);
-        setVertexIndex(0);\n        const editable = hit instanceof THREE.Mesh ? hit : (() => { let found: THREE.Mesh | null = null; hit.traverse((item) => { if (!found && item instanceof THREE.Mesh) found = item; }); return found; })();\n        const attr = editable?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;\n        if (attr?.count) setVertexCoords([attr.getX(0), attr.getY(0), attr.getZ(0)]);\n        setSelectedName(hit.name || "3D object");
+        setVertexIndex(0);
+        const editable = hit instanceof THREE.Mesh ? hit : (() => { let found: THREE.Mesh | null = null; hit.traverse((item) => { if (!found && item instanceof THREE.Mesh) found = item; }); return found; })();
+        const attr = editable?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+        if (attr?.count) setVertexCoords([attr.getX(0), attr.getY(0), attr.getZ(0)]);
+        setSelectedName(hit.name || "3D object");
         setMessage("Selected " + (hit.name || "object") + " · use the gizmo or transform controls below.");
       } else {
         transform.detach();
@@ -347,7 +351,11 @@ export default function ThreeDEditor() {
     let found: THREE.Object3D | undefined;
     scene.traverse((item) => { if (item.uuid === uuid) found = item; });
     if (!found) return;
-    selectedRef.current = found; transformRef.current?.attach(found);\n    setVertexIndex(0);\n    const editable = found instanceof THREE.Mesh ? found : (() => { let mesh: THREE.Mesh | null = null; found!.traverse((item) => { if (!mesh && item instanceof THREE.Mesh) mesh = item; }); return mesh; })();\n    const attr = editable?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;\n    if (attr?.count) setVertexCoords([attr.getX(0), attr.getY(0), attr.getZ(0)]);
+    selectedRef.current = found; transformRef.current?.attach(found);
+    setVertexIndex(0);
+    const editable = found instanceof THREE.Mesh ? found : (() => { let mesh: THREE.Mesh | null = null; found!.traverse((item) => { if (!mesh && item instanceof THREE.Mesh) mesh = item; }); return mesh; })();
+    const attr = editable?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (attr?.count) setVertexCoords([attr.getX(0), attr.getY(0), attr.getZ(0)]);
     setSelectedName(found.name || "3D object"); setMessage("Selected " + (found.name || "object") + " from the scene hierarchy.");
   };
   const addKeyframe = () => {
@@ -560,7 +568,8 @@ export default function ThreeDEditor() {
         </div>
         <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Directly edits the selected mesh's position buffer by vertex index. Works on editable mesh geometry; imported grouped models use their first mesh. Edge-loop and face extrusion tools are not included yet.</p>
       </div>
-\n      <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
+
+      <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
         <div><div style={{color:"#c8b4ff",fontSize:11,letterSpacing:1,fontWeight:700,marginBottom:9}}>SCENE HIERARCHY</div>
           <div style={{maxHeight:170,overflow:"auto",display:"grid",gap:5}}>
             {(sceneRef.current?.children.filter((item)=>item instanceof THREE.Mesh&&item.geometry.type!=="PlaneGeometry")||[]).map((item)=><button key={item.uuid} onClick={()=>selectByUuid(item.uuid)} style={{...toolStyle,justifyContent:"flex-start",borderColor:selectedRef.current?.uuid===item.uuid?"#a88aff":"#45395c"}}>{item.name||"Untitled mesh"}</button>)}
