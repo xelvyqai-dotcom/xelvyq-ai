@@ -333,14 +333,14 @@ export default function ThreeDEditor() {
   const undoMeshEdit = () => {
     const snapshot = meshHistoryRef.current.pop();
     if (!snapshot) { setMessage("There are no mesh edits to undo."); return; }
-    let target: THREE.Mesh | null = null;
-    sceneRef.current?.traverse((item) => { if (!target && item instanceof THREE.Mesh && item.uuid === snapshot.meshUuid) target = item; });
-    if (!target) {
+    const candidate = sceneRef.current?.getObjectByProperty("uuid", snapshot.meshUuid);
+    if (!(candidate instanceof THREE.Mesh)) {
       snapshot.geometry.dispose();
       setUndoCount(meshHistoryRef.current.length);
       setMessage("The mesh for this edit is no longer in the scene.");
       return;
     }
+    const target = candidate;
     const oldGeometry = target.geometry;
     target.geometry = snapshot.geometry;
     oldGeometry.dispose();
