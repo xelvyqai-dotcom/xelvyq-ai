@@ -36,6 +36,12 @@ export default function ThreeDEditor() {
   const [playing, setPlaying] = useState(false);
   const [vertexIndex, setVertexIndex] = useState(0);
   const [vertexCoords, setVertexCoords] = useState<[number, number, number]>([0, 0, 0]);
+  const [sculptMode, setSculptMode] = useState<"inflate" | "deflate" | "smooth">("inflate");
+  const [sculptRadius, setSculptRadius] = useState(0.8);
+  const [sculptStrength, setSculptStrength] = useState(0.35);
+  const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
+  const [extrusionDistance, setExtrusionDistance] = useState(0.35);
+  const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
 
   useEffect(() => {
     const host = hostRef.current;
@@ -97,7 +103,9 @@ export default function ThreeDEditor() {
       raycaster.setFromCamera(pointer, camera);
       const candidates: THREE.Object3D[] = [];
       scene.traverse((item) => { if (item instanceof THREE.Mesh && item !== floor && item.visible) candidates.push(item); });
-      const hit = raycaster.intersectObjects(candidates, false)[0]?.object ?? null;
+      const intersection = raycaster.intersectObjects(candidates, false)[0];
+      const hit = intersection?.object ?? null;
+      setSelectedFaceIndex(intersection?.faceIndex ?? null);
       selectedRef.current = hit;
       if (hit) {
         transform.attach(hit);
@@ -337,6 +345,164 @@ export default function ThreeDEditor() {
     setMessage("Edited vertex " + vertexIndex + " on " + mesh!.name + ". Normals and bounds recalculated.");
   };
 
+  const applySculptBrush = () => {
+    const mesh = getEditableMesh();
+    const position = mesh?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!mesh || !position || vertexIndex < 0 || vertexIndex >= position.count) {
+      setMessage("Select a mesh and a valid vertex before sculpting.");
+      return;
+    }
+    const geometry = mesh.geometry;
+    const center = new THREE.Vector3(position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex));
+    const radius = Math.max(0.01, sculptRadius);
+    const strength = THREE.MathUtils.clamp(sculptStrength, 0, 1);
+    let normals = geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    if (!normals || normals.count !== position.count) {
+      geometry.computeVertexNormals();
+      normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    }
+    const original = new Float32Array(position.array as ArrayLike<number>);
+    let adjacency: Set<number>[] | null = null;
+    if (sculptMode === "smooth") {
+      adjacency = Array.from({ length: position.count }, () => new Set<number>());
+      const index = geometry.getIndex();
+      const triangleCount = index ? index.count : position.count;
+      for (let i = 0; i + 2 < triangleCount; i += 3) {
+        const a = index ? index.getX(i) : i;
+        const b = index ? index.getX(i + 1) : i + 1;
+        const d = index ? index.getX(i + 2) : i + 2;
+        adjacency[a]?.add(b); adjacency[a]?.add(d);
+        adjacency[b]?.add(a); adjacency[b]?.add(d);
+        adjacency[d]?.add(a); adjacency[d]?.add(b);
+      }
+    }
+    let changed = 0;
+    for (let i = 0; i < position.count; i++) {
+      const x = original[i * 3], y = original[i * 3 + 1], z = original[i * 3 + 2];
+      const distance = Math.hypot(x - center.x, y - center.y, z - center.z);
+      if (distance > radius) continue;
+      const falloff = Math.pow(1 - distance / radius, 2);
+      const amount = strength * falloff;
+      if (sculptMode === "smooth") {
+        const neighbours = adjacency?.[i];
+        if (!neighbours?.size) continue;
+        let ax = 0, ay = 0, az = 0;
+        neighbours.forEach((n) => { ax += original[n * 3]; ay += original[n * 3 + 1]; az += original[n * 3 + 2]; });
+        const count = neighbours.size;
+        position.setXYZ(i,
+          x + (ax / count - x) * amount,
+          y + (ay / count - y) * amount,
+          z + (az / count - z) * amount);
+      } else {
+        const direction = sculptMode === "inflate" ? 1 : -1;
+        position.setXYZ(i,
+          x + normals.getX(i) * amount * 0.35 * direction,
+          y + normals.getY(i) * amount * 0.35 * direction,
+          z + normals.getZ(i) * amount * 0.35 * direction);
+      }
+      changed++;
+    }
+    if (!changed) {
+      setMessage("No vertices were inside the brush radius. Increase the radius or choose another vertex.");
+      return;
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    setVertexCoords([position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex)]);
+    setMessage(sculptMode[0].toUpperCase() + sculptMode.slice(1) + " brush affected " + changed + " vertices on " + mesh.name + ".");
+  };
+
+  const extrudeSelectedFace = () => {
+    const mesh = getEditableMesh();
+    const faceIndex = selectedFaceIndex;
+    if (!mesh || faceIndex === null) {
+      setMessage("Click a visible mesh face in the viewport first.");
+      return;
+    }
+    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    const position = source.getAttribute("position") as THREE.BufferAttribute;
+    const start = faceIndex * 3;
+    if (start + 2 >= position.count) {
+      source.dispose();
+      setMessage("The selected face is no longer available. Select it again.");
+      return;
+    }
+    const a = new THREE.Vector3().fromBufferAttribute(position, start);
+    const b = new THREE.Vector3().fromBufferAttribute(position, start + 1);
+    const d = new THREE.Vector3().fromBufferAttribute(position, start + 2);
+    const normal = new THREE.Triangle(a, b, d).getNormal(new THREE.Vector3()).normalize();
+    const offset = normal.clone().multiplyScalar(extrusionDistance);
+    const topA = a.clone().add(offset), topB = b.clone().add(offset), topD = d.clone().add(offset);
+    const values: number[] = [];
+    const uvSource = source.getAttribute("uv") as THREE.BufferAttribute | undefined;
+    const uvValues: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+      if (i >= start && i <= start + 2) continue;
+      values.push(position.getX(i), position.getY(i), position.getZ(i));
+      if (uvSource) uvValues.push(uvSource.getX(i), uvSource.getY(i));
+    }
+    const pushTri = (points: THREE.Vector3[], uvs?: number[][]) => {
+      points.forEach((p, index) => {
+        values.push(p.x, p.y, p.z);
+        if (uvSource) {
+          const uv = uvs?.[index] ?? [0, 0];
+          uvValues.push(uv[0], uv[1]);
+        }
+      });
+    };
+    const faceUvs = uvSource ? [0, 1, 2].map((i) => [uvSource.getX(start + i), uvSource.getY(start + i)]) : undefined;
+    if (faceUvs) {
+      const midAB = [(faceUvs[0][0] + faceUvs[1][0]) / 2, (faceUvs[0][1] + faceUvs[1][1]) / 2];
+      const midBD = [(faceUvs[1][0] + faceUvs[2][0]) / 2, (faceUvs[1][1] + faceUvs[2][1]) / 2];
+      const midDA = [(faceUvs[2][0] + faceUvs[0][0]) / 2, (faceUvs[2][1] + faceUvs[0][1]) / 2];
+      pushTri([topA, topB, topD], faceUvs);
+      pushTri([a, b, topB], [faceUvs[0], faceUvs[1], midBD]); pushTri([a, topB, topA], [faceUvs[0], midBD, faceUvs[0]]);
+      pushTri([b, d, topD], [faceUvs[1], faceUvs[2], midDA]); pushTri([b, topD, topB], [faceUvs[1], midDA, faceUvs[1]]);
+      pushTri([d, a, topA], [faceUvs[2], faceUvs[0], midAB]); pushTri([d, topA, topD], [faceUvs[2], midAB, faceUvs[2]]);
+    } else {
+      pushTri([topA, topB, topD]);
+      pushTri([a, b, topB]); pushTri([a, topB, topA]);
+      pushTri([b, d, topD]); pushTri([b, topD, topB]);
+      pushTri([d, a, topA]); pushTri([d, topA, topD]);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(values, 3));
+    if (uvSource) geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    mesh.geometry.dispose();
+    mesh.geometry = geometry;
+    setSelectedFaceIndex(null);
+    setVertexIndex(0);
+    setVertexCoords([values[0] || 0, values[1] || 0, values[2] || 0]);
+    setMessage("Selected triangular face extruded by " + extrusionDistance.toFixed(2) + " units. UVs were retained where available; normals and bounds recalculated.");
+  };
+
+  const generatePlanarUvs = () => {
+    const mesh = getEditableMesh();
+    if (!mesh) { setMessage("Select a mesh before generating UV coordinates."); return; }
+    const geometry = mesh.geometry;
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!position) { setMessage("Selected geometry has no vertex positions."); return; }
+    geometry.computeBoundingBox();
+    const bounds = geometry.boundingBox;
+    if (!bounds) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    const uv: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      if (uvProjection === "xy") uv.push((x - bounds.min.x) / Math.max(size.x, 1e-6), (y - bounds.min.y) / Math.max(size.y, 1e-6));
+      else if (uvProjection === "yz") uv.push((y - bounds.min.y) / Math.max(size.y, 1e-6), (z - bounds.min.z) / Math.max(size.z, 1e-6));
+      else uv.push((x - bounds.min.x) / Math.max(size.x, 1e-6), (z - bounds.min.z) / Math.max(size.z, 1e-6));
+    }
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geometry.attributes.uv.needsUpdate = true;
+    setMessage("Planar " + uvProjection.toUpperCase() + " UV coordinates generated for " + mesh.name + ". This is a basic projection, not a full UV unwrap.");
+  };
+
   const updateSelectedTransform = useCallback((axis: "x" | "y" | "z", property: "position" | "rotation" | "scale", value: number) => {
     const selected = selectedRef.current;
     if (!selected || !Number.isFinite(value)) return;
@@ -567,6 +733,33 @@ export default function ThreeDEditor() {
           <button onClick={() => loadVertex(vertexIndex)} style={toolStyle}>Read vertex</button>
         </div>
         <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Directly edits the selected mesh's position buffer by vertex index. Works on editable mesh geometry; imported grouped models use their first mesh. Edge-loop and face extrusion tools are not included yet.</p>
+      </div>
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>SCULPT BRUSH · LOCAL MESH DEFORMATION</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
+          <select aria-label="Sculpt brush mode" value={sculptMode} onChange={(event) => setSculptMode(event.target.value as "inflate" | "deflate" | "smooth")} style={{ background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 7, padding: 8 }}>
+            <option value="inflate">Inflate</option><option value="deflate">Deflate</option><option value="smooth">Smooth</option>
+          </select>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Radius <input aria-label="Sculpt brush radius" type="range" min="0.1" max="2.5" step="0.05" value={sculptRadius} onChange={(event) => setSculptRadius(Number(event.target.value))} /><span>{sculptRadius.toFixed(2)}</span></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Strength <input aria-label="Sculpt brush strength" type="range" min="0.05" max="1" step="0.05" value={sculptStrength} onChange={(event) => setSculptStrength(Number(event.target.value))} /><span>{sculptStrength.toFixed(2)}</span></label>
+          <button onClick={applySculptBrush} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Apply brush at selected vertex</button>
+        </div>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Choose a vertex above as the brush centre, then apply Inflate, Deflate or Smooth. This edits the selected mesh geometry locally; grouped imports use their first mesh.</p>
+      </div>
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#14111d" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>FACE EDIT · EXTRUSION & UV PROJECTION</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
+          <span style={{ color: "#aaa2b9", fontSize: 10 }}>{selectedFaceIndex === null ? "Click a mesh face in the viewport to select it." : "Selected triangle · face " + selectedFaceIndex}</span>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Extrusion <input aria-label="Face extrusion distance" type="range" min="0.05" max="2" step="0.05" value={extrusionDistance} onChange={(event) => setExtrusionDistance(Number(event.target.value))} /><span>{extrusionDistance.toFixed(2)}</span></label>
+          <button onClick={extrudeSelectedFace} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Extrude selected face</button>
+          <select aria-label="UV projection plane" value={uvProjection} onChange={(event) => setUvProjection(event.target.value as "xy" | "xz" | "yz")} style={{ background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 7, padding: 8 }}>
+            <option value="xy">XY projection</option><option value="xz">XZ projection</option><option value="yz">YZ projection</option>
+          </select>
+          <button onClick={generatePlanarUvs} style={toolStyle}>Generate planar UVs</button>
+        </div>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Face selection targets the triangle under your cursor. Set extrusion depth before applying; existing UVs are retained where available. Planar UV projection writes UV coordinates to the selected mesh. Full UV island packing and unwrap tools are not included.</p>
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
