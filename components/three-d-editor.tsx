@@ -22,6 +22,9 @@ export default function ThreeDEditor() {
   const selectedRef = useRef<THREE.Object3D | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const projectFileRef = useRef<HTMLInputElement>(null);
+  const historyRef = useRef<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [cameraFov, setCameraFov] = useState(45);
   const [objects, setObjects] = useState(0);
   const [selectedName, setSelectedName] = useState("");
   const [message, setMessage] = useState("Ready · add an object, select it, then transform your scene.");
@@ -44,6 +47,113 @@ export default function ThreeDEditor() {
   const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
   const [extrusionDistance, setExtrusionDistance] = useState(0.35);
   const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
+
+  const makeHistorySnapshot = useCallback(() => {
+    const scene = sceneRef.current;
+    if (!scene) return "";
+    const snapshot = new THREE.Scene();
+    scene.children.forEach((child) => {
+      if (child instanceof THREE.GridHelper || child instanceof THREE.Light || child === transformRef.current?.getHelper() || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
+      snapshot.add(child.clone(true));
+    });
+    return JSON.stringify(snapshot.toJSON());
+  }, []);
+
+  const captureHistory = useCallback(() => {
+    const snapshot = makeHistorySnapshot();
+    if (!snapshot) return;
+    const history = historyRef.current;
+    history.undo.push(snapshot);
+    if (history.undo.length > 50) history.undo.shift();
+    history.redo = [];
+    setHistoryVersion((version) => version + 1);
+  }, [makeHistorySnapshot]);
+
+  const restoreHistorySnapshot = useCallback((serialized: string) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    try {
+      const restored = new THREE.ObjectLoader().parse(JSON.parse(serialized));
+      const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && child !== transformRef.current?.getHelper() && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
+      removable.forEach((child) => {
+        scene.remove(child);
+        child.traverse((item) => {
+          if (item instanceof THREE.Mesh) {
+            item.geometry.dispose();
+            const materials = Array.isArray(item.material) ? item.material : [item.material];
+            materials.forEach((material) => material.dispose());
+          }
+        });
+      });
+      restored.children.slice().forEach((child) => scene.add(child));
+      const meshes: THREE.Object3D[] = [];
+      restored.children.forEach((child) => child.traverse((item) => { if (item instanceof THREE.Mesh) meshes.push(item); }));
+      const first = restored.children[0] ?? null;
+      selectedRef.current = first;
+      if (first) transformRef.current?.attach(first); else transformRef.current?.detach();
+      setSelectedName(first?.name || "");
+      setObjects(meshes.length);
+      setSelectedFaceIndex(null);
+      setSceneRevision((revision) => revision + 1);
+      setMessage("Scene history restored.");
+    } catch {
+      setMessage("Could not restore this history step.");
+    }
+  }, []);
+
+  const undo = useCallback(() => {
+    const history = historyRef.current;
+    if (!history.undo.length) return;
+    const current = makeHistorySnapshot();
+    if (current) history.redo.push(current);
+    const previous = history.undo.pop();
+    if (previous) restoreHistorySnapshot(previous);
+    setHistoryVersion((version) => version + 1);
+    setMessage("Undo completed.");
+  }, [makeHistorySnapshot, restoreHistorySnapshot]);
+
+  const redo = useCallback(() => {
+    const history = historyRef.current;
+    if (!history.redo.length) return;
+    const current = makeHistorySnapshot();
+    if (current) history.undo.push(current);
+    const next = history.redo.pop();
+    if (next) restoreHistorySnapshot(next);
+    setHistoryVersion((version) => version + 1);
+    setMessage("Redo completed.");
+  }, [makeHistorySnapshot, restoreHistorySnapshot]);
+
+  const setCameraView = useCallback((view: "perspective" | "front" | "back" | "left" | "right" | "top") => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    const target = controls.target.clone();
+    const distance = Math.max(camera.position.distanceTo(target), 5);
+    const offsets: Record<typeof view, THREE.Vector3> = {
+      perspective: new THREE.Vector3(5, 4, 7),
+      front: new THREE.Vector3(0, 0, distance),
+      back: new THREE.Vector3(0, 0, -distance),
+      left: new THREE.Vector3(-distance, 0, 0),
+      right: new THREE.Vector3(distance, 0, 0),
+      top: new THREE.Vector3(0, distance, 0.001),
+    };
+    camera.position.copy(target).add(offsets[view]);
+    camera.up.set(0, 1, 0);
+    if (view === "top") camera.up.set(0, 0, -1);
+    camera.lookAt(target);
+    controls.target.copy(target);
+    controls.update();
+    setMessage(view[0].toUpperCase() + view.slice(1) + " camera view.");
+  }, []);
+
+  const updateCameraFov = useCallback((value: number) => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    const next = THREE.MathUtils.clamp(value, 20, 90);
+    camera.fov = next;
+    camera.updateProjectionMatrix();
+    setCameraFov(next);
+  }, []);
 
   useEffect(() => {
     const renderer = rendererRef.current;
@@ -87,7 +197,7 @@ export default function ThreeDEditor() {
       position.needsUpdate = true;
       geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
     };
-    const down = (event: PointerEvent) => { if (event.button !== 0) return; painting = true; controls.enabled = false; renderer.domElement.setPointerCapture?.(event.pointerId); paint(event); };
+    const down = (event: PointerEvent) => { if (event.button !== 0) return; captureHistory(); painting = true; controls.enabled = false; renderer.domElement.setPointerCapture?.(event.pointerId); paint(event); };
     const move = (event: PointerEvent) => { if (painting) paint(event); };
     const up = () => { painting = false; controls.enabled = true; };
     renderer.domElement.addEventListener("pointerdown",down); renderer.domElement.addEventListener("pointermove",move);
@@ -118,7 +228,7 @@ export default function ThreeDEditor() {
     controls.target.set(0, 0.8, 0);
     const transform = new TransformControls(camera, renderer.domElement);
     transform.setMode("translate");
-    transform.addEventListener("dragging-changed", (event) => { controls.enabled = !event.value; });
+    transform.addEventListener("dragging-changed", (event) => { controls.enabled = !event.value; if (event.value) captureHistory(); });
     scene.add(transform.getHelper());
     scene.add(new THREE.HemisphereLight(0xded5ff, 0x242033, 2.1));
     const key = new THREE.DirectionalLight(0xffffff, 3.2);
@@ -213,6 +323,7 @@ export default function ThreeDEditor() {
   const addPrimitive = useCallback((kind: PrimitiveKind) => {
     const scene = sceneRef.current;
     if (!scene) return;
+    captureHistory();
     let geometry: THREE.BufferGeometry;
     if (kind === "sphere") geometry = new THREE.SphereGeometry(0.8, 48, 32);
     else if (kind === "cylinder") geometry = new THREE.CylinderGeometry(0.65, 0.65, 1.5, 48);
@@ -237,6 +348,7 @@ export default function ThreeDEditor() {
   const buildFromPrompt = useCallback(() => {
     const scene = sceneRef.current;
     if (!scene) return;
+    captureHistory();
     const idea = prompt.trim();
     if (!idea) { setMessage("Describe a 3D idea first."); return; }
     const words = idea.toLowerCase();
@@ -302,6 +414,7 @@ export default function ThreeDEditor() {
     const url = URL.createObjectURL(file);
     setMessage("Loading " + file.name + "…");
     new GLTFLoader().load(url, (gltf) => {
+      captureHistory();
       const model = gltf.scene;
       model.name = file.name;
       model.traverse((item) => { if (item instanceof THREE.Mesh) { item.castShadow = true; item.receiveShadow = true; } });
@@ -346,6 +459,7 @@ export default function ThreeDEditor() {
   const loadProject = useCallback(async (file?: File) => {
     if (!file) return;
     try {
+      captureHistory();
       const data = JSON.parse(await file.text());
       const payload = data?.format === "XELVYQ-3D" ? data.scene : data;
       if (!payload || typeof payload !== "object" || !payload.object) throw new Error("Invalid project");
@@ -399,6 +513,7 @@ export default function ThreeDEditor() {
   const updateSelectedMaterial = useCallback((next: { color?: string; roughness?: number; metalness?: number }) => {
     const selected = selectedRef.current;
     if (!selected) { setMessage("Select an object first to edit its material."); return; }
+    captureHistory();
     selected.traverse((item) => {
       if (!(item instanceof THREE.Mesh)) return;
       const mats = Array.isArray(item.material) ? item.material : [item.material];
@@ -436,6 +551,7 @@ export default function ThreeDEditor() {
     const mesh = getEditableMesh();
     const position = mesh?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
     if (!position || vertexIndex < 0 || vertexIndex >= position.count || !Number.isFinite(value)) return;
+    captureHistory();
     position.setXYZ(vertexIndex,
       axis === 0 ? value : position.getX(vertexIndex),
       axis === 1 ? value : position.getY(vertexIndex),
@@ -455,6 +571,7 @@ export default function ThreeDEditor() {
       setMessage("Select a mesh and a valid vertex before sculpting.");
       return;
     }
+    captureHistory();
     const geometry = mesh.geometry;
     const center = new THREE.Vector3(position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex));
     const radius = Math.max(0.01, sculptRadius);
@@ -524,6 +641,7 @@ export default function ThreeDEditor() {
       setMessage("Click a visible mesh face in the viewport first.");
       return;
     }
+    captureHistory();
     const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
     const position = source.getAttribute("position") as THREE.BufferAttribute;
     const start = faceIndex * 3;
@@ -587,6 +705,7 @@ export default function ThreeDEditor() {
   const generatePlanarUvs = () => {
     const mesh = getEditableMesh();
     if (!mesh) { setMessage("Select a mesh before generating UV coordinates."); return; }
+    captureHistory();
     const geometry = mesh.geometry;
     const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
     if (!position) { setMessage("Selected geometry has no vertex positions."); return; }
@@ -609,6 +728,7 @@ export default function ThreeDEditor() {
   const updateSelectedTransform = useCallback((axis: "x" | "y" | "z", property: "position" | "rotation" | "scale", value: number) => {
     const selected = selectedRef.current;
     if (!selected || !Number.isFinite(value)) return;
+    captureHistory();
     if (property === "rotation") selected.rotation[axis] = THREE.MathUtils.degToRad(value);
     else selected[property][axis] = value;
     selected.updateMatrixWorld(true);
@@ -669,6 +789,7 @@ export default function ThreeDEditor() {
 
   const deleteSelected = () => {
     const selected = selectedRef.current;
+    if (selected) captureHistory();
     if (!selected) { setMessage("Select an object first."); return; }
     transformRef.current?.detach();
     selected.parent?.remove(selected);
@@ -688,6 +809,7 @@ export default function ThreeDEditor() {
 
   const duplicateSelected = () => {
     const selected = selectedRef.current;
+    if (selected) captureHistory();
     if (!selected) { setMessage("Select an object first."); return; }
     const clone = selected.clone(true);
     clone.position.x += 1;
@@ -736,6 +858,7 @@ export default function ThreeDEditor() {
 
   const resetScene = () => {
     const scene = sceneRef.current;
+    if (scene && scene.children.some((child) => child instanceof THREE.Mesh && child.geometry.type !== "PlaneGeometry")) captureHistory();
     if (!scene) return;
     transformRef.current?.detach();
     const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && child !== transformRef.current?.getHelper() && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
@@ -770,6 +893,18 @@ export default function ThreeDEditor() {
           <button onClick={captureImage} style={toolStyle}><Camera size={14} /> Save PNG</button>
           <button onClick={resetScene} style={toolStyle}><RotateCcw size={14} /> Clear</button>
         </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539", background: "#15121e" }}>
+        <span style={{ color: "#aaa2b9", fontSize: 11, marginRight: 4 }}>HISTORY</span>
+        <button onClick={undo} disabled={historyRef.current.undo.length === 0} style={{ ...toolStyle, opacity: historyRef.current.undo.length ? 1 : .4 }} aria-label="Undo last edit">↶ Undo</button>
+        <button onClick={redo} disabled={historyRef.current.redo.length === 0} style={{ ...toolStyle, opacity: historyRef.current.redo.length ? 1 : .4 }} aria-label="Redo last edit">↷ Redo</button>
+        <span style={{ color: "#827b90", fontSize: 10 }}>{historyRef.current.undo.length} undo step(s) · {historyRef.current.redo.length} redo step(s)</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539", background: "#15121e" }}>
+        <span style={{ color: "#aaa2b9", fontSize: 11, marginRight: 4 }}>CAMERA</span>
+        {(["perspective", "front", "back", "left", "right", "top"] as const).map((view) => <button key={view} onClick={() => setCameraView(view)} style={toolStyle}>{view[0].toUpperCase() + view.slice(1)}</button>)}
+        <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Lens <input aria-label="Camera field of view" type="range" min="20" max="90" step="1" value={cameraFov} onChange={(event) => updateCameraFov(Number(event.target.value))} /><span>{cameraFov}°</span></label>
+        <button onClick={() => { updateCameraFov(45); setCameraView("perspective"); }} style={toolStyle}>Reset camera</button>
       </div>
       <div ref={hostRef} aria-label="Interactive 3D viewport. Drag to orbit, scroll to zoom, click an object to select it." style={{ height: "min(58vh,560px)", minHeight: 310, width: "100%", touchAction: "pan-y" }} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539" }}>
