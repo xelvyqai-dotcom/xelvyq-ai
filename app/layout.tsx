@@ -8,13 +8,14 @@ import SiteFooter from "../components/site-footer";
 import BrandIntro from "../components/brand-intro";
 
 const siteUrl = "https://www.xelvyqai.live";
+const brandTitle = "XELVYQ AI : THINK BEYOND.";
 const brandDescription =
   "XELVYQ AI is an AI-powered workspace for ideas, research, writing and building.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "XELVYQ AI",
+    default: brandTitle,
     template: "%s | XELVYQ AI",
   },
   description: brandDescription,
@@ -40,13 +41,13 @@ export const metadata: Metadata = {
     type: "website",
     url: siteUrl,
     siteName: "XELVYQ AI",
-    title: "XELVYQ AI",
+    title: brandTitle,
     description: brandDescription,
     locale: "en_US",
   },
   twitter: {
     card: "summary",
-    title: "XELVYQ AI",
+    title: brandTitle,
     description: brandDescription,
   },
   robots: {
