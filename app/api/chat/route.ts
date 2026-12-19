@@ -663,7 +663,7 @@ async function createOpenAIResponseStream(
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify(requestBody),
     cache: "no-store",
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(researchMode ? 25_000 : 12_000),
   });
   if (!upstream.ok) return new Response(null, { status: upstream.status || 502 });
   const result = await upstream.json() as {
@@ -748,7 +748,7 @@ async function createClaudeFallbackStream(
       max_tokens: Math.min(MAX_CLAUDE_MAX_TOKENS, Math.max(256, Number.parseInt(process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_CLAUDE_MAX_TOKENS), 10) || DEFAULT_CLAUDE_MAX_TOKENS)),
       stream: true,
       system: systemPrompt,
-      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }],
       messages: claudeMessages,
     }),
     cache: "no-store",
@@ -1021,19 +1021,14 @@ export async function POST(request: NextRequest) {
     if (researchMode) requestPayload.tools = [{ googleSearch: {} }];
     const payload = JSON.stringify(requestPayload);
 
-    // Use Search grounding on the preferred model only. If its model quota,
-    // model availability, or grounding quota is exhausted, continue with
-    // ordinary Gemini text generation on other supported models.
-    // First try Search grounding on the preferred model. If the project is
-    // on Gemini's free tier, Search grounding for Gemini 3+ can itself return
-    // RESOURCE_EXHAUSTED; immediately retry the SAME model without grounding
-    // so ordinary chat still works. Then try other Gemini chat models.
+    // Research requests must not silently fall back to ungrounded generation.
+    // If Gemini Search grounding is unavailable, allow the web-search-enabled
+    // Claude fallback to handle the research request instead.
     const modelAttempts = apiKey
-      ? [
-          { model: MODELS[0], useSearch: researchMode },
-          ...(researchMode ? [{ model: MODELS[0], useSearch: false }] : []),
-          ...MODELS.slice(1).map((model) => ({ model, useSearch: false })),
-        ].filter((attempt): attempt is { model: string; useSearch: boolean } => Boolean(attempt.model))
+      ? (researchMode
+          ? [{ model: MODELS[0], useSearch: true }]
+          : MODELS.map((model) => ({ model, useSearch: false })))
+          .filter((attempt): attempt is { model: string; useSearch: boolean } => Boolean(attempt.model))
       : [];
 
     // Keep each provider attempt bounded so weather lookup plus model failover
@@ -1091,7 +1086,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!upstream && openaiApiKey && [408, 429, 500, 502, 503, 504].includes(lastStatus)) {
+    // The chat-completions fallback has no web-search tool. Never use it for
+    // research requests, because that would return an ungrounded answer.
+    if (!researchMode && !upstream && openaiApiKey && [408, 429, 500, 502, 503, 504].includes(lastStatus)) {
       try {
         const openaiResponse = await createOpenAIFallbackStream(openaiApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
         if (openaiResponse.ok) return openaiResponse;
