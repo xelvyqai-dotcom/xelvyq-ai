@@ -40,6 +40,7 @@ export default function ThreeDEditor() {
   const [sculptRadius, setSculptRadius] = useState(0.8);
   const [sculptStrength, setSculptStrength] = useState(0.35);
   const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
+  const [extrusionDistance, setExtrusionDistance] = useState(0.35);
   const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
 
   useEffect(() => {
@@ -432,22 +433,43 @@ export default function ThreeDEditor() {
     const b = new THREE.Vector3().fromBufferAttribute(position, start + 1);
     const d = new THREE.Vector3().fromBufferAttribute(position, start + 2);
     const normal = new THREE.Triangle(a, b, d).getNormal(new THREE.Vector3()).normalize();
-    const offset = normal.clone().multiplyScalar(0.35);
+    const offset = normal.clone().multiplyScalar(extrusionDistance);
     const topA = a.clone().add(offset), topB = b.clone().add(offset), topD = d.clone().add(offset);
     const values: number[] = [];
+    const uvSource = source.getAttribute("uv") as THREE.BufferAttribute | undefined;
+    const uvValues: number[] = [];
     for (let i = 0; i < position.count; i++) {
       if (i >= start && i <= start + 2) continue;
       values.push(position.getX(i), position.getY(i), position.getZ(i));
+      if (uvSource) uvValues.push(uvSource.getX(i), uvSource.getY(i));
     }
-    const pushTri = (p: THREE.Vector3, q: THREE.Vector3, r: THREE.Vector3) => {
-      values.push(p.x,p.y,p.z,q.x,q.y,q.z,r.x,r.y,r.z);
+    const pushTri = (points: THREE.Vector3[], uvs?: number[][]) => {
+      points.forEach((p, index) => {
+        values.push(p.x, p.y, p.z);
+        if (uvSource) {
+          const uv = uvs?.[index] ?? [0, 0];
+          uvValues.push(uv[0], uv[1]);
+        }
+      });
     };
-    pushTri(topA, topB, topD);
-    pushTri(a, b, topB); pushTri(a, topB, topA);
-    pushTri(b, d, topD); pushTri(b, topD, topB);
-    pushTri(d, a, topA); pushTri(d, topA, topD);
+    const faceUvs = uvSource ? [0, 1, 2].map((i) => [uvSource.getX(start + i), uvSource.getY(start + i)]) : undefined;
+    if (faceUvs) {
+      const midAB = [(faceUvs[0][0] + faceUvs[1][0]) / 2, (faceUvs[0][1] + faceUvs[1][1]) / 2];
+      const midBD = [(faceUvs[1][0] + faceUvs[2][0]) / 2, (faceUvs[1][1] + faceUvs[2][1]) / 2];
+      const midDA = [(faceUvs[2][0] + faceUvs[0][0]) / 2, (faceUvs[2][1] + faceUvs[0][1]) / 2];
+      pushTri([topA, topB, topD], faceUvs);
+      pushTri([a, b, topB], [faceUvs[0], faceUvs[1], midBD]); pushTri([a, topB, topA], [faceUvs[0], midBD, faceUvs[0]]);
+      pushTri([b, d, topD], [faceUvs[1], faceUvs[2], midDA]); pushTri([b, topD, topB], [faceUvs[1], midDA, faceUvs[1]]);
+      pushTri([d, a, topA], [faceUvs[2], faceUvs[0], midAB]); pushTri([d, topA, topD], [faceUvs[2], midAB, faceUvs[2]]);
+    } else {
+      pushTri([topA, topB, topD]);
+      pushTri([a, b, topB]); pushTri([a, topB, topA]);
+      pushTri([b, d, topD]); pushTri([b, topD, topB]);
+      pushTri([d, a, topA]); pushTri([d, topA, topD]);
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(values, 3));
+    if (uvSource) geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
@@ -456,7 +478,7 @@ export default function ThreeDEditor() {
     setSelectedFaceIndex(null);
     setVertexIndex(0);
     setVertexCoords([values[0] || 0, values[1] || 0, values[2] || 0]);
-    setMessage("Selected triangular face extruded by 0.35 units. New side faces and normals generated.");
+    setMessage("Selected triangular face extruded by " + extrusionDistance.toFixed(2) + " units. UVs were retained where available; normals and bounds recalculated.");
   };
 
   const generatePlanarUvs = () => {
@@ -730,13 +752,14 @@ export default function ThreeDEditor() {
         <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>FACE EDIT · EXTRUSION & UV PROJECTION</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
           <span style={{ color: "#aaa2b9", fontSize: 10 }}>{selectedFaceIndex === null ? "Click a mesh face in the viewport to select it." : "Selected triangle · face " + selectedFaceIndex}</span>
+          <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 10 }}>Extrusion <input aria-label="Face extrusion distance" type="range" min="0.05" max="2" step="0.05" value={extrusionDistance} onChange={(event) => setExtrusionDistance(Number(event.target.value))} /><span>{extrusionDistance.toFixed(2)}</span></label>
           <button onClick={extrudeSelectedFace} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700 }}>Extrude selected face</button>
           <select aria-label="UV projection plane" value={uvProjection} onChange={(event) => setUvProjection(event.target.value as "xy" | "xz" | "yz")} style={{ background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 7, padding: 8 }}>
             <option value="xy">XY projection</option><option value="xz">XZ projection</option><option value="yz">YZ projection</option>
           </select>
           <button onClick={generatePlanarUvs} style={toolStyle}>Generate planar UVs</button>
         </div>
-        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Face selection targets the triangle under your cursor. Extrusion creates new geometry; planar UV projection writes UV coordinates to the selected mesh. Full UV island packing and unwrap tools are not included.</p>
+        <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Face selection targets the triangle under your cursor. Set extrusion depth before applying; existing UVs are retained where available. Planar UV projection writes UV coordinates to the selected mesh. Full UV island packing and unwrap tools are not included.</p>
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
