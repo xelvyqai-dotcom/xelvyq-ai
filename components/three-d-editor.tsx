@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles, Copy, Trash2, Move, Rotate3D, Scaling, Camera, Focus } from "lucide-react";
 
-type PrimitiveKind = "box" | "sphere" | "cylinder" | "torus";
+type PrimitiveKind = "box" | "sphere" | "cylinder" | "torus" | "cone" | "plane";
 type TransformMode = "translate" | "rotate" | "scale";
 
 export default function ThreeDEditor() {
@@ -27,6 +27,8 @@ export default function ThreeDEditor() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TransformMode>("translate");
   const [prompt, setPrompt] = useState("");
+  const [roughness, setRoughness] = useState(0.3);
+  const [metalness, setMetalness] = useState(0.42);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -144,8 +146,10 @@ export default function ThreeDEditor() {
     if (kind === "sphere") geometry = new THREE.SphereGeometry(0.8, 48, 32);
     else if (kind === "cylinder") geometry = new THREE.CylinderGeometry(0.65, 0.65, 1.5, 48);
     else if (kind === "torus") geometry = new THREE.TorusGeometry(0.7, 0.24, 20, 64);
+    else if (kind === "cone") geometry = new THREE.ConeGeometry(0.75, 1.5, 48);
+    else if (kind === "plane") geometry = new THREE.PlaneGeometry(1.6, 1.6, 1, 1);
     else geometry = new THREE.BoxGeometry(1.35, 1.35, 1.35);
-    const material = new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.3 });
+    const material = new THREE.MeshStandardMaterial({ color, metalness, roughness, side: kind === "plane" ? THREE.DoubleSide : THREE.FrontSide });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.position.set((Math.random() - 0.5) * 2.2, 0.8, (Math.random() - 0.5) * 2.2);
@@ -156,7 +160,7 @@ export default function ThreeDEditor() {
     setSelectedName(mesh.name);
     setObjects((count) => count + 1);
     setMessage(mesh.name + " added and selected.");
-  }, [color, objects]);
+  }, [color, objects, metalness, roughness]);
 
   const buildFromPrompt = useCallback(() => {
     const scene = sceneRef.current;
@@ -264,6 +268,36 @@ export default function ThreeDEditor() {
     } catch {
       setMessage("Export failed. Check the imported model and try again.");
     } finally { setBusy(false); }
+  }, []);
+
+
+  const updateSelectedMaterial = useCallback((next: { color?: string; roughness?: number; metalness?: number }) => {
+    const selected = selectedRef.current;
+    if (!selected) { setMessage("Select an object first to edit its material."); return; }
+    selected.traverse((item) => {
+      if (!(item instanceof THREE.Mesh)) return;
+      const mats = Array.isArray(item.material) ? item.material : [item.material];
+      mats.forEach((mat) => {
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          if (next.color) mat.color.set(next.color);
+          if (next.roughness !== undefined) mat.roughness = next.roughness;
+          if (next.metalness !== undefined) mat.metalness = next.metalness;
+          mat.needsUpdate = true;
+        }
+      });
+    });
+    if (next.color) setColor(next.color);
+    if (next.roughness !== undefined) setRoughness(next.roughness);
+    if (next.metalness !== undefined) setMetalness(next.metalness);
+    setMessage("Selected object's material updated.");
+  }, []);
+
+  const updateSelectedTransform = useCallback((axis: "x" | "y" | "z", property: "position" | "rotation" | "scale", value: number) => {
+    const selected = selectedRef.current;
+    if (!selected || !Number.isFinite(value)) return;
+    if (property === "rotation") selected.rotation[axis] = THREE.MathUtils.degToRad(value);
+    else selected[property][axis] = value;
+    selected.updateMatrixWorld(true);
   }, []);
 
   const changeMode = (next: TransformMode) => {
@@ -377,6 +411,8 @@ export default function ThreeDEditor() {
         <button onClick={() => addPrimitive("sphere")} style={toolStyle}><Circle size={14} /> Sphere</button>
         <button onClick={() => addPrimitive("cylinder")} style={toolStyle}>Cylinder</button>
         <button onClick={() => addPrimitive("torus")} style={toolStyle}>Torus</button>
+        <button onClick={() => addPrimitive("cone")} style={toolStyle}>Cone</button>
+        <button onClick={() => addPrimitive("plane")} style={toolStyle}>Plane</button>
         <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 11 }}>New material <input aria-label="New object material color" type="color" value={color} onChange={(event) => setColor(event.target.value)} style={{ width: 30, height: 26, border: 0, padding: 0, background: "transparent" }} /></label>
       </div>
       <div style={{ padding: "15px 16px", borderTop: "1px solid #2b2539", background: "linear-gradient(100deg,#191426,#111019)" }}>
@@ -396,6 +432,31 @@ export default function ThreeDEditor() {
         <button onClick={deleteSelected} style={toolStyle}><Trash2 size={14} /> Delete</button>
         <button onClick={focusSelected} style={toolStyle}><Focus size={14} /> Focus</button>
         <span style={{ marginLeft: "auto", color: selectedName ? "#d9caff" : "#827b90", fontSize: 11 }}>{selectedName ? "Selected: " + selectedName : "No object selected"}</span>
+      </div>
+
+      <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 14, background: "#100e17" }}>
+        <div>
+          <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>OBJECT TRANSFORM · XYZ</div>
+          {(["position", "rotation", "scale"] as const).map((property) => (
+            <div key={property} style={{ display: "grid", gridTemplateColumns: "58px repeat(3,1fr)", gap: 6, alignItems: "center", marginBottom: 7 }}>
+              <span style={{ color: "#aaa2b9", fontSize: 10, textTransform: "capitalize" }}>{property}</span>
+              {(["x", "y", "z"] as const).map((axis) => (
+                <label key={axis} style={{ display: "flex", alignItems: "center", gap: 4, color: "#827b90", fontSize: 10 }}>
+                  {axis.toUpperCase()}
+                  <input aria-label={property + " " + axis} type="number" step={property === "rotation" ? 5 : 0.1} defaultValue={property === "scale" ? 1 : 0} onChange={(event) => updateSelectedTransform(axis, property, Number(event.target.value))} style={{ width: "100%", minWidth: 0, background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 6, padding: "6px 4px" }} />
+                </label>
+              ))}
+            </div>
+          ))}
+          <p style={{ color: "#716980", fontSize: 10, margin: "5px 0 0" }}>Enter values to set the selected object's coordinates. Rotation uses degrees.</p>
+        </div>
+        <div>
+          <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>MATERIAL EDITOR</div>
+          <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#aaa2b9", fontSize: 11, marginBottom: 10 }}>Base color <input aria-label="Selected material color" type="color" value={color} onChange={(event) => updateSelectedMaterial({ color: event.target.value })} style={{ width: 34, height: 25, border: 0, background: "transparent" }} /></label>
+          <label style={{ display: "grid", gridTemplateColumns: "75px 1fr 32px", gap: 8, alignItems: "center", color: "#aaa2b9", fontSize: 11, marginBottom: 10 }}>Roughness <input aria-label="Material roughness" type="range" min="0" max="1" step="0.01" value={roughness} onChange={(event) => updateSelectedMaterial({ roughness: Number(event.target.value) })} /><span>{roughness.toFixed(2)}</span></label>
+          <label style={{ display: "grid", gridTemplateColumns: "75px 1fr 32px", gap: 8, alignItems: "center", color: "#aaa2b9", fontSize: 11 }}>Metalness <input aria-label="Material metalness" type="range" min="0" max="1" step="0.01" value={metalness} onChange={(event) => updateSelectedMaterial({ metalness: Number(event.target.value) })} /><span>{metalness.toFixed(2)}</span></label>
+          <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Material changes apply to the selected mesh or imported model.</p>
+        </div>
       </div>
       <div role="status" aria-live="polite" style={{ padding: "10px 16px", background: "#0d0c13", color: "#a8a0b7", fontSize: 11, lineHeight: 1.5 }}><Sparkles size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 7 }} />{message} Orbit · zoom · pan · click to select.</div>
     </section>
