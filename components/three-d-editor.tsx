@@ -42,6 +42,8 @@ export default function ThreeDEditor() {
   const [selectedFaceIndex, setSelectedFaceIndex] = useState<number | null>(null);
   const [extrusionDistance, setExtrusionDistance] = useState(0.35);
   const [uvProjection, setUvProjection] = useState<"xy" | "xz" | "yz">("xz");
+  const meshHistoryRef = useRef<Array<{ meshUuid: string; geometry: THREE.BufferGeometry }>>([]);
+  const [undoCount, setUndoCount] = useState(0);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -322,6 +324,36 @@ export default function ThreeDEditor() {
     selected.traverse((item) => { if (!mesh && item instanceof THREE.Mesh && item.geometry.getAttribute("position")) mesh = item; });
     return mesh;
   };
+  const saveMeshSnapshot = (mesh: THREE.Mesh) => {
+    meshHistoryRef.current.push({ meshUuid: mesh.uuid, geometry: mesh.geometry.clone() });
+    if (meshHistoryRef.current.length > 20) meshHistoryRef.current.shift()?.geometry.dispose();
+    setUndoCount(meshHistoryRef.current.length);
+  };
+
+  const undoMeshEdit = () => {
+    const snapshot = meshHistoryRef.current.pop();
+    if (!snapshot) { setMessage("There are no mesh edits to undo."); return; }
+    const candidate = sceneRef.current?.getObjectByProperty("uuid", snapshot.meshUuid);
+    if (!(candidate instanceof THREE.Mesh)) {
+      snapshot.geometry.dispose();
+      setUndoCount(meshHistoryRef.current.length);
+      setMessage("The mesh for this edit is no longer in the scene.");
+      return;
+    }
+    const target = candidate;
+    const oldGeometry = target.geometry;
+    target.geometry = snapshot.geometry;
+    oldGeometry.dispose();
+    target.geometry.computeVertexNormals();
+    target.geometry.computeBoundingBox();
+    target.geometry.computeBoundingSphere();
+    const position = target.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (position && vertexIndex < position.count) setVertexCoords([position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex)]);
+    setUndoCount(meshHistoryRef.current.length);
+    setSceneRevision((n) => n + 1);
+    setMessage("Undid the last mesh geometry edit.");
+  };
+
   const loadVertex = (index: number) => {
     const mesh = getEditableMesh();
     const position = mesh?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
@@ -333,6 +365,7 @@ export default function ThreeDEditor() {
     const mesh = getEditableMesh();
     const position = mesh?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
     if (!position || vertexIndex < 0 || vertexIndex >= position.count || !Number.isFinite(value)) return;
+    saveMeshSnapshot(mesh!);
     position.setXYZ(vertexIndex,
       axis === 0 ? value : position.getX(vertexIndex),
       axis === 1 ? value : position.getY(vertexIndex),
@@ -352,6 +385,7 @@ export default function ThreeDEditor() {
       setMessage("Select a mesh and a valid vertex before sculpting.");
       return;
     }
+    saveMeshSnapshot(mesh);
     const geometry = mesh.geometry;
     const center = new THREE.Vector3(position.getX(vertexIndex), position.getY(vertexIndex), position.getZ(vertexIndex));
     const radius = Math.max(0.01, sculptRadius);
@@ -421,6 +455,7 @@ export default function ThreeDEditor() {
       setMessage("Click a visible mesh face in the viewport first.");
       return;
     }
+    saveMeshSnapshot(mesh);
     const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
     const position = source.getAttribute("position") as THREE.BufferAttribute;
     const start = faceIndex * 3;
@@ -484,6 +519,7 @@ export default function ThreeDEditor() {
   const generatePlanarUvs = () => {
     const mesh = getEditableMesh();
     if (!mesh) { setMessage("Select a mesh before generating UV coordinates."); return; }
+    saveMeshSnapshot(mesh);
     const geometry = mesh.geometry;
     const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
     if (!position) { setMessage("Selected geometry has no vertex positions."); return; }
@@ -722,7 +758,7 @@ export default function ThreeDEditor() {
 
 
       <div style={{ padding: "14px 16px", borderTop: "1px solid #2b2539", background: "#100e17" }}>
-        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700, marginBottom: 9 }}>MESH EDIT · VERTEX MODE</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 9, flexWrap: "wrap" }}><div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1, fontWeight: 700 }}>MESH EDIT · VERTEX MODE</div><button onClick={undoMeshEdit} disabled={undoCount === 0} style={{ ...toolStyle, opacity: undoCount === 0 ? .45 : 1 }} title="Undo the most recent mesh geometry edit">↶ Undo mesh edit ({undoCount})</button></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "end" }}>
           <label style={{ color: "#aaa2b9", fontSize: 10, display: "grid", gap: 5 }}>Vertex index
             <input aria-label="Vertex index" type="number" min="0" step="1" value={vertexIndex} onChange={(event) => loadVertex(Number(event.target.value))} style={{ width: 100, background: "#1a1724", color: "#eee7ff", border: "1px solid #45395c", borderRadius: 6, padding: 8 }} />
