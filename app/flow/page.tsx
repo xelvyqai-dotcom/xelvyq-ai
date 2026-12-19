@@ -10,56 +10,91 @@ type Plan = { title: string; outcome: string; steps: Omit<Step, "status">[]; ris
 const examples = ["Research a market and create a launch strategy", "Build a complete brand identity and content calendar", "Analyze a business idea and produce an investor-ready plan", "Plan and write a high-converting product campaign"];
 
 async function askAI(prompt: string) {
-  // The chat API enforces an 8,000-character limit per message. Keep a margin
-  // so serialization and metadata cannot push a step over that limit.
-  if (prompt.length > 7800) {
+  // FLOW has its own generous budget, while staying below the chat API limit.
+  if (prompt.length > 28_000) {
     throw new Error("This workflow step is too large to send safely. Reduce its instructions or context and try again.");
   }
+
   const body = new FormData();
   body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
   body.append("research", "true");
   body.append("responseStyle", "Detailed");
   body.append("language", "English");
-  const response = await fetch("/api/chat", { method: "POST", body });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || "XELVYQ AI couldn't complete this step.");
+
+  let response: Response | null = null;
+  let lastError = "XELVYQ FLOW couldn't complete this step.";
+  // A single bounded retry helps recover from transient network/provider errors.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 48_000);
+    try {
+      response = await fetch("/api/chat", { method: "POST", body, signal: controller.signal, cache: "no-store" });
+      if (response.ok) break;
+      const data = await response.json().catch(() => ({}));
+      lastError = data.error || lastError;
+      const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+      if (!retryable || attempt === 1) throw new Error(lastError);
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") lastError = "This workflow step timed out. Retry the step; your completed steps are preserved.";
+      else if (error instanceof Error) lastError = error.message;
+      if (attempt === 1 || (response && ![408, 429, 500, 502, 503, 504].includes(response.status))) {
+        throw new Error(lastError);
+      }
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 650 * (attempt + 1)));
   }
+
+  if (!response?.ok) throw new Error(lastError);
   if (!response.body) throw new Error("Streaming is unavailable in this browser.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "", output = "";
   const sources = new Map<string, string>();
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-    const events = buffer.split("\n\n"); buffer = events.pop() || "";
-    for (const event of events) {
-      const dataLine = event.split("\n").find(line => line.startsWith("data:"));
-      if (!dataLine) continue;
-      const raw = dataLine.slice(5).trim();
-      if (!raw || raw === "[DONE]") continue;
-      try {
-        const chunk = JSON.parse(raw);
-        output += chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
-        const grounding = chunk?.candidates?.[0]?.groundingMetadata?.groundingChunks;
-        if (Array.isArray(grounding)) for (const item of grounding) {
-          const uri = item?.web?.uri;
-          if (typeof uri === "string" && uri.startsWith("https://")) sources.set(uri, typeof item.web.title === "string" ? item.web.title : uri);
+
+  const consumeEvent = (event: string) => {
+    const dataLines = event.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trim());
+    if (!dataLines.length) return;
+    const raw = dataLines.join("\n");
+    if (!raw || raw === "[DONE]") return;
+    try {
+      const chunk = JSON.parse(raw);
+      output += chunk?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+      const grounding = chunk?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+      if (Array.isArray(grounding)) for (const item of grounding) {
+        const uri = item?.web?.uri;
+        if (typeof uri === "string" && uri.startsWith("https://")) {
+          sources.set(uri, typeof item.web.title === "string" ? item.web.title : uri);
         }
-      } catch { /* Wait for the next complete stream event. */ }
+      }
+    } catch { /* Ignore keepalives and incomplete events; process the final buffer below. */ }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const events = buffer.split("\n\n");
+      buffer = events.pop() || "";
+      for (const event of events) consumeEvent(event);
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) consumeEvent(buffer);
+  } finally {
+    reader.releaseLock();
   }
+
   const answer = output.trim();
+  if (!answer) throw new Error("The AI returned an empty result for this workflow step. Retry this step; completed work is preserved.");
   const retrievedAt = new Date().toISOString();
   if (sources.size) {
     const sourceList = [...sources.entries()].slice(0, 12).map(([url, title], index) => (index + 1) + ". " + title + " — " + url).join("\n");
     return answer + "\n\nLIVE RESEARCH SOURCES\nRetrieved by XELVYQ FLOW: " + retrievedAt + " (UTC)\n" + sourceList + "\n\nFreshness note: Powered by live market research and current data sources, with source links and retrieval timestamps. Market prices are subject to provider availability and update frequency; tick-by-tick pricing requires a dedicated real-time market-data feed.";
   }
-  return answer + "\n\nLIVE RESEARCH STATUS\nWeb research was requested at " + retrievedAt + " (UTC), but this response contained no verifiable source links. Treat current figures as unverified, not live market data."
+  return answer + "\n\nLIVE RESEARCH STATUS\nWeb research was requested at " + retrievedAt + " (UTC), but this response contained no verifiable source links. Treat current figures as unverified, not live market data.";
 }
-
 function parsePlan(raw: string): Plan {
   const cleaned = raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
   const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
@@ -121,7 +156,7 @@ export default function FlowPage() {
         // Carry only compact excerpts of the three most recent completed steps.
         // This prevents accumulated outputs from exceeding the chat API's 8,000-char limit.
         const prior = nextSteps.slice(0, i).filter(s => s.status === "done").slice(-3)
-          .map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT EXCERPT:\n${(s.output || "").slice(0, 900)}`).join("\n\n");
+          .map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT EXCERPT:\n${(s.output || "").slice(0, 1600)}`).join("\n\n");
         const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Use the connected live web-search capability for this step. Prioritise recent credible primary sources and current official data. Include source URLs, publication or update dates where available, and a retrieval timestamp. Distinguish live observations, delayed quotes, estimates, forecasts and historical reports. Never present an old report as current. If freshness cannot be verified, say so clearly. Tick-by-tick prices require a licensed real-time market-data API; do not fabricate one. Do not claim to have changed external systems.\nOVERALL GOAL: ${goal.slice(0, 1200)}\nFINAL OUTCOME: ${plan.outcome.slice(0, 800)}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose.slice(0, 500)}\nINSTRUCTIONS: ${nextSteps[i].instruction.slice(0, 1800)}\nPRIOR STEP OUTPUT EXCERPTS (most recent first):\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
         if (!output.trim()) throw new Error(`Step "${nextSteps[i].title}" returned an empty result. Retry this step.`);
         nextSteps[i] = { ...nextSteps[i], status: "done", output };
