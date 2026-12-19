@@ -1,0 +1,24 @@
+name: Blender Render Worker
+
+on:
+  pull_request:
+    paths:
+      - "workers/blender-render/**"
+      - ".github/workflows/blender-render-worker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/blender-render/**"
+      - ".github/workflows/blender-render-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Blender worker container
+        run: docker build -t xelvyq-blender-render:test workers/blender-render
