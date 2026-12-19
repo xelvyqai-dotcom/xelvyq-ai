@@ -101,7 +101,7 @@ function parsePlan(raw: string): Plan {
   if (start < 0 || end < start) throw new Error("The workflow plan was not returned in the expected format. Try again.");
   const value = JSON.parse(cleaned.slice(start, end + 1)) as Plan;
   if (typeof value.title !== "string" || !value.title.trim() || typeof value.outcome !== "string" || !value.outcome.trim() || !Array.isArray(value.steps) || value.steps.length < 2) throw new Error("The AI returned an incomplete workflow. Please regenerate it.");
-  const steps = value.steps.slice(0, 8).map(step => ({
+  const steps = value.steps.slice(0, 9).map(step => ({
     title: String(step.title || "").trim().slice(0, 120),
     purpose: String(step.purpose || "").trim().slice(0, 500),
     instruction: String(step.instruction || "").trim().slice(0, 1800),
@@ -130,7 +130,7 @@ export default function FlowPage() {
     if (context.trim().length > 2000) { setError("Please keep project context under 2,000 characters."); return; }
     setBusy(true); setError(""); setPlan(null); setSteps([]); setActive(-1); setCompleted(false); setPaused(false);
     try {
-      const raw = await askAI(`You are XELVYQ FLOW, a meticulous multi-step AI workflow planner. Turn the user's goal into a practical execution plan. Return ONLY valid JSON with this exact shape: {"title":"short workflow name","outcome":"specific final deliverable","steps":[{"title":"action title","purpose":"why this step matters","instruction":"detailed self-contained instruction for the execution agent","approvalRequired":false}],"risks":["risk and mitigation"]}. Create 4 to 8 sequential steps. Each step must produce a concrete output that the next step can use. Include research, planning, creation, quality review and final packaging when relevant. Mark approvalRequired true only for actions that would send, publish, spend money, modify an external account, or disclose private data; never perform those actions automatically. Use connected live web search for research steps. Prioritise current primary sources and include source URLs, publication or update dates, and the retrieval timestamp. Separate current facts from historical reports, estimates, forecasts and assumptions. Do not invent facts, source links, or completed external actions. If search cannot verify freshness, label the information as unverified or historical. Goal: ${goal.trim()}\nAdditional context: ${context.trim() || "None provided"}`);
+      const raw = await askAI(`You are XELVYQ FLOW, a meticulous multi-step AI workflow planner. Turn the user's goal into a practical execution plan. Return ONLY valid JSON with this exact shape: {"title":"short workflow name","outcome":"specific final deliverable","steps":[{"title":"action title","purpose":"why this step matters","instruction":"detailed self-contained instruction for the execution agent","approvalRequired":false}],"risks":["risk and mitigation"]}. Create 5 to 9 sequential steps for substantial goals (use fewer only for genuinely simple goals). Each step must have a measurable deliverable and a clear hand-off to the next step. Include discovery, evidence gathering, strategy, execution, an explicit independent quality-assurance/revision step, and final packaging. Make QA test earlier deliverables against the user goal, factual accuracy, completeness, consistency, usability and risks; require corrections before final packaging. Mark approvalRequired true only for actions that would send, publish, spend money, modify an external account, or disclose private data; never perform those actions automatically. Use connected live web search for research steps. Prioritise current primary sources and include source URLs, publication or update dates, and the retrieval timestamp. Separate current facts from historical reports, estimates, forecasts and assumptions. Do not invent facts, source links, or completed external actions. If search cannot verify freshness, label the information as unverified or historical. Goal: ${goal.trim()}\nAdditional context: ${context.trim() || "None provided"}`);
       const parsed = parsePlan(raw);
       setPlan(parsed);
       setSteps(parsed.steps.map(step => ({ ...step, status: "queued" })));
@@ -153,11 +153,11 @@ export default function FlowPage() {
           break;
         }
         nextSteps[i] = { ...nextSteps[i], status: "running" }; setSteps([...nextSteps]);
-        // Carry only compact excerpts of the three most recent completed steps.
-        // This prevents accumulated outputs from exceeding the chat API's 8,000-char limit.
-        const prior = nextSteps.slice(0, i).filter(s => s.status === "done").slice(-3)
-          .map((s, n) => `STEP ${n + 1}: ${s.title}\nOUTPUT EXCERPT:\n${(s.output || "").slice(0, 1600)}`).join("\n\n");
-        const output = await askAI(`You are the execution engine for XELVYQ FLOW. Complete only the current workflow step as a careful expert. Be specific, useful and structured. Use the connected live web-search capability for this step. Prioritise recent credible primary sources and current official data. Include source URLs, publication or update dates where available, and a retrieval timestamp. Distinguish live observations, delayed quotes, estimates, forecasts and historical reports. Never present an old report as current. If freshness cannot be verified, say so clearly. Tick-by-tick prices require a licensed real-time market-data API; do not fabricate one. Do not claim to have changed external systems.\nOVERALL GOAL: ${goal.slice(0, 1200)}\nFINAL OUTCOME: ${plan.outcome.slice(0, 800)}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose.slice(0, 500)}\nINSTRUCTIONS: ${nextSteps[i].instruction.slice(0, 1800)}\nPRIOR STEP OUTPUT EXCERPTS (most recent first):\n${prior || "This is the first step."}\nReturn the concrete deliverable for this step, ready for the next step to use.`);
+        // Carry the four most recent completed deliverables with bounded excerpts.
+        // This preserves useful working context without sending the full transcript.
+        const prior = nextSteps.slice(0, i).filter(s => s.status === "done").slice(-4)
+          .map((s, n) => `PRIOR DELIVERABLE ${n + 1}: ${s.title}\n${(s.output || "").slice(0, 2400)}`).join("\n\n");
+        const output = await askAI(`You are XELVYQ FLOW: an expert execution engine, not a generic suggestion generator. Complete only the current step and produce a substantial, directly usable deliverable. Think through dependencies, constraints and edge cases before writing. Use the connected live web-search capability whenever facts may have changed or research is requested. Prioritise recent credible primary sources and current official data. Include source URLs, publication or update dates where available, and a retrieval timestamp. Distinguish live observations, delayed quotes, estimates, forecasts and historical reports. Never present an old report as current. If freshness cannot be verified, say so clearly. Tick-by-tick prices require a licensed real-time market-data API; do not fabricate one. Do not claim to have changed external systems. Do not hide uncertainty. Separate verified facts, reasoned analysis and recommendations. Before returning, run a quality-control pass: check that the deliverable answers the exact instruction, is internally consistent, contains no invented data or citations, respects constraints, identifies assumptions and risks, and is actionable for the next step. Correct weaknesses before presenting the final deliverable. Use clear headings, concise tables or numbered actions where they improve usability.\nOVERALL GOAL: ${goal.slice(0, 1200)}\nFINAL OUTCOME: ${plan.outcome.slice(0, 800)}\nCURRENT STEP: ${nextSteps[i].title}\nPURPOSE: ${nextSteps[i].purpose.slice(0, 500)}\nINSTRUCTIONS: ${nextSteps[i].instruction.slice(0, 1800)}\nPRIOR STEP DELIVERABLES (most recent first):\n${prior || "This is the first step."}\nReturn the finished deliverable, then add a short "Quality check" section listing what you verified and any remaining limitations. Make the output useful as direct input to the next step.`);
         if (!output.trim()) throw new Error(`Step "${nextSteps[i].title}" returned an empty result. Retry this step.`);
         nextSteps[i] = { ...nextSteps[i], status: "done", output };
         setSteps([...nextSteps]);
@@ -183,9 +183,9 @@ export default function FlowPage() {
   return <main style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 50% -15%, #172b50 0%, #090d18 48%, #070a12 100%)", color: "#f4f6fb", padding: "24px clamp(16px,4vw,56px) 64px", fontFamily: "Arial, sans-serif" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
       <Link href="/" style={{ color: "#b7c2d8", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 34 }}><ArrowLeft size={16}/> Back to XELVYQ AI</Link>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#9ebaff", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}><Workflow size={18}/> XELVYQ INTELLIGENCE / WORKFLOW</div>
-      <h1 style={{ fontSize: "clamp(38px,7vw,68px)", lineHeight: 1.02, letterSpacing: -2.5, margin: "18px 0 12px", maxWidth: 820 }}>One goal. A whole team of AI work.</h1>
-      <p style={{ ...muted, fontSize: 17, lineHeight: 1.7, maxWidth: 730, marginBottom: 32 }}>XELVYQ FLOW turns complex goals into sequenced work, carries context between steps, checks outputs and keeps you in control at every approval point.</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#9ebaff", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}><Workflow size={18}/> XELVYQ INTELLIGENCE / ADVANCED WORKFLOW</div>
+      <h1 style={{ fontSize: "clamp(38px,7vw,68px)", lineHeight: 1.02, letterSpacing: -2.5, margin: "18px 0 12px", maxWidth: 820 }}>One goal. Intelligent execution. Measurable outcomes.</h1>
+      <p style={{ ...muted, fontSize: 17, lineHeight: 1.7, maxWidth: 730, marginBottom: 32 }}>XELVYQ FLOW decomposes complex goals, executes each stage with shared context, quality-checks deliverables and keeps consequential actions under your control.</p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.05fr) minmax(280px,.75fr)", gap: 18, alignItems: "start" }}>
         <section style={card}>
           <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>01 / DEFINE THE OUTCOME</div>
@@ -197,8 +197,8 @@ export default function FlowPage() {
           <div style={{ ...muted, fontSize: 12, marginTop: 12 }}>Uses your existing XELVYQ AI chat connection. No paid GPU service required for workflow planning.</div>
         </section>
         <aside style={{ ...card, background: "rgba(128,166,255,.055)" }}>
-          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>BUILT FOR COMPLEX WORK</div>
-          {["Goal decomposition and planning", "Step-by-step AI execution", "Shared context between tasks", "Quality review and retry", "Progress tracking and export", "Human approval checkpoints"].map((x, i) => <div key={x} style={{ display: "flex", gap: 10, padding: "11px 0", borderBottom: i === 5 ? 0 : "1px solid rgba(255,255,255,.07)", fontSize: 14 }}><CheckCircle2 size={17} color="#9ebaff"/><span>{x}</span></div>)}
+          <div style={{ fontSize: 12, letterSpacing: 2, color: "#9ebaff", fontWeight: 800, marginBottom: 14 }}>ADVANCED EXECUTION ENGINE</div>
+          {["Multi-stage goal decomposition", "Context-aware sequential execution", "Live-source research when available", "Built-in quality-control pass", "Failure recovery and resumable steps", "Human approval for consequential actions"].map((x, i) => <div key={x} style={{ display: "flex", gap: 10, padding: "11px 0", borderBottom: i === 5 ? 0 : "1px solid rgba(255,255,255,.07)", fontSize: 14 }}><CheckCircle2 size={17} color="#9ebaff"/><span>{x}</span></div>)}
           <div style={{ marginTop: 15, ...muted, fontSize: 12, lineHeight: 1.6 }}>External actions such as sending, publishing, purchases or account changes require separate integrations and explicit approval.</div>
         </aside>
       </div>
@@ -231,7 +231,7 @@ export default function FlowPage() {
           {completed && <span style={{ color: "#9be3b7", display: "inline-flex", alignItems: "center", gap: 7, fontWeight: 700 }}><Check size={17}/> Workflow completed</span>}
         </div>
       </section>}
-      <footer style={{ ...muted, textAlign: "center", fontSize: 11, letterSpacing: 1.5, marginTop: 30 }}>XELVYQ FLOW · THINK DEEPER. EXECUTE WITH CONTROL.</footer>
+      <footer style={{ ...muted, textAlign: "center", fontSize: 11, letterSpacing: 1.5, marginTop: 30 }}>XELVYQ FLOW · THINK DEEPER. EXECUTE BOLDER. DELIVER BETTER.</footer>
     </div>
     <style jsx global>{`@media(max-width:760px){main>div>div[style*=grid-template-columns]{grid-template-columns:1fr!important}} .animate-spin{animation:xelvyq-spin 1s linear infinite}@keyframes xelvyq-spin{to{transform:rotate(360deg)}}`}</style>
   </main>;
