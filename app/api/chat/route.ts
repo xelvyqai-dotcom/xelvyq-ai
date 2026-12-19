@@ -1099,7 +1099,7 @@ export async function POST(request: NextRequest) {
 
     // Try Claude when Gemini is absent, transiently unavailable, quota-limited, or
     // rejects a provider-specific payload. Invalid credentials still require a fix.
-    const shouldUseClaudeFallback = !apiKey || (flowMode ? [400, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus);
+    const shouldUseClaudeFallback = !apiKey || (flowMode ? [400, 401, 403, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus);
     if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
         const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt, researchMode);
@@ -1112,7 +1112,7 @@ export async function POST(request: NextRequest) {
 
     // The chat-completions fallback has no web-search tool. Never use it for
     // research requests, because that would return an ungrounded answer.
-    if (!researchMode && !upstream && openaiApiKey && (flowMode ? [400, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus)) {
+    if (!researchMode && !upstream && openaiApiKey && (flowMode ? [400, 401, 403, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus)) {
       try {
         const openaiResponse = await createOpenAIFallbackStream(openaiApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
         if (openaiResponse.ok) return openaiResponse;
