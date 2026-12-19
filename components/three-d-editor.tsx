@@ -10,6 +10,7 @@ import { Box, Circle, Download, FileUp, RotateCcw, Shapes, Sparkles, Copy, Trash
 
 type PrimitiveKind = "box" | "sphere" | "cylinder" | "torus" | "cone" | "plane";
 type TransformMode = "translate" | "rotate" | "scale";
+type TransformKeyframe = { uuid: string; frame: number; position: [number,number,number]; rotation: [number,number,number]; scale: [number,number,number] };
 
 export default function ThreeDEditor() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -29,6 +30,10 @@ export default function ThreeDEditor() {
   const [prompt, setPrompt] = useState("");
   const [roughness, setRoughness] = useState(0.3);
   const [metalness, setMetalness] = useState(0.42);
+  const [sceneRevision, setSceneRevision] = useState(0);
+  const [currentFrame, setCurrentFrame] = useState(1);
+  const [keyframes, setKeyframes] = useState<TransformKeyframe[]>([]);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -159,6 +164,7 @@ export default function ThreeDEditor() {
     selectedRef.current = mesh;
     setSelectedName(mesh.name);
     setObjects((count) => count + 1);
+    setSceneRevision((n) => n + 1);
     setMessage(mesh.name + " added and selected.");
   }, [color, objects, metalness, roughness]);
 
@@ -217,6 +223,7 @@ export default function ThreeDEditor() {
     transformRef.current?.attach(first);
     setSelectedName(first.name);
     setObjects((count) => count + group.length);
+    setSceneRevision((n) => n + 1);
     setMessage("Built " + group.length + " procedural parts from your brief. Select parts to refine them.");
   }, [prompt, color]);
 
@@ -237,6 +244,7 @@ export default function ThreeDEditor() {
       selectedRef.current = model;
       setSelectedName(model.name);
       setObjects((count) => count + 1);
+      setSceneRevision((n) => n + 1);
       setMessage("Imported " + file.name + " successfully.");
       URL.revokeObjectURL(url);
     }, undefined, () => {
@@ -300,6 +308,49 @@ export default function ThreeDEditor() {
     selected.updateMatrixWorld(true);
   }, []);
 
+
+  const selectByUuid = (uuid: string) => {
+    const scene = sceneRef.current; if (!scene) return;
+    let found: THREE.Object3D | undefined;
+    scene.traverse((item) => { if (item.uuid === uuid) found = item; });
+    if (!found) return;
+    selectedRef.current = found; transformRef.current?.attach(found);
+    setSelectedName(found.name || "3D object"); setMessage("Selected " + (found.name || "object") + " from the scene hierarchy.");
+  };
+  const addKeyframe = () => {
+    const selected = selectedRef.current; if (!selected) { setMessage("Select an object before adding a keyframe."); return; }
+    const frame: TransformKeyframe = { uuid:selected.uuid, frame:currentFrame, position:[selected.position.x,selected.position.y,selected.position.z], rotation:[selected.rotation.x,selected.rotation.y,selected.rotation.z], scale:[selected.scale.x,selected.scale.y,selected.scale.z] };
+    setKeyframes((old) => [...old.filter((k) => !(k.uuid===frame.uuid && k.frame===frame.frame)),frame].sort((a,b)=>a.frame-b.frame));
+    setMessage("Keyframe saved for " + selected.name + " at frame " + currentFrame + ".");
+  };
+  useEffect(() => {
+    if (!playing) return;
+    let raf=0, last=0, frame=currentFrame;
+    const tick=(time:number) => {
+      if (time-last >= 1000/24) {
+        last=time; frame=frame>=120?1:frame+1; setCurrentFrame(frame);
+        const scene=sceneRef.current;
+        if (scene) {
+          const grouped=new Map<string,TransformKeyframe[]>();
+          keyframes.forEach((k)=>grouped.set(k.uuid,[...(grouped.get(k.uuid)||[]),k]));
+          grouped.forEach((keys,uuid)=>{
+            let target:THREE.Object3D|undefined;
+            scene.traverse((item)=>{if(item.uuid===uuid) target=item;});
+            if(!target||!keys.length)return;
+            const sorted=[...keys].sort((a,b)=>a.frame-b.frame);
+            const before=[...sorted].reverse().find((k)=>k.frame<=frame)||sorted[0];
+            const after=sorted.find((k)=>k.frame>=frame)||sorted[sorted.length-1];
+            const t=THREE.MathUtils.clamp((frame-before.frame)/Math.max(1,after.frame-before.frame),0,1);
+            target.position.set(...before.position.map((v,i)=>THREE.MathUtils.lerp(v,after.position[i],t)) as [number,number,number]);
+            target.rotation.set(...before.rotation.map((v,i)=>THREE.MathUtils.lerp(v,after.rotation[i],t)) as [number,number,number]);
+            target.scale.set(...before.scale.map((v,i)=>THREE.MathUtils.lerp(v,after.scale[i],t)) as [number,number,number]);
+          });
+        }
+      }
+      raf=requestAnimationFrame(tick);
+    };
+    raf=requestAnimationFrame(tick); return ()=>cancelAnimationFrame(raf);
+  },[playing,keyframes]);
   const changeMode = (next: TransformMode) => {
     setMode(next);
     transformRef.current?.setMode(next);
@@ -321,6 +372,7 @@ export default function ThreeDEditor() {
     selectedRef.current = null;
     setSelectedName("");
     setObjects((count) => Math.max(0, count - 1));
+    setSceneRevision((n) => n + 1);
     setMessage("Object deleted.");
   };
 
@@ -335,6 +387,7 @@ export default function ThreeDEditor() {
     selectedRef.current = clone;
     setSelectedName(clone.name);
     setObjects((count) => count + 1);
+    setSceneRevision((n) => n + 1);
     setMessage("Object duplicated.");
   };
 
@@ -389,11 +442,12 @@ export default function ThreeDEditor() {
     selectedRef.current = null;
     setSelectedName("");
     setObjects(0);
+    setKeyframes([]); setCurrentFrame(1); setPlaying(false); setSceneRevision((n) => n + 1);
     setMessage("Scene cleared. Add a new object to begin.");
   };
 
   return (
-    <section style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019", boxShadow: "0 24px 80px rgba(0,0,0,.24)" }}>
+    <section data-scene-revision={sceneRevision} style={{ border: "1px solid #342b48", borderRadius: 18, overflow: "hidden", background: "#111019", boxShadow: "0 24px 80px rgba(0,0,0,.24)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px", borderBottom: "1px solid #2b2539" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 13, fontWeight: 700 }}><Shapes size={17} color="#c3a8ff" /> Interactive 3D workspace <span style={{ color: "#8f879e", fontSize: 11, fontWeight: 400 }}>{objects} object(s)</span></div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -456,6 +510,20 @@ export default function ThreeDEditor() {
           <label style={{ display: "grid", gridTemplateColumns: "75px 1fr 32px", gap: 8, alignItems: "center", color: "#aaa2b9", fontSize: 11, marginBottom: 10 }}>Roughness <input aria-label="Material roughness" type="range" min="0" max="1" step="0.01" value={roughness} onChange={(event) => updateSelectedMaterial({ roughness: Number(event.target.value) })} /><span>{roughness.toFixed(2)}</span></label>
           <label style={{ display: "grid", gridTemplateColumns: "75px 1fr 32px", gap: 8, alignItems: "center", color: "#aaa2b9", fontSize: 11 }}>Metalness <input aria-label="Material metalness" type="range" min="0" max="1" step="0.01" value={metalness} onChange={(event) => updateSelectedMaterial({ metalness: Number(event.target.value) })} /><span>{metalness.toFixed(2)}</span></label>
           <p style={{ color: "#716980", fontSize: 10, margin: "9px 0 0" }}>Material changes apply to the selected mesh or imported model.</p>
+        </div>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"minmax(170px,.8fr) minmax(260px,1.4fr)",gap:12,padding:"14px 16px",borderTop:"1px solid #2b2539",background:"#100e17"}}>
+        <div><div style={{color:"#c8b4ff",fontSize:11,letterSpacing:1,fontWeight:700,marginBottom:9}}>SCENE HIERARCHY</div>
+          <div style={{maxHeight:170,overflow:"auto",display:"grid",gap:5}}>
+            {(sceneRef.current?.children.filter((item)=>item instanceof THREE.Mesh&&item.geometry.type!=="PlaneGeometry")||[]).map((item)=><button key={item.uuid} onClick={()=>selectByUuid(item.uuid)} style={{...toolStyle,justifyContent:"flex-start",borderColor:selectedRef.current?.uuid===item.uuid?"#a88aff":"#45395c"}}>{item.name||"Untitled mesh"}</button>)}
+            {objects===0&&<span style={{color:"#716980",fontSize:10}}>Your scene objects will appear here.</span>}
+          </div>
+        </div>
+        <div><div style={{display:"flex",justifyContent:"space-between",marginBottom:9}}><div style={{color:"#c8b4ff",fontSize:11,letterSpacing:1,fontWeight:700}}>ANIMATION TIMELINE · 24 FPS</div><span style={{color:"#aaa2b9",fontSize:10}}>Frame {currentFrame} / 120</span></div>
+          <input aria-label="Animation timeline frame" type="range" min="1" max="120" value={currentFrame} onChange={(e)=>{setPlaying(false);setCurrentFrame(Number(e.target.value));}} style={{width:"100%",accentColor:"#a88aff"}}/>
+          <div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}><button onClick={addKeyframe} style={{...toolStyle,borderColor:"#a88aff"}}>◆ Add keyframe</button><button onClick={()=>setPlaying(v=>!v)} style={{...toolStyle,background:playing?"#493044":"#35284b"}}>{playing?"Pause":"Play preview"}</button><button onClick={()=>{setPlaying(false);setCurrentFrame(1);}} style={toolStyle}>Rewind</button><span style={{color:"#827b90",fontSize:10,alignSelf:"center"}}>{keyframes.length} keyframe(s)</span></div>
+          <p style={{color:"#716980",fontSize:10,margin:"8px 0 0"}}>Preview interpolates transforms locally; it does not render a video file.</p>
         </div>
       </div>
       <div role="status" aria-live="polite" style={{ padding: "10px 16px", background: "#0d0c13", color: "#a8a0b7", fontSize: 11, lineHeight: 1.5 }}><Sparkles size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 7 }} />{message} Orbit · zoom · pan · click to select.</div>
