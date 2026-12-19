@@ -26,6 +26,7 @@ export default function ThreeDEditor() {
   const [color, setColor] = useState("#a78bfa");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TransformMode>("translate");
+  const [prompt, setPrompt] = useState("");
 
   useEffect(() => {
     const host = hostRef.current;
@@ -156,6 +157,64 @@ export default function ThreeDEditor() {
     setObjects((count) => count + 1);
     setMessage(mesh.name + " added and selected.");
   }, [color, objects]);
+
+  const buildFromPrompt = useCallback(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const idea = prompt.trim();
+    if (!idea) { setMessage("Describe a 3D idea first."); return; }
+    const words = idea.toLowerCase();
+    const group: THREE.Object3D[] = [];
+    const metal = words.includes("metal") || words.includes("chrome") || words.includes("robot");
+    const material = (hex: string, metallic = metal) => new THREE.MeshStandardMaterial({ color: hex, metalness: metallic ? 0.82 : 0.28, roughness: metallic ? 0.2 : 0.38 });
+    const add = (geometry: THREE.BufferGeometry, name: string, hex = color, x = 0, y = 0.8, z = 0, scale = 1) => {
+      const mesh = new THREE.Mesh(geometry, material(hex));
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.scale.setScalar(scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      group.push(mesh);
+    };
+    const purple = "#9d70ff";
+    const silver = "#c7c4d2";
+    const accent = words.includes("gold") ? "#d7ad55" : words.includes("blue") ? "#4f9cff" : purple;
+    const title = idea.slice(0, 38);
+    // Build a local procedural composition from the words in the brief; no external AI service is called.
+    if (words.includes("robot") || words.includes("character")) {
+      add(new THREE.SphereGeometry(0.62, 32, 24), title + " · head", silver, 0, 2.05, 0);
+      add(new THREE.BoxGeometry(1.05, 1.15, 0.58), title + " · body", accent, 0, 0.95, 0);
+      add(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 20), title + " · left arm", silver, -0.78, 1.0, 0);
+      add(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 20), title + " · right arm", silver, 0.78, 1.0, 0);
+      add(new THREE.CylinderGeometry(0.19, 0.22, 0.85, 20), title + " · left leg", accent, -0.3, 0.18, 0);
+      add(new THREE.CylinderGeometry(0.19, 0.22, 0.85, 20), title + " · right leg", accent, 0.3, 0.18, 0);
+    } else if (words.includes("ring") || words.includes("logo") || words.includes("orb")) {
+      add(new THREE.TorusKnotGeometry(0.78, 0.22, 120, 18), title + " · hero form", accent, 0, 1.1, 0);
+      add(new THREE.TorusGeometry(1.25, 0.045, 12, 80), title + " · orbit", silver, 0, 1.1, 0);
+      add(new THREE.SphereGeometry(0.2, 24, 16), title + " · core", silver, 0, 1.1, 0);
+    } else if (words.includes("car") || words.includes("vehicle")) {
+      add(new THREE.BoxGeometry(2.6, 0.48, 1.2), title + " · chassis", accent, 0, 0.58, 0);
+      add(new THREE.BoxGeometry(1.35, 0.62, 1.0), title + " · cabin", silver, 0, 1.05, -0.05);
+      [-0.85, 0.85].forEach((x) => [-0.58, 0.58].forEach((z) => add(new THREE.CylinderGeometry(0.29, 0.29, 0.18, 32), title + " · wheel", "#24212d", x, 0.3, z)));
+    } else {
+      add(new THREE.CylinderGeometry(1.05, 1.2, 0.28, 64), title + " · display plinth", "#292536", 0, 0.12, 0);
+      if (words.includes("sphere") || words.includes("orb")) add(new THREE.SphereGeometry(0.78, 48, 32), title + " · hero sphere", accent, 0, 1.15, 0);
+      else if (words.includes("cylinder") || words.includes("bottle")) add(new THREE.CylinderGeometry(0.48, 0.58, 1.65, 48), title + " · hero form", silver, 0, 1.08, 0);
+      else add(new THREE.BoxGeometry(1.35, 1.35, 1.35), title + " · hero object", accent, 0, 1.05, 0);
+      if (words.includes("futur") || words.includes("sci") || words.includes("product") || words.includes("premium")) {
+        add(new THREE.TorusGeometry(1.05, 0.035, 12, 80), title + " · halo", purple, 0, 1.25, 0);
+        add(new THREE.SphereGeometry(0.13, 20, 16), title + " · accent light", silver, 1.15, 1.9, 0);
+      }
+    }
+    if (!group.length) { setMessage("Couldn't interpret that brief. Try product, robot, car, sphere, ring or futuristic."); return; }
+    const first = group[0];
+    selectedRef.current = first;
+    transformRef.current?.attach(first);
+    setSelectedName(first.name);
+    setObjects((count) => count + group.length);
+    setMessage("Built " + group.length + " procedural parts from your brief. Select parts to refine them.");
+  }, [prompt, color]);
 
   const importModel = useCallback((file?: File) => {
     if (!file) return;
@@ -319,6 +378,14 @@ export default function ThreeDEditor() {
         <button onClick={() => addPrimitive("cylinder")} style={toolStyle}>Cylinder</button>
         <button onClick={() => addPrimitive("torus")} style={toolStyle}>Torus</button>
         <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, color: "#aaa2b9", fontSize: 11 }}>New material <input aria-label="New object material color" type="color" value={color} onChange={(event) => setColor(event.target.value)} style={{ width: 30, height: 26, border: 0, padding: 0, background: "transparent" }} /></label>
+      </div>
+      <div style={{ padding: "15px 16px", borderTop: "1px solid #2b2539", background: "linear-gradient(100deg,#191426,#111019)" }}>
+        <div style={{ color: "#c8b4ff", fontSize: 11, letterSpacing: 1.2, fontWeight: 700, marginBottom: 8 }}>IDEA → 3D STARTER SCENE <span style={{ color: "#827995", fontWeight: 400, letterSpacing: 0 }}>· local procedural builder</span></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input aria-label="Describe a 3D scene" value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") buildFromPrompt(); }} maxLength={240} placeholder="Try: premium futuristic silver product with purple halo lighting…" style={{ flex: "1 1 260px", minWidth: 0, background: "#0c0b12", border: "1px solid #45395c", borderRadius: 9, padding: "11px 12px", color: "#f4efff", outlineColor: "#a88aff" }} />
+          <button onClick={buildFromPrompt} style={{ ...toolStyle, background: "#a88aff", color: "#171020", borderColor: "#a88aff", fontWeight: 700, padding: "10px 15px" }}><Sparkles size={14} /> Build scene</button>
+        </div>
+        <p style={{ color: "#827b90", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>Creates editable starter geometry from keywords such as product, robot, car, sphere, ring and futuristic. This runs locally; it is not an AI model or cloud generation service.</p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #2b2539", background: "#15121e" }}>
         <span style={{ color: "#aaa2b9", fontSize: 11, marginRight: 4 }}>TRANSFORM</span>
