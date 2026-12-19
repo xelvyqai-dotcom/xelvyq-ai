@@ -297,8 +297,7 @@ async function getLiveWeatherContext(prompt: string) {
     return String(date) + ": " + describeWeatherCode(Number(item("weather_code"))) + "; " +
       item("temperature_2m_min") + "–" + item("temperature_2m_max") + "°C (feels " +
       item("apparent_temperature_min") + "–" + item("apparent_temperature_max") +
-      "°C); rain chance " + item("precipitation_probability_max") + "%; precipitation " +      item("precipitation_sum") + " mm (rain " + item("rain_sum") + " mm, showers " +      item("showers_sum") + " mm, snow " + item("snowfall_sum") +
-      " cm); max wind " + item("wind_speed_10m_max") + " km/h, gusts " +
+      "°C); rain chance " + item("precipitation_probability_max") + "%; precipitation " +      item("precipitation_sum") + " mm (rain " + item("rain_sum") + " mm, showers " +      item("showers_sum") + " mm, snow " + item("snowfall_sum") +      " cm); max wind " + item("wind_speed_10m_max") + " km/h, gusts " +
       item("wind_gusts_10m_max") + " km/h; UV max " + item("uv_index_max") +
       "; sunrise " + item("sunrise") + "; sunset " + item("sunset");
   }).join("\n");
@@ -597,8 +596,7 @@ async function createOpenAIFallbackStream(
       const emit = (value: string) => controller.enqueue(encoder.encode("data: " + JSON.stringify({ candidates: [{ content: { parts: [{ text: value }] } }] }) + "\n\n"));
       try {        while (true) {
           const part = await reader.read();          if (part.done) break;
-          buffer += decoder.decode(part.value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-          const events = buffer.split("\n\n");
+          buffer += decoder.decode(part.value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");          const events = buffer.split("\n\n");
           buffer = events.pop() || "";
           for (const event of events) {
             const line = event.split("\n").find((item) => item.startsWith("data:"));
@@ -897,7 +895,6 @@ export async function POST(request: NextRequest) {
       if (messages[index].role === messages[index - 1].role) {
         return jsonError("Conversation message order is invalid.", 400);      }
     }
-
     // Keep the newest context within a predictable provider budget. Remove complete
     // user/assistant pairs from the oldest end so the current request is never lost.
     let conversationChars = messages.reduce((total, message) => total + message.content.length, 0);
@@ -1102,7 +1099,7 @@ export async function POST(request: NextRequest) {
 
     // Try Claude when Gemini is absent, transiently unavailable, quota-limited, or
     // rejects a provider-specific payload. Invalid credentials still require a fix.
-    const shouldUseClaudeFallback = !apiKey || [400, 404, 408, 429, 500, 502, 503, 504].includes(lastStatus);
+    const shouldUseClaudeFallback = !apiKey || (flowMode ? [400, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus);
     if (!upstream && anthropicApiKey && shouldUseClaudeFallback) {
       try {
         const claudeResponse = await createClaudeFallbackStream(anthropicApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt, researchMode);
@@ -1115,7 +1112,7 @@ export async function POST(request: NextRequest) {
 
     // The chat-completions fallback has no web-search tool. Never use it for
     // research requests, because that would return an ungrounded answer.
-    if (!researchMode && !upstream && openaiApiKey && [400, 404, 408, 429, 500, 502, 503, 504].includes(lastStatus)) {
+    if (!researchMode && !upstream && openaiApiKey && (flowMode ? [400, 404, 408, 429, 500, 502, 503, 504] : [400, 408, 429, 500, 502, 503, 504]).includes(lastStatus)) {
       try {
         const openaiResponse = await createOpenAIFallbackStream(openaiApiKey, messages, preparedFiles, liveWeatherContext, systemPrompt);
         if (openaiResponse.ok) return openaiResponse;
