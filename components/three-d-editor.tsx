@@ -86,7 +86,7 @@ export default function ThreeDEditor() {
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const candidates: THREE.Object3D[] = [];
-      scene.traverse((item) => { if (item instanceof THREE.Mesh && item !== floor && item !== grid && item.visible) candidates.push(item); });
+      scene.traverse((item) => { if (item instanceof THREE.Mesh && item !== floor && item.visible) candidates.push(item); });
       const hit = raycaster.intersectObjects(candidates, false)[0]?.object ?? null;
       selectedRef.current = hit;
       if (hit) {
