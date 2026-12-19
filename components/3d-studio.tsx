@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
-import { Box, Camera, CameraOff, Cuboid, Rotate3D, Sparkles, Move, Maximize2, RefreshCw } from "lucide-react";
+import { Box, Camera, CameraOff, Cuboid, Rotate3D, Sparkles, Move, Maximize2, RefreshCw, Wrench, Eye } from "lucide-react";
+import ThreeDEditor from "./three-d-editor";
 
 type ModelKind = "cube" | "bottle" | "car" | "sneaker";
 
 export default function ThreeDStudio() {
   const [kind, setKind] = useState<ModelKind>("car");
+  const [workspace, setWorkspace] = useState<"modeler" | "preview">("modeler");
   const [color, setColor] = useState("#9b83e8");
   const [rotation, setRotation] = useState(28);
   const [scale, setScale] = useState(1);
@@ -60,6 +62,11 @@ export default function ThreeDStudio() {
   return (
     <div className="x3d-wrap">
       <div className="x3d-intro"><div className="x3d-kicker"><Sparkles size={13}/> XELVYQ CREATIVE LAB</div><h2>Bring ideas into <em>3D.</em></h2><p>Explore interactive product concepts, rotate and scale the model, or preview it over your phone camera.</p></div>
+      <div className="x3d-workspace-tabs" role="tablist" aria-label="3D workspace">
+        <button type="button" role="tab" aria-selected={workspace === "modeler"} className={workspace === "modeler" ? "active" : ""} onClick={() => setWorkspace("modeler")}><Wrench size={15}/> 3D Model Editor</button>
+        <button type="button" role="tab" aria-selected={workspace === "preview"} className={workspace === "preview" ? "active" : ""} onClick={() => setWorkspace("preview")}><Eye size={15}/> Concept & Camera Preview</button>
+      </div>
+      {workspace === "modeler" ? <ThreeDEditor /> : <>
       <div className="x3d-layout">
         <section className="x3d-controls">
           <div className="x3d-panel-heading"><span><Cuboid size={17}/></span><div><b>3D object studio</b><small>Interactive concept viewer</small></div></div>
@@ -90,7 +97,8 @@ export default function ThreeDStudio() {
           <div className="x3d-viewer-foot"><div><b>{labels[kind]}</b><small>Concept visualization · {cameraOn?"Camera overlay":"Studio environment"}</small></div><span><Maximize2 size={13}/> {scale.toFixed(1)}×</span></div>
         </section>
       </div>
-      <div className="x3d-disclaimer">This first release provides interactive 3D-style concept previews and a camera overlay. It does not yet export downloadable 3D model files or provide world-anchored AR tracking.</div>
+      <div className="x3d-disclaimer">Concept preview mode: this is a visual mock-up and camera overlay. Use the 3D Model Editor for editable geometry, transforms, materials, keyframes and GLB export.</div>
+      </>}
     </div>
   );
 }
