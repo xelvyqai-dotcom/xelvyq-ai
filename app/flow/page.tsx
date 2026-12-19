@@ -18,6 +18,7 @@ async function askAI(prompt: string, research = false) {
   const body = new FormData();
   body.append("messages", JSON.stringify([{ role: "user", content: prompt }]));
   body.append("research", research ? "true" : "false");
+  body.append("flowMode", "true");
   body.append("responseStyle", "Detailed");
   body.append("language", "English");
 
