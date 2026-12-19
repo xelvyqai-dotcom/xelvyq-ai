@@ -235,7 +235,10 @@ export default function ThreeDEditor() {
       const mesh = hit.object;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       if (!materials.some((material) => material instanceof THREE.MeshStandardMaterial)) return;
-      let entry = texturePaintRef.current.get(mesh.uuid);
+      const textureId = typeof mesh.userData.xelvyqTexturePaintId === "string"
+        ? mesh.userData.xelvyqTexturePaintId
+        : (mesh.userData.xelvyqTexturePaintId = mesh.uuid);
+      let entry = texturePaintRef.current.get(textureId);
       if (!entry) {
         const canvas = document.createElement("canvas");
         canvas.width = 1024; canvas.height = 1024;
@@ -247,7 +250,7 @@ export default function ThreeDEditor() {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
         entry = { canvas, texture };
-        texturePaintRef.current.set(mesh.uuid, entry);
+        texturePaintRef.current.set(textureId, entry);
       }
       materials.forEach((material) => {
         if (material instanceof THREE.MeshStandardMaterial) {
@@ -529,8 +532,22 @@ export default function ThreeDEditor() {
         if (child instanceof THREE.GridHelper || child instanceof THREE.Light || child === transformRef.current?.getHelper() || (child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry")) return;
         project.add(child.clone(true));
       });
+      const texturePaints: Array<{ id: string; dataUrl: string }> = [];
+      project.traverse((item) => {
+        if (!(item instanceof THREE.Mesh)) return;
+        const id = item.userData.xelvyqTexturePaintId;
+        if (typeof id !== "string") return;
+        const painted = texturePaintRef.current.get(id);
+        if (painted) texturePaints.push({ id, dataUrl: painted.canvas.toDataURL("image/png") });
+      });
       const json = project.toJSON();
-      const blob = new Blob([JSON.stringify({ format: "XELVYQ-3D", version: 1, savedAt: new Date().toISOString(), scene: json }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({
+        format: "XELVYQ-3D",
+        version: 2,
+        savedAt: new Date().toISOString(),
+        scene: json,
+        texturePaints,
+      }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -553,6 +570,39 @@ export default function ThreeDEditor() {
       const loaded = new THREE.ObjectLoader().parse(payload);
       const scene = sceneRef.current;
       if (!scene) return;
+
+      texturePaintRef.current.forEach(({ texture }) => texture.dispose());
+      texturePaintRef.current.clear();
+      const texturePaints = Array.isArray(data?.texturePaints) ? data.texturePaints : [];
+      for (const savedPaint of texturePaints) {
+        if (!savedPaint || typeof savedPaint.id !== "string" || typeof savedPaint.dataUrl !== "string" || !savedPaint.dataUrl.startsWith("data:image/")) continue;
+        const image = new Image();
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("Could not decode a saved texture"));
+          image.src = savedPaint.dataUrl;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth || 1024;
+        canvas.height = image.naturalHeight || 1024;
+        const context = canvas.getContext("2d");
+        if (!context) continue;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
+        loaded.traverse((item) => {
+          if (!(item instanceof THREE.Mesh) || item.userData.xelvyqTexturePaintId !== savedPaint.id) return;
+          const materials = Array.isArray(item.material) ? item.material : [item.material];
+          materials.forEach((material) => {
+            if (material instanceof THREE.MeshStandardMaterial) {
+              material.map = texture;
+              material.needsUpdate = true;
+            }
+          });
+        });
+        texturePaintRef.current.set(savedPaint.id, { canvas, texture });
+      }
       const removable = scene.children.filter((child) => !(child instanceof THREE.GridHelper) && !(child instanceof THREE.Light) && child !== transformRef.current?.getHelper() && !(child instanceof THREE.Mesh && child.geometry.type === "PlaneGeometry"));
       removable.forEach((child) => { scene.remove(child); child.traverse((item) => { if (item instanceof THREE.Mesh) { item.geometry.dispose(); const mats = Array.isArray(item.material) ? item.material : [item.material]; mats.forEach((mat) => mat.dispose()); } }); });
       loaded.children.slice().forEach((child) => scene.add(child));
@@ -565,7 +615,7 @@ export default function ThreeDEditor() {
       setObjects(meshes.length);
       setSelectedFaceIndex(null);
       setSceneRevision((n) => n + 1);
-      setMessage("Loaded " + file.name + " · " + meshes.length + " mesh(es) restored.");
+      setMessage("Loaded " + file.name + " · " + meshes.length + " mesh(es) and " + texturePaints.length + " saved texture paint layer(s) restored.");
     } catch {
       setMessage("Couldn't load this project. Choose a valid XELVYQ 3D JSON project file.");
     }
