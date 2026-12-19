@@ -892,8 +892,7 @@ export default function ThreeDEditor() {
         mat.needsUpdate = true;
       }
     });
-    if (flat) mesh.geometry.toNonIndexed();
-    else mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeVertexNormals();
     setMessage(flat ? "Flat shading enabled on the selected mesh." : "Smooth vertex normals recalculated.");
   };
 
