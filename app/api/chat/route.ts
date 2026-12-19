@@ -518,6 +518,27 @@ function isRetryable(status: number) {
   return status === 408 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
+// Bound connection/header wait for streaming providers without aborting a valid
+// response while the model is generating. The Vercel function deadline remains
+// the hard upper bound for the complete request.
+async function fetchWithHeaderTimeout(
+  input: string | URL,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error("Provider connection timed out.")), timeoutMs);
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    clearTimeout(timer);
+    return response;
+  } catch (error) {
+    clearTimeout(timer);
+    throw error;
+  }
+}
+
+
 
 
 const XELVYQ_SYSTEM_PROMPT =
@@ -557,7 +578,7 @@ async function createOpenAIFallbackStream(
     }
     return { role: message.role, content };
   });
-  const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
+  const upstream = await fetchWithHeaderTimeout("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify({
@@ -567,8 +588,7 @@ async function createOpenAIFallbackStream(
       messages: [{ role: "system", content: systemPrompt }, ...openAIMessages],
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(55_000),
-  });
+  }, 5_000);
   if (!upstream.ok || !upstream.body) return new Response(null, { status: upstream.status || 502 });
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -740,7 +760,7 @@ async function createClaudeFallbackStream(
     return { role: message.role, content: blocks };
   });
 
-  const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+  const upstream = await fetchWithHeaderTimeout("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
@@ -756,8 +776,7 @@ async function createClaudeFallbackStream(
       messages: claudeMessages,
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(55_000),
-  });
+  }, 5_000);
   if (!upstream.ok || !upstream.body) return new Response(null, { status: upstream.status || 502 });
 
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -1049,7 +1068,7 @@ export async function POST(request: NextRequest) {
       const modelPayload = { ...requestPayload };
       if (!attempt.useSearch) delete modelPayload.tools;
       try {
-        const response = await fetch(
+        const response = await fetchWithHeaderTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:streamGenerateContent?alt=sse`,
           {
             method: "POST",
@@ -1059,8 +1078,8 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(modelPayload),
             cache: "no-store",
-            signal: AbortSignal.timeout(8_000),
-          }
+          },
+          5_000
         );
 
         if (response.ok) {
